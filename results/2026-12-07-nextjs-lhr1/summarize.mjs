@@ -97,13 +97,13 @@ function readComparison(dir, metric, fixtureId) {
 
 const conditionsByProfile = {
   desktop: {
+    collectorSourceHash:
+      "f359851e4f7b15d549e882d641cd3205f71af1a18aebd8f02f4fc5b2eb21eb1d",
     comparisonFamily: {
       comparisons: 50,
       id: "sandbox-lhr1:2026-12-07-nextjs-desktop",
     },
     completedAt: "2026-12-07T16:35:00.000Z",
-    collectorSourceHash:
-      "f359851e4f7b15d549e882d641cd3205f71af1a18aebd8f02f4fc5b2eb21eb1d",
     cpuCalibration: null,
     cpuSlowdown: 1,
     host: {
@@ -120,13 +120,13 @@ const conditionsByProfile = {
     },
   },
   mobile: {
+    collectorSourceHash:
+      "f359851e4f7b15d549e882d641cd3205f71af1a18aebd8f02f4fc5b2eb21eb1d",
     comparisonFamily: {
       comparisons: 50,
       id: "sandbox-lhr1:2026-12-07-nextjs-mobile",
     },
     completedAt: "2026-12-07T16:52:00.000Z",
-    collectorSourceHash:
-      "f359851e4f7b15d549e882d641cd3205f71af1a18aebd8f02f4fc5b2eb21eb1d",
     cpuCalibration: null,
     cpuSlowdown: 4,
     host: {

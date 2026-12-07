@@ -84,21 +84,21 @@
       "paired": {
         "conclusion": "candidate-higher",
         "confidenceInterval": {
-          "high": 192,
-          "level": 0.975,
-          "low": 172,
+          "high": 196,
+          "level": 0.9995,
+          "low": 168,
           "method": "paired-percentile-bootstrap",
-          "resamples": 2000
+          "resamples": 41000
         },
         "count": 15,
         "medianDifference": 184,
         "p75Delta": {
           "confidenceInterval": {
-            "high": 194,
-            "level": 0.975,
-            "low": 178,
+            "high": 200,
+            "level": 0.9995,
+            "low": 172,
             "method": "paired-percentile-bootstrap",
-            "resamples": 2000
+            "resamples": 41000
           },
           "estimate": 186
         },
@@ -398,11 +398,11 @@
   ],
   "metricKey": "page.lcp",
   "multiplicity": {
-    "comparisons": 1,
-    "family": "compare-invocation",
+    "comparisons": 50,
+    "family": "sandbox-lhr1:2026-12-07-nextjs-mobile",
     "familyLevel": 0.95,
-    "intervalLevel": 0.975,
-    "intervals": 2,
+    "intervalLevel": 0.9995,
+    "intervals": 100,
     "method": "bonferroni"
   },
   "sourceRunIds": [

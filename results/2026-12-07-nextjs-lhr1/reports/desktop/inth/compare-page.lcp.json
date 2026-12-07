@@ -82,23 +82,23 @@
       "eligibilityReasons": [],
       "eligible": true,
       "paired": {
-        "conclusion": "candidate-higher",
+        "conclusion": "inconclusive",
         "confidenceInterval": {
-          "high": 20,
-          "level": 0.975,
-          "low": 8,
+          "high": 30.002000000036787,
+          "level": 0.9995,
+          "low": 0,
           "method": "paired-percentile-bootstrap",
-          "resamples": 2000
+          "resamples": 41000
         },
         "count": 15,
         "medianDifference": 12,
         "p75Delta": {
           "confidenceInterval": {
-            "high": 30,
-            "level": 0.975,
-            "low": 8,
+            "high": 44,
+            "level": 0.9995,
+            "low": 0,
             "method": "paired-percentile-bootstrap",
-            "resamples": 2000
+            "resamples": 41000
           },
           "estimate": 12
         },
@@ -401,11 +401,11 @@
   ],
   "metricKey": "page.lcp",
   "multiplicity": {
-    "comparisons": 1,
-    "family": "compare-invocation",
+    "comparisons": 50,
+    "family": "sandbox-lhr1:2026-12-07-nextjs-desktop",
     "familyLevel": 0.95,
-    "intervalLevel": 0.975,
-    "intervals": 2,
+    "intervalLevel": 0.9995,
+    "intervals": 100,
     "method": "bonferroni"
   },
   "sourceRunIds": [

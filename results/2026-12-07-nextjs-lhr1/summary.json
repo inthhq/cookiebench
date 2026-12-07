@@ -1,12 +1,12 @@
 {
   "desktop": {
     "conditions": {
+      "collectorSourceHash": "f359851e4f7b15d549e882d641cd3205f71af1a18aebd8f02f4fc5b2eb21eb1d",
       "comparisonFamily": {
         "comparisons": 50,
         "id": "sandbox-lhr1:2026-12-07-nextjs-desktop"
       },
       "completedAt": "2026-12-07T16:35:00.000Z",
-      "collectorSourceHash": "f359851e4f7b15d549e882d641cd3205f71af1a18aebd8f02f4fc5b2eb21eb1d",
       "cpuCalibration": null,
       "cpuSlowdown": 1,
       "host": {
@@ -78,12 +78,12 @@
           "baselineFixture": "nextjs-baseline",
           "comparisons": {
             "page.lcp": {
-              "conclusion": "candidate-higher",
+              "conclusion": "inconclusive",
               "delta": 12,
               "eligibilityReasons": [],
               "eligible": true,
-              "high": 20,
-              "low": 8
+              "high": 30.002000000036787,
+              "low": 0
             },
             "initial.transfer": {
               "conclusion": "candidate-higher",
@@ -98,8 +98,8 @@
               "delta": 12,
               "eligibilityReasons": [],
               "eligible": true,
-              "high": 20,
-              "low": 8
+              "high": 32,
+              "low": 4
             },
             "page.cls": {
               "conclusion": "inconclusive",
@@ -233,7 +233,7 @@
               "delta": 98530,
               "eligibilityReasons": [],
               "eligible": true,
-              "high": 98531,
+              "high": 98532,
               "low": 98530
             },
             "page.primary-content-paint": {
@@ -365,16 +365,16 @@
               "delta": 0,
               "eligibilityReasons": [],
               "eligible": true,
-              "high": 8,
-              "low": -20
+              "high": 12,
+              "low": -24
             },
             "initial.transfer": {
               "conclusion": "candidate-higher",
               "delta": 281021,
               "eligibilityReasons": [],
               "eligible": true,
-              "high": 281029,
-              "low": 281004
+              "high": 281568,
+              "low": 281002
             },
             "page.primary-content-paint": {
               "conclusion": "inconclusive",
@@ -382,7 +382,7 @@
               "eligibilityReasons": [],
               "eligible": true,
               "high": 8,
-              "low": -20
+              "low": -24
             },
             "page.cls": {
               "conclusion": "inconclusive",
@@ -655,8 +655,8 @@
               "delta": 4,
               "eligibilityReasons": [],
               "eligible": true,
-              "high": 12,
-              "low": -4
+              "high": 20,
+              "low": -10.002000000009033
             },
             "initial.transfer": {
               "conclusion": "candidate-higher",
@@ -671,8 +671,8 @@
               "delta": 4,
               "eligibilityReasons": [],
               "eligible": true,
-              "high": 12,
-              "low": -4
+              "high": 20,
+              "low": -12
             },
             "page.cls": {
               "conclusion": "inconclusive",
@@ -945,15 +945,15 @@
               "delta": 4,
               "eligibilityReasons": [],
               "eligible": true,
-              "high": 12,
-              "low": 0
+              "high": 15.001000000018394,
+              "low": -4
             },
             "initial.transfer": {
               "conclusion": "candidate-higher",
               "delta": 209050,
               "eligibilityReasons": [],
               "eligible": true,
-              "high": 209082,
+              "high": 209105,
               "low": 209039
             },
             "page.primary-content-paint": {
@@ -961,8 +961,8 @@
               "delta": 4,
               "eligibilityReasons": [],
               "eligible": true,
-              "high": 12,
-              "low": 0
+              "high": 15.001000000018394,
+              "low": -8
             },
             "page.cls": {
               "conclusion": "inconclusive",
@@ -1085,24 +1085,24 @@
               "delta": 0,
               "eligibilityReasons": [],
               "eligible": true,
-              "high": 8,
-              "low": -4
+              "high": 16,
+              "low": -8
             },
             "initial.transfer": {
               "conclusion": "candidate-higher",
               "delta": 87937,
               "eligibilityReasons": [],
               "eligible": true,
-              "high": 87938,
-              "low": 87935
+              "high": 87942,
+              "low": 87934
             },
             "page.primary-content-paint": {
               "conclusion": "inconclusive",
               "delta": 0,
               "eligibilityReasons": [],
               "eligible": true,
-              "high": 8,
-              "low": -4
+              "high": 16,
+              "low": -8
             },
             "page.cls": {
               "conclusion": "inconclusive",
@@ -1225,16 +1225,16 @@
               "delta": 4,
               "eligibilityReasons": [],
               "eligible": true,
-              "high": 16,
-              "low": 0
+              "high": 19.001000000018394,
+              "low": -8
             },
             "initial.transfer": {
               "conclusion": "candidate-higher",
               "delta": 167038,
               "eligibilityReasons": [],
               "eligible": true,
-              "high": 167075,
-              "low": 167035
+              "high": 167076,
+              "low": 167022.49649999998
             },
             "page.primary-content-paint": {
               "conclusion": "inconclusive",
@@ -1242,7 +1242,7 @@
               "eligibilityReasons": [],
               "eligible": true,
               "high": 16,
-              "low": 0
+              "low": -8
             },
             "page.cls": {
               "conclusion": "inconclusive",
@@ -1368,15 +1368,15 @@
               "delta": 0,
               "eligibilityReasons": [],
               "eligible": true,
-              "high": 8,
-              "low": 0
+              "high": 16,
+              "low": -16
             },
             "initial.transfer": {
               "conclusion": "candidate-higher",
               "delta": 30495,
               "eligibilityReasons": [],
               "eligible": true,
-              "high": 30497,
+              "high": 30500,
               "low": 30494
             },
             "page.primary-content-paint": {
@@ -1384,8 +1384,8 @@
               "delta": 0,
               "eligibilityReasons": [],
               "eligible": true,
-              "high": 8,
-              "low": 0
+              "high": 20,
+              "low": -16
             },
             "page.cls": {
               "conclusion": "inconclusive",
@@ -1453,12 +1453,12 @@
   },
   "mobile": {
     "conditions": {
+      "collectorSourceHash": "f359851e4f7b15d549e882d641cd3205f71af1a18aebd8f02f4fc5b2eb21eb1d",
       "comparisonFamily": {
         "comparisons": 50,
         "id": "sandbox-lhr1:2026-12-07-nextjs-mobile"
       },
       "completedAt": "2026-12-07T16:52:00.000Z",
-      "collectorSourceHash": "f359851e4f7b15d549e882d641cd3205f71af1a18aebd8f02f4fc5b2eb21eb1d",
       "cpuCalibration": null,
       "cpuSlowdown": 4,
       "host": {
@@ -1542,8 +1542,8 @@
               "delta": 155237,
               "eligibilityReasons": [],
               "eligible": true,
-              "high": 155239,
-              "low": 155231
+              "high": 155246,
+              "low": 155230
             },
             "page.primary-content-paint": {
               "conclusion": "candidate-higher",
@@ -1551,7 +1551,7 @@
               "eligibilityReasons": [],
               "eligible": true,
               "high": 140,
-              "low": 124
+              "low": 112
             },
             "page.cls": {
               "conclusion": "inconclusive",
@@ -1678,14 +1678,14 @@
               "eligibilityReasons": [],
               "eligible": true,
               "high": 508,
-              "low": 488
+              "low": 484
             },
             "initial.transfer": {
               "conclusion": "candidate-higher",
               "delta": 98532,
               "eligibilityReasons": [],
               "eligible": true,
-              "high": 98533,
+              "high": 98540,
               "low": 98531
             },
             "page.primary-content-paint": {
@@ -1693,8 +1693,8 @@
               "delta": 500,
               "eligibilityReasons": [],
               "eligible": true,
-              "high": 508,
-              "low": 488
+              "high": 512,
+              "low": 480
             },
             "page.cls": {
               "conclusion": "inconclusive",
@@ -1817,24 +1817,24 @@
               "delta": 1416,
               "eligibilityReasons": [],
               "eligible": true,
-              "high": 1428,
-              "low": 1404
+              "high": 1440,
+              "low": 1400
             },
             "initial.transfer": {
               "conclusion": "candidate-higher",
               "delta": 281011,
               "eligibilityReasons": [],
               "eligible": true,
-              "high": 281018,
-              "low": 280999
+              "high": 281586,
+              "low": 280995
             },
             "page.primary-content-paint": {
               "conclusion": "candidate-higher",
               "delta": 1416,
               "eligibilityReasons": [],
               "eligible": true,
-              "high": 1428,
-              "low": 1404
+              "high": 1444,
+              "low": 1396.9989999999955
             },
             "page.cls": {
               "conclusion": "inconclusive",
@@ -2107,7 +2107,7 @@
               "delta": 616,
               "eligibilityReasons": [],
               "eligible": true,
-              "high": 624,
+              "high": 634.0020000000368,
               "low": 612
             },
             "initial.transfer": {
@@ -2115,7 +2115,7 @@
               "delta": 122184,
               "eligibilityReasons": [],
               "eligible": true,
-              "high": 122185,
+              "high": 122191,
               "low": 122183
             },
             "page.primary-content-paint": {
@@ -2123,7 +2123,7 @@
               "delta": 616,
               "eligibilityReasons": [],
               "eligible": true,
-              "high": 624,
+              "high": 628,
               "low": 612
             },
             "page.cls": {
@@ -2425,16 +2425,16 @@
               "delta": 416,
               "eligibilityReasons": [],
               "eligible": true,
-              "high": 428,
-              "low": 388
+              "high": 432,
+              "low": 376
             },
             "initial.transfer": {
               "conclusion": "candidate-higher",
               "delta": 209155,
               "eligibilityReasons": [],
               "eligible": true,
-              "high": 209161,
-              "low": 209153
+              "high": 209166,
+              "low": 209132
             },
             "page.primary-content-paint": {
               "conclusion": "candidate-higher",
@@ -2442,7 +2442,7 @@
               "eligibilityReasons": [],
               "eligible": true,
               "high": 1096,
-              "low": 1080
+              "low": 1072
             },
             "page.cls": {
               "conclusion": "inconclusive",
@@ -2800,24 +2800,24 @@
               "delta": 904,
               "eligibilityReasons": [],
               "eligible": true,
-              "high": 912,
-              "low": 892
+              "high": 932,
+              "low": 876
             },
             "initial.transfer": {
               "conclusion": "candidate-higher",
               "delta": 167055,
               "eligibilityReasons": [],
               "eligible": true,
-              "high": 167075,
-              "low": 167036
+              "high": 167077,
+              "low": 167033.24975
             },
             "page.primary-content-paint": {
               "conclusion": "candidate-higher",
               "delta": 904,
               "eligibilityReasons": [],
               "eligible": true,
-              "high": 912,
-              "low": 892
+              "high": 932,
+              "low": 876
             },
             "page.cls": {
               "conclusion": "inconclusive",
@@ -2943,8 +2943,8 @@
               "delta": 184,
               "eligibilityReasons": [],
               "eligible": true,
-              "high": 192,
-              "low": 172
+              "high": 196,
+              "low": 168
             },
             "initial.transfer": {
               "conclusion": "candidate-higher",
@@ -2952,15 +2952,15 @@
               "eligibilityReasons": [],
               "eligible": true,
               "high": 30542,
-              "low": 30519
+              "low": 30518
             },
             "page.primary-content-paint": {
               "conclusion": "candidate-higher",
               "delta": 184,
               "eligibilityReasons": [],
               "eligible": true,
-              "high": 192,
-              "low": 172
+              "high": 200,
+              "low": 168
             },
             "page.cls": {
               "conclusion": "inconclusive",
