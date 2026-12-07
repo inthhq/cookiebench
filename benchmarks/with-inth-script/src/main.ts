@@ -62,4 +62,6 @@ document
   ?.addEventListener("click", () => client.openDialog());
 document
   .querySelector("#withdraw-consent")
-  ?.addEventListener("click", () => void client.rejectAll());
+  ?.addEventListener("click", () => {
+    client.rejectAll();
+  });

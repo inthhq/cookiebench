@@ -44,10 +44,12 @@ const attach = () => {
   }
   bridge(client.getConsent());
   client.subscribe(bridge);
-  void client.ready.then(() => {
+  const markReady = async () => {
+    await client.ready;
     engineReady = true;
     bridge(client.getConsent());
-  });
+  };
+  markReady();
   document.querySelector('#reopen-preferences')?.addEventListener('click', () => {
     void client.openDialog();
   });
