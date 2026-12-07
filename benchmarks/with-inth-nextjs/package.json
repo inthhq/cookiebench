@@ -1,0 +1,25 @@
+{
+  "name": "with-inth-nextjs",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "next build",
+    "start": "node ../../packages/fixture-support/src/serve.ts --port 4323 --upstream-port 4413 --geo-country GB -- pnpm exec next start --port 4413",
+    "typecheck": "next typegen && tsc --noEmit"
+  },
+  "dependencies": {
+    "@cookiebench/fixture-support": "workspace:*",
+    "@inth/nextjs": "1.0.0",
+    "@inth/sdk": "1.0.0",
+    "next": "16.0.7",
+    "react": "19.2.1",
+    "react-dom": "19.2.1"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "typescript": "catalog:"
+  }
+}
