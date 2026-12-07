@@ -1,0 +1,313 @@
+{
+  "status": "incomplete",
+  "analysisVersion": "cookiebench-analysis-v3.4.0",
+  "comparisons": [
+    {
+      "baseline": {
+        "attempts": 15,
+        "available": 15,
+        "censoring": null,
+        "eligibilityReasons": [],
+        "excluded": 0,
+        "failed": 0,
+        "includedIncomplete": 0,
+        "incomplete": 0,
+        "max": 2884,
+        "mean": 2855.4666666666667,
+        "measured": 15,
+        "median": 2856,
+        "min": 2840,
+        "missing": 0,
+        "p75": 2860,
+        "passed": 15
+      },
+      "baselineFixtureId": "astro-baseline-registered-host",
+      "candidate": {
+        "attempts": 15,
+        "available": 15,
+        "censoring": null,
+        "eligibilityReasons": [],
+        "excluded": 0,
+        "failed": 0,
+        "includedIncomplete": 0,
+        "incomplete": 0,
+        "max": 3040,
+        "mean": 3032.7999999999993,
+        "measured": 15,
+        "median": 3032,
+        "min": 3028,
+        "missing": 0,
+        "p75": 3038,
+        "passed": 15
+      },
+      "candidateFixtureId": "astro-cookie-yes",
+      "deployment": {
+        "baseline": {
+          "assets": "local",
+          "backend": "none"
+        },
+        "candidate": {
+          "assets": "mixed",
+          "backend": "remote-service"
+        }
+      },
+      "eligibilityReasons": [],
+      "eligible": true,
+      "paired": {
+        "conclusion": "candidate-higher",
+        "confidenceInterval": {
+          "high": 192,
+          "level": 0.9999166666666667,
+          "low": 168,
+          "method": "paired-percentile-bootstrap",
+          "resamples": 241000
+        },
+        "count": 15,
+        "medianDifference": 180,
+        "p75Delta": {
+          "confidenceInterval": {
+            "high": 188,
+            "level": 0.9999166666666667,
+            "low": 156,
+            "method": "paired-percentile-bootstrap",
+            "resamples": 241000
+          },
+          "estimate": 178
+        },
+        "pairDifferenceP75": 184
+      },
+      "scenarioId": "load",
+      "unit": "ms"
+    },
+    {
+      "baseline": {
+        "attempts": 15,
+        "available": 15,
+        "censoring": null,
+        "eligibilityReasons": [],
+        "excluded": 0,
+        "failed": 0,
+        "includedIncomplete": 0,
+        "incomplete": 0,
+        "max": 2880,
+        "mean": 2851.733333333333,
+        "measured": 15,
+        "median": 2852,
+        "min": 2840,
+        "missing": 0,
+        "p75": 2852,
+        "passed": 15
+      },
+      "baselineFixtureId": "astro-baseline-registered-host",
+      "candidate": {
+        "attempts": 15,
+        "available": 13,
+        "censoring": null,
+        "eligibilityReasons": [
+          "Metric page.primary-content-paint is unavailable."
+        ],
+        "excluded": 0,
+        "failed": 0,
+        "includedIncomplete": 0,
+        "incomplete": 0,
+        "max": 3060,
+        "mean": 3052,
+        "measured": 13,
+        "median": 3052,
+        "min": 3040,
+        "missing": 2,
+        "p75": 3056,
+        "passed": 15
+      },
+      "candidateFixtureId": "astro-cookie-yes",
+      "deployment": {
+        "baseline": {
+          "assets": "local",
+          "backend": "none"
+        },
+        "candidate": {
+          "assets": "mixed",
+          "backend": "remote-service"
+        }
+      },
+      "eligibilityReasons": [
+        "Paired baseline comparisons require fresh-visitor load-only scenarios with matching observation windows and blocked optional workloads.",
+        "Required metric measurements are missing.",
+        "Eligible metric observations do not have complete one-to-one pairing within the same run.",
+        "Fewer than 15 eligible paired metric observations."
+      ],
+      "eligible": false,
+      "paired": {
+        "conclusion": "inconclusive",
+        "confidenceInterval": null,
+        "count": 0,
+        "medianDifference": null,
+        "p75Delta": {
+          "confidenceInterval": null,
+          "estimate": null
+        },
+        "pairDifferenceP75": null
+      },
+      "scenarioId": "accept",
+      "unit": "ms"
+    },
+    {
+      "baseline": {
+        "attempts": 15,
+        "available": 15,
+        "censoring": null,
+        "eligibilityReasons": [],
+        "excluded": 0,
+        "failed": 0,
+        "includedIncomplete": 0,
+        "incomplete": 0,
+        "max": 2884,
+        "mean": 2856.0000000000005,
+        "measured": 15,
+        "median": 2852,
+        "min": 2848,
+        "missing": 0,
+        "p75": 2858,
+        "passed": 15
+      },
+      "baselineFixtureId": "astro-baseline-registered-host",
+      "candidate": {
+        "attempts": 15,
+        "available": 13,
+        "censoring": null,
+        "eligibilityReasons": [
+          "Metric page.primary-content-paint is unavailable."
+        ],
+        "excluded": 0,
+        "failed": 0,
+        "includedIncomplete": 0,
+        "incomplete": 0,
+        "max": 3048,
+        "mean": 3040.6153846153843,
+        "measured": 13,
+        "median": 3044,
+        "min": 3032,
+        "missing": 2,
+        "p75": 3044,
+        "passed": 15
+      },
+      "candidateFixtureId": "astro-cookie-yes",
+      "deployment": {
+        "baseline": {
+          "assets": "local",
+          "backend": "none"
+        },
+        "candidate": {
+          "assets": "mixed",
+          "backend": "remote-service"
+        }
+      },
+      "eligibilityReasons": [
+        "Paired baseline comparisons require fresh-visitor load-only scenarios with matching observation windows and blocked optional workloads.",
+        "Required metric measurements are missing.",
+        "Eligible metric observations do not have complete one-to-one pairing within the same run.",
+        "Fewer than 15 eligible paired metric observations."
+      ],
+      "eligible": false,
+      "paired": {
+        "conclusion": "inconclusive",
+        "confidenceInterval": null,
+        "count": 0,
+        "medianDifference": null,
+        "p75Delta": {
+          "confidenceInterval": null,
+          "estimate": null
+        },
+        "pairDifferenceP75": null
+      },
+      "scenarioId": "reject",
+      "unit": "ms"
+    },
+    {
+      "baseline": {
+        "attempts": 15,
+        "available": 15,
+        "censoring": null,
+        "eligibilityReasons": [],
+        "excluded": 0,
+        "failed": 0,
+        "includedIncomplete": 0,
+        "incomplete": 0,
+        "max": 2880,
+        "mean": 2853.333333333334,
+        "measured": 15,
+        "median": 2848,
+        "min": 2840,
+        "missing": 0,
+        "p75": 2856,
+        "passed": 15
+      },
+      "baselineFixtureId": "astro-baseline-registered-host",
+      "candidate": {
+        "attempts": 15,
+        "available": 0,
+        "censoring": null,
+        "eligibilityReasons": [
+          "Metric page.primary-content-paint is unavailable.",
+          "Sample failure unsupported-action: Adapter does not declare the save action",
+          "Sample failure followup:unsupported-action: Adapter does not declare the save action"
+        ],
+        "excluded": 0,
+        "failed": 0,
+        "includedIncomplete": 0,
+        "incomplete": 15,
+        "max": null,
+        "mean": null,
+        "measured": 0,
+        "median": null,
+        "min": null,
+        "missing": 15,
+        "p75": null,
+        "passed": 0
+      },
+      "candidateFixtureId": "astro-cookie-yes",
+      "deployment": {
+        "baseline": {
+          "assets": "local",
+          "backend": "none"
+        },
+        "candidate": {
+          "assets": "mixed",
+          "backend": "remote-service"
+        }
+      },
+      "eligibilityReasons": [
+        "Paired baseline comparisons require fresh-visitor load-only scenarios with matching observation windows and blocked optional workloads.",
+        "Required metric measurements are missing.",
+        "Eligible metric observations do not have complete one-to-one pairing within the same run.",
+        "Fewer than 15 eligible paired metric observations."
+      ],
+      "eligible": false,
+      "paired": {
+        "conclusion": "inconclusive",
+        "confidenceInterval": null,
+        "count": 0,
+        "medianDifference": null,
+        "p75Delta": {
+          "confidenceInterval": null,
+          "estimate": null
+        },
+        "pairDifferenceP75": null
+      },
+      "scenarioId": "save",
+      "unit": "ms"
+    }
+  ],
+  "metricKey": "page.primary-content-paint",
+  "multiplicity": {
+    "comparisons": 300,
+    "family": "sandbox-lhr1:2026-12-07-matrix-mobile",
+    "familyLevel": 0.95,
+    "intervalLevel": 0.9999166666666667,
+    "intervals": 600,
+    "method": "bonferroni"
+  },
+  "sourceRunIds": [
+    "b1fa7d2b-abea-4e2e-9caf-33b6bafb2f94"
+  ]
+}

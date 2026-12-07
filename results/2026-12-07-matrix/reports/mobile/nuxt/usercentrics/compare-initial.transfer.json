@@ -1,0 +1,302 @@
+{
+  "status": "incomplete",
+  "analysisVersion": "cookiebench-analysis-v3.4.0",
+  "comparisons": [
+    {
+      "baseline": {
+        "attempts": 15,
+        "available": 15,
+        "censoring": null,
+        "eligibilityReasons": [],
+        "excluded": 0,
+        "failed": 0,
+        "includedIncomplete": 0,
+        "incomplete": 0,
+        "max": 550599,
+        "mean": 550597.9333333332,
+        "measured": 15,
+        "median": 550598,
+        "min": 550596,
+        "missing": 0,
+        "p75": 550598,
+        "passed": 15
+      },
+      "baselineFixtureId": "nuxt-baseline",
+      "candidate": {
+        "attempts": 15,
+        "available": 15,
+        "censoring": null,
+        "eligibilityReasons": [],
+        "excluded": 0,
+        "failed": 0,
+        "includedIncomplete": 0,
+        "incomplete": 0,
+        "max": 717692,
+        "mean": 717650.7333333333,
+        "measured": 15,
+        "median": 717653,
+        "min": 717611,
+        "missing": 0,
+        "p75": 717669.5,
+        "passed": 15
+      },
+      "candidateFixtureId": "nuxt-usercentrics",
+      "deployment": {
+        "baseline": {
+          "assets": "local",
+          "backend": "none"
+        },
+        "candidate": {
+          "assets": "mixed",
+          "backend": "remote-service"
+        }
+      },
+      "eligibilityReasons": [],
+      "eligible": true,
+      "paired": {
+        "conclusion": "candidate-higher",
+        "confidenceInterval": {
+          "high": 167091,
+          "level": 0.9999166666666667,
+          "low": 167015,
+          "method": "paired-percentile-bootstrap",
+          "resamples": 241000
+        },
+        "count": 15,
+        "medianDifference": 167054,
+        "p75Delta": {
+          "confidenceInterval": {
+            "high": 167094,
+            "level": 0.9999166666666667,
+            "low": 167034,
+            "method": "paired-percentile-bootstrap",
+            "resamples": 241000
+          },
+          "estimate": 167071.5
+        },
+        "pairDifferenceP75": 167072
+      },
+      "scenarioId": "load",
+      "unit": "bytes"
+    },
+    {
+      "baseline": {
+        "attempts": 15,
+        "available": 15,
+        "censoring": null,
+        "eligibilityReasons": [],
+        "excluded": 0,
+        "failed": 0,
+        "includedIncomplete": 0,
+        "incomplete": 0,
+        "max": 550599,
+        "mean": 550597.9333333333,
+        "measured": 15,
+        "median": 550598,
+        "min": 550596,
+        "missing": 0,
+        "p75": 550599,
+        "passed": 15
+      },
+      "baselineFixtureId": "nuxt-baseline",
+      "candidate": {
+        "attempts": 15,
+        "available": 15,
+        "censoring": null,
+        "eligibilityReasons": [],
+        "excluded": 0,
+        "failed": 0,
+        "includedIncomplete": 0,
+        "incomplete": 0,
+        "max": 717709,
+        "mean": 717654.5333333333,
+        "measured": 15,
+        "median": 717652,
+        "min": 717615,
+        "missing": 0,
+        "p75": 717673,
+        "passed": 15
+      },
+      "candidateFixtureId": "nuxt-usercentrics",
+      "deployment": {
+        "baseline": {
+          "assets": "local",
+          "backend": "none"
+        },
+        "candidate": {
+          "assets": "mixed",
+          "backend": "remote-service"
+        }
+      },
+      "eligibilityReasons": [
+        "Paired baseline comparisons require fresh-visitor load-only scenarios with matching observation windows and blocked optional workloads.",
+        "Eligible metric observations do not have complete one-to-one pairing within the same run.",
+        "Fewer than 15 eligible paired metric observations."
+      ],
+      "eligible": false,
+      "paired": {
+        "conclusion": "inconclusive",
+        "confidenceInterval": null,
+        "count": 0,
+        "medianDifference": null,
+        "p75Delta": {
+          "confidenceInterval": null,
+          "estimate": null
+        },
+        "pairDifferenceP75": null
+      },
+      "scenarioId": "accept",
+      "unit": "bytes"
+    },
+    {
+      "baseline": {
+        "attempts": 15,
+        "available": 15,
+        "censoring": null,
+        "eligibilityReasons": [],
+        "excluded": 0,
+        "failed": 0,
+        "includedIncomplete": 0,
+        "incomplete": 0,
+        "max": 550599,
+        "mean": 550597.4666666667,
+        "measured": 15,
+        "median": 550598,
+        "min": 550595,
+        "missing": 0,
+        "p75": 550598.5,
+        "passed": 15
+      },
+      "baselineFixtureId": "nuxt-baseline",
+      "candidate": {
+        "attempts": 15,
+        "available": 15,
+        "censoring": null,
+        "eligibilityReasons": [],
+        "excluded": 0,
+        "failed": 0,
+        "includedIncomplete": 0,
+        "incomplete": 0,
+        "max": 717712,
+        "mean": 717648.2666666667,
+        "measured": 15,
+        "median": 717636,
+        "min": 717615,
+        "missing": 0,
+        "p75": 717660.5,
+        "passed": 15
+      },
+      "candidateFixtureId": "nuxt-usercentrics",
+      "deployment": {
+        "baseline": {
+          "assets": "local",
+          "backend": "none"
+        },
+        "candidate": {
+          "assets": "mixed",
+          "backend": "remote-service"
+        }
+      },
+      "eligibilityReasons": [
+        "Paired baseline comparisons require fresh-visitor load-only scenarios with matching observation windows and blocked optional workloads.",
+        "Eligible metric observations do not have complete one-to-one pairing within the same run.",
+        "Fewer than 15 eligible paired metric observations."
+      ],
+      "eligible": false,
+      "paired": {
+        "conclusion": "inconclusive",
+        "confidenceInterval": null,
+        "count": 0,
+        "medianDifference": null,
+        "p75Delta": {
+          "confidenceInterval": null,
+          "estimate": null
+        },
+        "pairDifferenceP75": null
+      },
+      "scenarioId": "reject",
+      "unit": "bytes"
+    },
+    {
+      "baseline": {
+        "attempts": 15,
+        "available": 15,
+        "censoring": null,
+        "eligibilityReasons": [],
+        "excluded": 0,
+        "failed": 0,
+        "includedIncomplete": 0,
+        "incomplete": 0,
+        "max": 550600,
+        "mean": 550598.1333333333,
+        "measured": 15,
+        "median": 550598,
+        "min": 550597,
+        "missing": 0,
+        "p75": 550598.5,
+        "passed": 15
+      },
+      "baselineFixtureId": "nuxt-baseline",
+      "candidate": {
+        "attempts": 15,
+        "available": 15,
+        "censoring": null,
+        "eligibilityReasons": [],
+        "excluded": 0,
+        "failed": 0,
+        "includedIncomplete": 0,
+        "incomplete": 0,
+        "max": 717797,
+        "mean": 717757.8666666667,
+        "measured": 15,
+        "median": 717757,
+        "min": 717721,
+        "missing": 0,
+        "p75": 717776,
+        "passed": 15
+      },
+      "candidateFixtureId": "nuxt-usercentrics",
+      "deployment": {
+        "baseline": {
+          "assets": "local",
+          "backend": "none"
+        },
+        "candidate": {
+          "assets": "mixed",
+          "backend": "remote-service"
+        }
+      },
+      "eligibilityReasons": [
+        "Paired baseline comparisons require fresh-visitor load-only scenarios with matching observation windows and blocked optional workloads.",
+        "Eligible metric observations do not have complete one-to-one pairing within the same run.",
+        "Fewer than 15 eligible paired metric observations."
+      ],
+      "eligible": false,
+      "paired": {
+        "conclusion": "inconclusive",
+        "confidenceInterval": null,
+        "count": 0,
+        "medianDifference": null,
+        "p75Delta": {
+          "confidenceInterval": null,
+          "estimate": null
+        },
+        "pairDifferenceP75": null
+      },
+      "scenarioId": "save",
+      "unit": "bytes"
+    }
+  ],
+  "metricKey": "initial.transfer",
+  "multiplicity": {
+    "comparisons": 300,
+    "family": "sandbox-lhr1:2026-12-07-matrix-mobile",
+    "familyLevel": 0.95,
+    "intervalLevel": 0.9999166666666667,
+    "intervals": 600,
+    "method": "bonferroni"
+  },
+  "sourceRunIds": [
+    "aca24a51-cca7-4f4f-9774-744073a0003c"
+  ]
+}

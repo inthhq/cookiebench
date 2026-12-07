@@ -1,0 +1,30 @@
+{
+  "name": "with-inth-tanstack-start",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "start": "node ../../packages/fixture-support/src/serve.ts --port 4326 --upstream-port 4426 --geo-country GB -- node server.mjs"
+  },
+  "dependencies": {
+    "@cookiebench/fixture-support": "workspace:*",
+    "@inth/react": "1.0.0",
+    "@inth/sdk": "1.0.0",
+    "@inth/tanstack-start": "1.0.0",
+    "@tanstack/react-router": "1.170.41",
+    "@tanstack/react-start": "1.168.60",
+    "react": "19.2.1",
+    "react-dom": "19.2.1",
+    "srvx": "0.12.4"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/react": "19.2.17",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "6.1.1",
+    "typescript": "catalog:",
+    "vite": "8.3.1"
+  }
+}

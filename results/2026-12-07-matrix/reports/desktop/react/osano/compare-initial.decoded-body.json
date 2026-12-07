@@ -1,0 +1,346 @@
+{
+  "status": "incomplete",
+  "analysisVersion": "cookiebench-analysis-v3.4.0",
+  "comparisons": [
+    {
+      "baseline": {
+        "attempts": 15,
+        "available": 15,
+        "censoring": null,
+        "eligibilityReasons": [],
+        "excluded": 0,
+        "failed": 0,
+        "includedIncomplete": 0,
+        "incomplete": 0,
+        "max": 717488,
+        "mean": 717488,
+        "measured": 15,
+        "median": 717488,
+        "min": 717488,
+        "missing": 0,
+        "p75": 717488,
+        "passed": 15
+      },
+      "baselineFixtureId": "react-baseline",
+      "candidate": {
+        "attempts": 15,
+        "available": 15,
+        "censoring": null,
+        "eligibilityReasons": [
+          "Sample failure forbidden-script-execution: controlled-0 executed in forbidden category measurement at 120.89999999996508 ms",
+          "Sample failure forbidden-script-execution: controlled-1 executed in forbidden category marketing at 121 ms",
+          "Sample failure forbidden-server-egress: Controlled server confirmed controlled-0 in forbidden category measurement",
+          "Sample failure forbidden-server-egress: Controlled server confirmed controlled-1 in forbidden category marketing",
+          "Failed attempts cannot contribute metric values.",
+          "Sample failure forbidden-script-execution: controlled-0 executed in forbidden category measurement at 144.10000000003492 ms",
+          "Sample failure forbidden-script-execution: controlled-1 executed in forbidden category marketing at 144.80000000004657 ms",
+          "Sample failure forbidden-script-execution: controlled-0 executed in forbidden category measurement at 109 ms",
+          "Sample failure forbidden-script-execution: controlled-1 executed in forbidden category marketing at 109 ms",
+          "Sample failure forbidden-script-execution: controlled-0 executed in forbidden category measurement at 121.90000000002328 ms",
+          "Sample failure forbidden-script-execution: controlled-1 executed in forbidden category marketing at 121.90000000002328 ms",
+          "Sample failure forbidden-script-execution: controlled-0 executed in forbidden category measurement at 106.09999999997672 ms",
+          "Sample failure forbidden-script-execution: controlled-1 executed in forbidden category marketing at 106.79999999998836 ms",
+          "Sample failure forbidden-script-execution: controlled-0 executed in forbidden category measurement at 113.09999999997672 ms",
+          "Sample failure forbidden-script-execution: controlled-1 executed in forbidden category marketing at 120.69999999995343 ms",
+          "Sample failure forbidden-script-execution: controlled-0 executed in forbidden category measurement at 115.09999999997672 ms",
+          "Sample failure forbidden-script-execution: controlled-1 executed in forbidden category marketing at 115.09999999997672 ms",
+          "Sample failure forbidden-script-execution: controlled-0 executed in forbidden category measurement at 108.5 ms",
+          "Sample failure forbidden-script-execution: controlled-1 executed in forbidden category marketing at 108.59999999997672 ms",
+          "Sample failure forbidden-script-execution: controlled-0 executed in forbidden category measurement at 131.40000000002328 ms",
+          "Sample failure forbidden-script-execution: controlled-1 executed in forbidden category marketing at 131.5 ms",
+          "Sample failure forbidden-script-execution: controlled-0 executed in forbidden category measurement at 122.80000000004657 ms",
+          "Sample failure forbidden-script-execution: controlled-1 executed in forbidden category marketing at 123.30000000004657 ms",
+          "Sample failure forbidden-script-execution: controlled-0 executed in forbidden category measurement at 117.40000000002328 ms",
+          "Sample failure forbidden-script-execution: controlled-1 executed in forbidden category marketing at 117.40000000002328 ms",
+          "Sample failure forbidden-script-execution: controlled-0 executed in forbidden category measurement at 139.20000000006985 ms",
+          "Sample failure forbidden-script-execution: controlled-1 executed in forbidden category marketing at 139.20000000006985 ms",
+          "Sample failure forbidden-script-execution: controlled-0 executed in forbidden category measurement at 124.09999999997672 ms",
+          "Sample failure forbidden-script-execution: controlled-1 executed in forbidden category marketing at 124.09999999997672 ms",
+          "Sample failure forbidden-script-execution: controlled-0 executed in forbidden category measurement at 108.20000000006985 ms",
+          "Sample failure forbidden-script-execution: controlled-1 executed in forbidden category marketing at 108.30000000004657 ms",
+          "Sample failure forbidden-script-execution: controlled-0 executed in forbidden category measurement at 111 ms",
+          "Sample failure forbidden-script-execution: controlled-1 executed in forbidden category marketing at 111 ms"
+        ],
+        "excluded": 15,
+        "failed": 15,
+        "includedIncomplete": 0,
+        "incomplete": 0,
+        "max": null,
+        "mean": null,
+        "measured": 0,
+        "median": null,
+        "min": null,
+        "missing": 0,
+        "p75": null,
+        "passed": 0
+      },
+      "candidateFixtureId": "react-osano",
+      "deployment": {
+        "baseline": {
+          "assets": "local",
+          "backend": "none"
+        },
+        "candidate": {
+          "assets": "mixed",
+          "backend": "remote-service"
+        }
+      },
+      "eligibilityReasons": [
+        "One or more recorded metric values are ineligible.",
+        "Eligible metric observations do not have complete one-to-one pairing within the same run.",
+        "Fewer than 15 eligible paired metric observations."
+      ],
+      "eligible": false,
+      "paired": {
+        "conclusion": "inconclusive",
+        "confidenceInterval": null,
+        "count": 0,
+        "medianDifference": null,
+        "p75Delta": {
+          "confidenceInterval": null,
+          "estimate": null
+        },
+        "pairDifferenceP75": null
+      },
+      "scenarioId": "load",
+      "unit": "bytes"
+    },
+    {
+      "baseline": {
+        "attempts": 15,
+        "available": 15,
+        "censoring": null,
+        "eligibilityReasons": [],
+        "excluded": 0,
+        "failed": 0,
+        "includedIncomplete": 0,
+        "incomplete": 0,
+        "max": 717488,
+        "mean": 717488,
+        "measured": 15,
+        "median": 717488,
+        "min": 717488,
+        "missing": 0,
+        "p75": 717488,
+        "passed": 15
+      },
+      "baselineFixtureId": "react-baseline",
+      "candidate": {
+        "attempts": 15,
+        "available": 0,
+        "censoring": null,
+        "eligibilityReasons": [
+          "Metric initial.decoded-body is missing.",
+          "Sample failure sample-browser: locator.click: Timeout 5000ms exceeded.\nCall log:\n  - waiting for locator('.osano-cm-accept-all').first()\n"
+        ],
+        "excluded": 0,
+        "failed": 0,
+        "includedIncomplete": 0,
+        "incomplete": 15,
+        "max": null,
+        "mean": null,
+        "measured": 0,
+        "median": null,
+        "min": null,
+        "missing": 15,
+        "p75": null,
+        "passed": 0
+      },
+      "candidateFixtureId": "react-osano",
+      "deployment": {
+        "baseline": {
+          "assets": "local",
+          "backend": "none"
+        },
+        "candidate": {
+          "assets": "mixed",
+          "backend": "remote-service"
+        }
+      },
+      "eligibilityReasons": [
+        "Remote artifact identity covers captured page-target response bodies only; network coverage is missing or incomplete, so unseen frame or worker assets cannot be qualified.",
+        "Measured remote script/style/config response identity is missing or incomplete in one or more attempts.",
+        "Paired baseline comparisons require fresh-visitor load-only scenarios with matching observation windows and blocked optional workloads.",
+        "Required metric measurements are missing.",
+        "Eligible metric observations do not have complete one-to-one pairing within the same run.",
+        "Fewer than 15 eligible paired metric observations."
+      ],
+      "eligible": false,
+      "paired": {
+        "conclusion": "inconclusive",
+        "confidenceInterval": null,
+        "count": 0,
+        "medianDifference": null,
+        "p75Delta": {
+          "confidenceInterval": null,
+          "estimate": null
+        },
+        "pairDifferenceP75": null
+      },
+      "scenarioId": "accept",
+      "unit": "bytes"
+    },
+    {
+      "baseline": {
+        "attempts": 15,
+        "available": 15,
+        "censoring": null,
+        "eligibilityReasons": [],
+        "excluded": 0,
+        "failed": 0,
+        "includedIncomplete": 0,
+        "incomplete": 0,
+        "max": 717488,
+        "mean": 717488,
+        "measured": 15,
+        "median": 717488,
+        "min": 717488,
+        "missing": 0,
+        "p75": 717488,
+        "passed": 15
+      },
+      "baselineFixtureId": "react-baseline",
+      "candidate": {
+        "attempts": 15,
+        "available": 0,
+        "censoring": null,
+        "eligibilityReasons": [
+          "Metric initial.decoded-body is missing.",
+          "Sample failure sample-browser: locator.click: Timeout 5000ms exceeded.\nCall log:\n  - waiting for locator('.osano-cm-denyAll').first()\n"
+        ],
+        "excluded": 0,
+        "failed": 0,
+        "includedIncomplete": 0,
+        "incomplete": 15,
+        "max": null,
+        "mean": null,
+        "measured": 0,
+        "median": null,
+        "min": null,
+        "missing": 15,
+        "p75": null,
+        "passed": 0
+      },
+      "candidateFixtureId": "react-osano",
+      "deployment": {
+        "baseline": {
+          "assets": "local",
+          "backend": "none"
+        },
+        "candidate": {
+          "assets": "mixed",
+          "backend": "remote-service"
+        }
+      },
+      "eligibilityReasons": [
+        "Remote artifact identity covers captured page-target response bodies only; network coverage is missing or incomplete, so unseen frame or worker assets cannot be qualified.",
+        "Measured remote script/style/config response identity is missing or incomplete in one or more attempts.",
+        "Paired baseline comparisons require fresh-visitor load-only scenarios with matching observation windows and blocked optional workloads.",
+        "Required metric measurements are missing.",
+        "Eligible metric observations do not have complete one-to-one pairing within the same run.",
+        "Fewer than 15 eligible paired metric observations."
+      ],
+      "eligible": false,
+      "paired": {
+        "conclusion": "inconclusive",
+        "confidenceInterval": null,
+        "count": 0,
+        "medianDifference": null,
+        "p75Delta": {
+          "confidenceInterval": null,
+          "estimate": null
+        },
+        "pairDifferenceP75": null
+      },
+      "scenarioId": "reject",
+      "unit": "bytes"
+    },
+    {
+      "baseline": {
+        "attempts": 15,
+        "available": 15,
+        "censoring": null,
+        "eligibilityReasons": [],
+        "excluded": 0,
+        "failed": 0,
+        "includedIncomplete": 0,
+        "incomplete": 0,
+        "max": 717488,
+        "mean": 717488,
+        "measured": 15,
+        "median": 717488,
+        "min": 717488,
+        "missing": 0,
+        "p75": 717488,
+        "passed": 15
+      },
+      "baselineFixtureId": "react-baseline",
+      "candidate": {
+        "attempts": 15,
+        "available": 0,
+        "censoring": null,
+        "eligibilityReasons": [
+          "Metric initial.decoded-body is missing.",
+          "Sample failure sample-browser: locator.click: Timeout 5000ms exceeded.\nCall log:\n  - waiting for locator('.osano-cm-link--type_manage').first()\n"
+        ],
+        "excluded": 0,
+        "failed": 0,
+        "includedIncomplete": 0,
+        "incomplete": 15,
+        "max": null,
+        "mean": null,
+        "measured": 0,
+        "median": null,
+        "min": null,
+        "missing": 15,
+        "p75": null,
+        "passed": 0
+      },
+      "candidateFixtureId": "react-osano",
+      "deployment": {
+        "baseline": {
+          "assets": "local",
+          "backend": "none"
+        },
+        "candidate": {
+          "assets": "mixed",
+          "backend": "remote-service"
+        }
+      },
+      "eligibilityReasons": [
+        "Remote artifact identity covers captured page-target response bodies only; network coverage is missing or incomplete, so unseen frame or worker assets cannot be qualified.",
+        "Measured remote script/style/config response identity is missing or incomplete in one or more attempts.",
+        "Paired baseline comparisons require fresh-visitor load-only scenarios with matching observation windows and blocked optional workloads.",
+        "Required metric measurements are missing.",
+        "Eligible metric observations do not have complete one-to-one pairing within the same run.",
+        "Fewer than 15 eligible paired metric observations."
+      ],
+      "eligible": false,
+      "paired": {
+        "conclusion": "inconclusive",
+        "confidenceInterval": null,
+        "count": 0,
+        "medianDifference": null,
+        "p75Delta": {
+          "confidenceInterval": null,
+          "estimate": null
+        },
+        "pairDifferenceP75": null
+      },
+      "scenarioId": "save",
+      "unit": "bytes"
+    }
+  ],
+  "metricKey": "initial.decoded-body",
+  "multiplicity": {
+    "comparisons": 300,
+    "family": "sandbox-lhr1:2026-12-07-matrix-desktop",
+    "familyLevel": 0.95,
+    "intervalLevel": 0.9999166666666667,
+    "intervals": 600,
+    "method": "bonferroni"
+  },
+  "sourceRunIds": [
+    "a79d92ac-b021-478d-80d9-dee87ba79d0b"
+  ]
+}

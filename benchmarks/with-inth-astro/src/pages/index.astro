@@ -1,0 +1,59 @@
+---
+import { ConsentBanner, ConsentHead } from '@inth/astro/components';
+import { pageHTML, pageCSS } from '@cookiebench/fixture-support/page';
+---
+<html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Field notes</title><style is:inline set:html={pageCSS}/><ConsentHead /></head>
+<body><Fragment set:html={pageHTML}/><button id="reopen-preferences" type="button">Privacy settings</button><button id="withdraw-consent" type="button">Withdraw optional consent</button><ConsentBanner />
+<script>
+import { getConsentClient } from '@inth/astro/client';
+import { installPageInteraction, updateBridge } from '@cookiebench/fixture-support';
+
+const workload = new Map([
+  ['analytics', 'measurement'],
+  ['marketing', 'marketing'],
+]);
+const pick = <T,>(record: Readonly<Record<string, T>>): Record<string, T> =>
+  Object.fromEntries(
+    Object.entries(record).flatMap(([category, value]) => {
+      const name = workload.get(category);
+      return name ? [[name, value]] : [];
+    })
+  );
+
+let engineReady = false;
+const bridge = (snapshot: ReturnType<NonNullable<ReturnType<typeof getConsentClient>>['getConsent']>) => {
+  updateBridge({
+    effectivePermissions: pick(snapshot.effectivePermissions ?? {}),
+    explicitChoice: snapshot.explicitChoice && {
+      categories: pick(snapshot.explicitChoice.categories),
+    },
+    resolution:
+      snapshot.resolution ?? { status: engineReady ? 'matched' : 'pending' },
+  });
+};
+
+installPageInteraction();
+const deadline = performance.now() + 10_000;
+const attach = () => {
+  const client = getConsentClient();
+  if (!client) {
+    if (performance.now() < deadline) {
+      requestAnimationFrame(attach);
+    }
+    return;
+  }
+  bridge(client.getConsent());
+  client.subscribe(bridge);
+  void client.ready.then(() => {
+    engineReady = true;
+    bridge(client.getConsent());
+  });
+  document.querySelector('#reopen-preferences')?.addEventListener('click', () => {
+    void client.openDialog();
+  });
+  document.querySelector('#withdraw-consent')?.addEventListener('click', () => {
+    void client.rejectAll();
+  });
+};
+attach();
+</script></body></html>
