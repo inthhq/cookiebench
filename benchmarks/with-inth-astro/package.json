@@ -1,6 +1,6 @@
 {
   "name": "with-inth-astro",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,8 +11,8 @@
   "dependencies": {
     "@astrojs/node": "9.5.5",
     "@cookiebench/fixture-support": "workspace:*",
-    "@inth/astro": "1.0.0",
-    "@inth/sdk": "1.0.0",
+    "@inth/astro": "1.0.1",
+    "@inth/sdk": "1.0.1",
     "astro": "5.18.2"
   },
   "devDependencies": {
