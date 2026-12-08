@@ -43,7 +43,9 @@ function Probe() {
       (_, index) => {
         const measurement = index % 2 === 0;
         return {
-          category: measurement ? ("analytics" as const) : ("marketing" as const),
+          category: measurement
+            ? ("analytics" as const)
+            : ("marketing" as const),
           id: `script-${index}`,
           src: controlledScript(
             `script-${index}`,

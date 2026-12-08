@@ -7,6 +7,8 @@ export default defineConfig({
     ...ultracite.ignorePatterns,
     ".source-build/**",
     "artifacts/**",
+    // Archived benchmark output retains the bytes written by the runner.
+    "results/**",
     // Generated workload bytes are hashed by the adjacent asset manifest.
     "packages/fixture-support/assets/reading-list.json",
     // Preserve the pinned Chrome benchmark workload for source comparison.

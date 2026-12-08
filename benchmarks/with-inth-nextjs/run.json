@@ -40,18 +40,14 @@
       "schemaVersion": 3,
       "server": {
         "build": {
-          "args": [
-            "build"
-          ],
+          "args": ["build"],
           "command": "pnpm"
         },
         "cwd": "benchmarks/with-c15t-nextjs",
         "readinessTimeoutMs": 120000,
         "readinessUrl": "http://127.0.0.1:4322/health",
         "start": {
-          "args": [
-            "start"
-          ],
+          "args": ["start"],
           "command": "pnpm"
         }
       },
@@ -94,31 +90,27 @@
       "presentation": "default",
       "product": "inth",
       "provenance": {
-        "artifactIntegrity": "npm:@inth/1.0.0",
+        "artifactIntegrity": "npm:@inth/1.0.1",
         "lockfileHash": "4dd22729409c9fa90854eba4efde21472ef5112b47fcd2cbafaa902ebb0b4118",
         "sourceUrl": "https://github.com/inthhq/inth"
       },
-      "revision": "inth-1.0.0-article-v1-live-backend-gb",
+      "revision": "inth-1.0.1-article-v1-live-backend-gb",
       "schemaVersion": 3,
       "server": {
         "build": {
-          "args": [
-            "build"
-          ],
+          "args": ["build"],
           "command": "pnpm"
         },
         "cwd": "benchmarks/with-inth-nextjs",
         "readinessTimeoutMs": 120000,
         "readinessUrl": "http://127.0.0.1:4323/health",
         "start": {
-          "args": [
-            "start"
-          ],
+          "args": ["start"],
           "command": "pnpm"
         }
       },
       "url": "http://127.0.0.1:4323/",
-      "version": "1.0.0"
+      "version": "1.0.1"
     }
   ],
   "iterations": 1,
@@ -155,10 +147,7 @@
       "readiness": "ready",
       "visitor": "fresh",
       "workload": {
-        "categories": [
-          "measurement",
-          "marketing"
-        ],
+        "categories": ["measurement", "marketing"],
         "scriptCount": 2
       }
     },
@@ -175,10 +164,7 @@
       "readiness": "ready",
       "visitor": "fresh",
       "workload": {
-        "categories": [
-          "measurement",
-          "marketing"
-        ],
+        "categories": ["measurement", "marketing"],
         "scriptCount": 2
       }
     },
@@ -195,10 +181,7 @@
       "readiness": "ready",
       "visitor": "fresh",
       "workload": {
-        "categories": [
-          "measurement",
-          "marketing"
-        ],
+        "categories": ["measurement", "marketing"],
         "scriptCount": 2
       }
     },
@@ -215,10 +198,7 @@
       "readiness": "ready",
       "visitor": "fresh",
       "workload": {
-        "categories": [
-          "measurement",
-          "marketing"
-        ],
+        "categories": ["measurement", "marketing"],
         "scriptCount": 2
       }
     }

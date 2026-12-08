@@ -60,8 +60,6 @@ bridgeSnapshot(client.getSnapshot());
 document
   .querySelector("#reopen-preferences")
   ?.addEventListener("click", () => client.openDialog());
-document
-  .querySelector("#withdraw-consent")
-  ?.addEventListener("click", () => {
-    client.rejectAll();
-  });
+document.querySelector("#withdraw-consent")?.addEventListener("click", () => {
+  client.rejectAll();
+});

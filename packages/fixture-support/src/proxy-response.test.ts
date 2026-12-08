@@ -111,10 +111,12 @@ describe("production proxy HTML compression", () => {
     let state = 2_463_534_242;
     const words: string[] = [];
     for (let i = 0; i < 3000; i += 1) {
+      /* oxlint-disable no-bitwise -- Xorshift requires 32-bit operations for deterministic fixture bytes. */
       state ^= state << 13;
       state ^= state >>> 17;
       state ^= state << 5;
       state >>>= 0;
+      /* oxlint-enable no-bitwise */
       words.push(`<span class="w${(state % 4000).toString(36)}">x</span>`);
     }
     const page = Buffer.from(`<html><body>${words.join("")}</body></html>`);
