@@ -27,6 +27,7 @@ export const Framework = Schema.Literals([
   "vue",
   "nuxt",
   "astro",
+  "svelte",
   "tanstack-start",
 ]);
 export type Framework = typeof Framework.Type;
