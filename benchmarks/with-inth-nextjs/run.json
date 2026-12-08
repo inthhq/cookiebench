@@ -40,18 +40,14 @@
       "schemaVersion": 3,
       "server": {
         "build": {
-          "args": [
-            "build"
-          ],
+          "args": ["build"],
           "command": "pnpm"
         },
         "cwd": "benchmarks/with-c15t-nextjs",
         "readinessTimeoutMs": 120000,
         "readinessUrl": "http://127.0.0.1:4322/health",
         "start": {
-          "args": [
-            "start"
-          ],
+          "args": ["start"],
           "command": "pnpm"
         }
       },
@@ -102,18 +98,14 @@
       "schemaVersion": 3,
       "server": {
         "build": {
-          "args": [
-            "build"
-          ],
+          "args": ["build"],
           "command": "pnpm"
         },
         "cwd": "benchmarks/with-inth-nextjs",
         "readinessTimeoutMs": 120000,
         "readinessUrl": "http://127.0.0.1:4323/health",
         "start": {
-          "args": [
-            "start"
-          ],
+          "args": ["start"],
           "command": "pnpm"
         }
       },
@@ -155,10 +147,7 @@
       "readiness": "ready",
       "visitor": "fresh",
       "workload": {
-        "categories": [
-          "measurement",
-          "marketing"
-        ],
+        "categories": ["measurement", "marketing"],
         "scriptCount": 2
       }
     },
@@ -175,10 +164,7 @@
       "readiness": "ready",
       "visitor": "fresh",
       "workload": {
-        "categories": [
-          "measurement",
-          "marketing"
-        ],
+        "categories": ["measurement", "marketing"],
         "scriptCount": 2
       }
     },
@@ -195,10 +181,7 @@
       "readiness": "ready",
       "visitor": "fresh",
       "workload": {
-        "categories": [
-          "measurement",
-          "marketing"
-        ],
+        "categories": ["measurement", "marketing"],
         "scriptCount": 2
       }
     },
@@ -215,10 +198,7 @@
       "readiness": "ready",
       "visitor": "fresh",
       "workload": {
-        "categories": [
-          "measurement",
-          "marketing"
-        ],
+        "categories": ["measurement", "marketing"],
         "scriptCount": 2
       }
     }

@@ -1,8 +1,8 @@
-import type { InthClientOptionsExtension } from "@inth/astro";
 import {
   controlledScript,
   initializeBridge,
 } from "@cookiebench/fixture-support";
+import type { InthClientOptionsExtension } from "@inth/astro";
 
 if (typeof window !== "undefined") {
   initializeBridge();

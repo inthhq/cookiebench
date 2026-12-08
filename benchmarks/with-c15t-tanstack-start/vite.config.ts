@@ -6,9 +6,5 @@ import { defineConfig } from "vite";
 import { backendURL } from "./src/consent-backend";
 
 export default defineConfig({
-  plugins: [
-    consentManifest({ backendURL }),
-    tanstackStart(),
-    react(),
-  ],
+  plugins: [consentManifest({ backendURL }), tanstackStart(), react()],
 });

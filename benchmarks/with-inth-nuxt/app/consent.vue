@@ -50,9 +50,7 @@ function bridge(value: typeof snapshot.value) {
 onMounted(() => {
   installPageInteraction();
   initializeBridge();
-  const count = Number(
-    new URL(location.href).searchParams.get("scripts") ?? 2
-  );
+  const count = Number(new URL(location.href).searchParams.get("scripts") ?? 2);
   scripts.value = Array.from({ length: count }, (_, index) => {
     const measurement = index % 2 === 0;
     return {

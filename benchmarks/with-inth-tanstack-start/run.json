@@ -44,18 +44,14 @@
       "schemaVersion": 3,
       "server": {
         "build": {
-          "args": [
-            "build"
-          ],
+          "args": ["build"],
           "command": "pnpm"
         },
         "cwd": "benchmarks/with-inth-tanstack-start",
         "readinessTimeoutMs": 120000,
         "readinessUrl": "http://127.0.0.1:4326/health",
         "start": {
-          "args": [
-            "start"
-          ],
+          "args": ["start"],
           "command": "pnpm"
         }
       },
@@ -106,18 +102,14 @@
       "schemaVersion": 3,
       "server": {
         "build": {
-          "args": [
-            "build"
-          ],
+          "args": ["build"],
           "command": "pnpm"
         },
         "cwd": "benchmarks/with-inth-tanstack-start",
         "readinessTimeoutMs": 120000,
         "readinessUrl": "http://127.0.0.1:4326/health",
         "start": {
-          "args": [
-            "start"
-          ],
+          "args": ["start"],
           "command": "pnpm"
         }
       },
@@ -159,10 +151,7 @@
       "readiness": "ready",
       "visitor": "fresh",
       "workload": {
-        "categories": [
-          "measurement",
-          "marketing"
-        ],
+        "categories": ["measurement", "marketing"],
         "scriptCount": 2
       }
     },
@@ -179,10 +168,7 @@
       "readiness": "ready",
       "visitor": "fresh",
       "workload": {
-        "categories": [
-          "measurement",
-          "marketing"
-        ],
+        "categories": ["measurement", "marketing"],
         "scriptCount": 2
       }
     },
@@ -199,10 +185,7 @@
       "readiness": "ready",
       "visitor": "fresh",
       "workload": {
-        "categories": [
-          "measurement",
-          "marketing"
-        ],
+        "categories": ["measurement", "marketing"],
         "scriptCount": 2
       }
     },
@@ -219,10 +202,7 @@
       "readiness": "ready",
       "visitor": "fresh",
       "workload": {
-        "categories": [
-          "measurement",
-          "marketing"
-        ],
+        "categories": ["measurement", "marketing"],
         "scriptCount": 2
       }
     }
