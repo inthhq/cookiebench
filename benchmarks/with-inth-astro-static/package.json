@@ -1,0 +1,22 @@
+{
+  "name": "with-inth-astro-static",
+  "version": "1.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "astro build && COOKIEBENCH_BASELINE=1 astro build",
+    "typecheck": "astro check",
+    "start": "node ../../packages/fixture-support/src/serve.ts --port 4329 --static dist"
+  },
+  "dependencies": {
+    "@cookiebench/fixture-support": "workspace:*",
+    "@inth/astro": "1.0.1",
+    "@inth/sdk": "1.0.1",
+    "astro": "5.18.2"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.9",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}
