@@ -124,12 +124,19 @@ export function installedArtifact(
       path.join(root, app.directory, "node_modules", name, "package.json"),
       "utf-8"
     )
-  ) as { version: string };
+  ) as { repository?: string | { url?: string }; version: string };
   const tarball = tarballFor(name, root);
   if (tarball) {
+    const repository =
+      typeof manifest.repository === "string"
+        ? manifest.repository
+        : manifest.repository?.url;
     return {
       integrity: `sha256-${createHash("sha256").update(readFileSync(tarball)).digest("hex")}`,
-      sourceUrl: `file:${path.basename(tarball)}`,
+      // A packed checkout has no registry URL; its repository says where it came from.
+      sourceUrl:
+        repository?.replace(/^git\+/u, "").replace(/\.git$/u, "") ??
+        "https://github.com/inthhq/cookiebench",
       version: manifest.version,
     };
   }

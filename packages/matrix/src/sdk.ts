@@ -111,7 +111,10 @@ function pack(checkout: string, build: boolean) {
     path.join(tarballs, "manifest.json"),
     `${JSON.stringify(manifest, null, 2)}\n`
   );
-  run("pnpm", ["install", "--no-frozen-lockfile"], workspaceRoot);
+  // An install keeps whatever the lockfile resolved; an update resolves these
+  // packages again, which runs the pnpmfile hook that points them at the
+  // tarballs.
+  run("pnpm", ["update", "--recursive", ...wanted], workspaceRoot);
   process.stdout.write(
     `Installed ${wanted.length} packages from tarballs. pnpm-lock.yaml now points at them; run \`pnpm sdk npm\` before committing.\n`
   );
