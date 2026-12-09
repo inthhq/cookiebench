@@ -395,7 +395,7 @@ test("a batch declares every load and audit comparison in its plan as one interv
   });
 });
 
-test("batch compare commands carry the declared family", async () => {
+test("a load entry compares each published metric once within the declared family", async () => {
   const directory = await mkdtemp(path.join(tmpdir(), "cookiebench-family-"));
   const plan = path.join(directory, "plan.json");
   const bytes = JSON.stringify({
@@ -403,24 +403,54 @@ test("batch compare commands carry the declared family", async () => {
     seed: 1,
   });
   await writeFile(plan, bytes);
+  const paired = result();
+  const [candidate] = paired.fixtures;
   await withMockedCli(
     async (argv) => {
-      if (argv.includes("run")) {
-        await writeRunEnvelope(argv, {});
-      }
+      await writeFile(
+        argv[argv.indexOf("--output") + 1],
+        JSON.stringify({
+          ...paired,
+          fixtures: [{ ...candidate, baseline: true, id: "baseline" }, candidate],
+          samples: [
+            { ...paired.samples[0], fixtureId: "baseline" },
+            {
+              ...paired.samples[0],
+              id: "44444444-4444-4444-8444-444444444444",
+            },
+          ].map((sample) => ({ ...sample, pairId: "load:0" })),
+          scenarios: [paired.scenarios[0]],
+          status: "passed",
+        })
+      );
       return 0;
     },
     async (commands) => {
       const index = await runBatch(plan, path.join(directory, "output"));
       const family = { comparisons: 5, id: `batch:${hash(bytes)}` };
       expect(index.comparisonFamily).toEqual(family);
-      const compare = commands.find((args) => args.includes("compare"));
-      expect(compare?.slice(-4)).toEqual([
-        "--family",
-        family.id,
-        "--family-size",
-        "5",
+      expect(commands.map((args) => args[1])).toEqual(["run"]);
+      const [record] = index.results as { comparisonsFile: string }[];
+      const analyses = JSON.parse(
+        await readFile(record?.comparisonsFile ?? "", "utf-8")
+      );
+      expect(
+        analyses.map((analysis: { metricKey: string }) => analysis.metricKey)
+      ).toEqual([
+        "page.lcp",
+        "initial.transfer",
+        "page.primary-content-paint",
+        "page.cls",
+        "initial.decoded-body",
       ]);
+      expect(analyses[0].multiplicity).toMatchObject({
+        comparisons: 5,
+        family: family.id,
+      });
+      await writeFile(record?.comparisonsFile ?? "", "[]\n");
+      await expect(
+        runBatch(plan, path.join(directory, "output"))
+      ).rejects.toThrow("comparisons changed");
     }
   );
 });
@@ -531,7 +561,7 @@ test("resume checks the current collector and host before launching another entr
     complete: true,
     measurementConditions: { collectorSourceHash: current.collectorSourceHash },
   });
-  expect(unchanged.commands.map((args) => args[1])).toEqual(["run", "report"]);
+  expect(unchanged.commands.map((args) => args[1])).toEqual(["run"]);
 });
 
 test("failed CLI execution retains exact command, exit, stderr, and immutable logs", async () => {
@@ -596,7 +626,7 @@ test("batch resume retains a failed execution and rejects changed inputs", async
   await expect(runBatch(plan, output)).rejects.toThrow("changed plan");
 });
 
-test("an interrupt during reporting stops later browser commands and preserves the unfinished attempt", async () => {
+test("an interrupt during a run stops later browser commands and preserves the unfinished attempt", async () => {
   const original =
     await vi.importActual<typeof ChildProcessModule>("node:child_process");
   const directory = await mkdtemp(
@@ -623,16 +653,12 @@ test("an interrupt during reporting stops later browser commands and preserves t
     const child = Object.assign(new EventEmitter(), { kill: () => true });
     const respond = async () => {
       await delay(0);
-      if (argv.includes("run")) {
-        await writeFile(
-          argv[argv.indexOf("--output") + 1],
-          JSON.stringify(result())
-        );
-      }
-      if (argv.includes("report")) {
-        process.emit("SIGTERM");
-      }
-      child.emit("close", argv.includes("report") ? 143 : 0, null);
+      await writeFile(
+        argv[argv.indexOf("--output") + 1],
+        JSON.stringify(result())
+      );
+      process.emit("SIGTERM");
+      child.emit("close", 143, null);
     };
     // eslint-disable-next-line promise/prefer-await-to-callbacks -- The mock returns its child before delivering process events.
     respond().catch((error) => {
@@ -643,7 +669,7 @@ test("an interrupt during reporting stops later browser commands and preserves t
   try {
     const index = await runBatch(plan, output);
     expect(index).toMatchObject({ complete: false, interruptionExitCode: 143 });
-    expect(commands.map((args) => args[1])).toEqual(["run", "report"]);
+    expect(commands.map((args) => args[1])).toEqual(["run"]);
     expect(await readdir(path.join(output, "first"))).toEqual(["attempt-001"]);
     expect(
       await readFile(

@@ -18,6 +18,7 @@ import type { CellSummary } from "@cookiebench/analysis";
 import {
   COMPARED_AUDIT_METRICS,
   COMPARED_LOAD_METRICS,
+  decodeAnalysis,
   decodeResult,
 } from "@cookiebench/schema";
 import type {
@@ -398,6 +399,8 @@ function batchArguments(entry: BatchEntry, seed: number, envelopeFile: string) {
 const decodeSavedEntry = Schema.decodeUnknownSync(
   Schema.Struct({
     blockedReason: Schema.optionalKey(Schema.String),
+    comparisonsFile: Schema.optionalKey(Schema.String),
+    comparisonsSha256: Schema.optionalKey(Schema.NullOr(Schema.String)),
     config: Schema.optionalKey(Schema.String),
     configSha256: Schema.optionalKey(Schema.NullOr(Schema.String)),
     details: Schema.optionalKey(
@@ -476,6 +479,13 @@ async function verifySavedEvidence(
   }
   if ((await fileHash(saved.envelopeFile)) !== saved.envelopeSha256) {
     throw new Error(`Cannot resume after envelope hash changed: ${entry.id}`);
+  }
+  if (
+    saved.comparisonsFile !== undefined &&
+    (saved.comparisonsFile !== path.join(attemptDirectory, "comparisons.json") ||
+      (await fileHash(saved.comparisonsFile)) !== saved.comparisonsSha256)
+  ) {
+    throw new Error(`Cannot resume after comparisons changed: ${entry.id}`);
   }
   for (const [name, hash] of [
     ["stdout.json", saved.execution.stdoutSha256],
@@ -719,7 +729,7 @@ async function executeBatch(
     const envelopeSha256 = await fileHash(envelopeFile);
     let details: unknown;
     let decodeError: string | undefined;
-    const analyses = [];
+    let comparisons: { comparisonsFile: string; comparisonsSha256: string | null } | undefined;
     let envelope: ResultEnvelope | undefined;
     try {
       envelope = envelopeSha256 ? await readEnvelope(envelopeFile) : undefined;
@@ -732,43 +742,24 @@ async function executeBatch(
     }
     try {
       if (envelope) {
-        const summary = summarizeEnvelope(envelope);
-        details = summary;
-        if (!state.interruptionExitCode) {
-          await trackedCommand(state, path.join(directory, "report"), [
-            "report",
-            "--file",
-            envelopeFile,
-          ]);
-        }
+        details = summarizeEnvelope(envelope);
         const metrics = {
           audit: COMPARED_AUDIT_METRICS,
           flows: [],
           load: COMPARED_LOAD_METRICS,
         }[entry.kind];
-        for (const metric of metrics) {
-          if (state.interruptionExitCode) {
-            break;
-          }
-          const comparison = await trackedCommand(
-            state,
-            path.join(directory, `compare-${metric}`),
-            [
-              "compare",
-              "--file",
-              envelopeFile,
-              "--metric",
-              metric,
-              "--family",
-              family.id,
-              "--family-size",
-              String(family.comparisons),
-            ]
-          );
-          analyses.push({
-            ...compareResults(envelope, metric, { family }),
-            execution: comparison,
+        if (metrics.length > 0 && !state.interruptionExitCode) {
+          const analyses = metrics.map((metric) => {
+            const analysis = compareResults(envelope, metric, { family });
+            decodeAnalysis(analysis);
+            return analysis;
           });
+          const comparisonsFile = path.join(directory, "comparisons.json");
+          await save(comparisonsFile, analyses);
+          comparisons = {
+            comparisonsFile,
+            comparisonsSha256: await fileHash(comparisonsFile),
+          };
         }
       }
     } catch (error) {
@@ -783,7 +774,7 @@ async function executeBatch(
     }
     const record = {
       ...entry,
-      analyses,
+      ...comparisons,
       configSha256,
       details,
       envelopeFile,
