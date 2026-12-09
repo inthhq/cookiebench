@@ -132,7 +132,6 @@ async function withMockedCli<T>(
   }
 }
 
-/** A run envelope recorded under the given collector and host conditions. */
 async function writeRunEnvelope(
   argv: string[],
   environment: Record<string, string>
@@ -474,7 +473,6 @@ test("a batch stops when an entry was measured under different collector conditi
     async (argv) => {
       if (argv.includes("run")) {
         runs += 1;
-        // The collector source changes between the two entries.
         await writeRunEnvelope(argv, {
           collectorSourceHash: (runs === 1 ? "a" : "b").repeat(64),
         });

@@ -8,7 +8,7 @@ import type {
 } from "@cookiebench/schema";
 
 // Retained envelopes remain immutable. This policy applies when they are analyzed again.
-export const INVALIDATED_COLLECTORS = {
+const INVALIDATED_COLLECTORS = {
   "2f50f05bdbdd9eeedd7b341f4e613d0409307e2f9823a80bcfc0a8a9ecb0011e": {
     encodedBody:
       "URL-based body matching and transfer-size fallback could assign another response or transfer overhead to encoded body bytes",

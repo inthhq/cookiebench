@@ -26,7 +26,7 @@ import {
 import type { ResultEnvelope } from "@cookiebench/schema";
 import { Effect } from "effect";
 
-export const HELP = `CookieBench v3 · reproducible consent measurements
+const HELP = `CookieBench v3 · reproducible consent measurements
 
 Usage: cookiebench <command> [options]
 
@@ -163,7 +163,7 @@ const readJson = async (path: string): Promise<unknown> =>
   JSON.parse(await readFile(nodePath.resolve(path), "utf-8"));
 const readEnvelope = async (path: string): Promise<ResultEnvelope> =>
   decodeResult(await readJson(path));
-export async function writeEnvelope(path: string, envelope: ResultEnvelope) {
+async function writeEnvelope(path: string, envelope: ResultEnvelope) {
   decodeResult(envelope);
   await mkdir(nodePath.dirname(nodePath.resolve(path)), { recursive: true });
   await writeFile(
@@ -490,7 +490,6 @@ export async function main(
                 },
               }
         );
-        // Stored analyses must satisfy the current verdict invariants.
         decodeAnalysis(analysis);
         const persistence = values.database
           ? await saveAnalysis(

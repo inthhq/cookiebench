@@ -33,14 +33,14 @@ export type { FailureClass, FailureCode } from "./failures.ts";
 export const SCHEMA_VERSION = 3;
 export const METHODOLOGY_VERSION = "cookiebench-v3.2.4";
 export const Text = Schema.String.check(Schema.isNonEmpty());
-export const Finite = Schema.Number.check(Schema.isFinite());
-export const NonNegative = Finite.check(Schema.isGreaterThanOrEqualTo(0));
-export const UUID = Schema.String.check(Schema.isUUID());
-export const Count = NonNegative.check(
+const Finite = Schema.Number.check(Schema.isFinite());
+const NonNegative = Finite.check(Schema.isGreaterThanOrEqualTo(0));
+const UUID = Schema.String.check(Schema.isUUID());
+const Count = NonNegative.check(
   Schema.isInt(),
   Schema.makeFilter(Number.isSafeInteger)
 );
-export const Positive = Finite.check(Schema.isGreaterThan(0));
+const Positive = Finite.check(Schema.isGreaterThan(0));
 export const Framework = Schema.Literals([
   "script-tag",
   "react",
@@ -78,7 +78,7 @@ export const Command = Schema.Struct({
   args: Schema.Array(Schema.String),
   command: Text,
 });
-export const ServerConfig = Schema.Struct({
+const ServerConfig = Schema.Struct({
   build: Schema.optionalKey(Command),
   cwd: Text,
   readinessTimeoutMs: Positive,
@@ -109,18 +109,16 @@ export const AdapterConfig = Schema.Struct({
   withdraw: Schema.optionalKey(Text),
   withdrawPreparation: Schema.optionalKey(Schema.Array(Text)),
 });
-export const Provenance = Schema.Struct({
+const Provenance = Schema.Struct({
   artifactIntegrity: Text,
   lockfileHash: Hash,
   sourceCommit: Schema.optionalKey(Text),
   sourceUrl: Schema.optionalKey(HttpUrl),
 });
-export type Provenance = typeof Provenance.Type;
-export const Deployment = Schema.Struct({
+const Deployment = Schema.Struct({
   assets: Schema.Literals(["local", "remote", "mixed"]),
   backend: Schema.Literals(["none", "controlled-local", "remote-service"]),
 });
-export type Deployment = typeof Deployment.Type;
 export const FixtureConfig = Schema.Struct({
   adapter: AdapterConfig,
   artifactPolicy: Schema.optionalKey(
@@ -454,14 +452,7 @@ export const ResultEnvelope = Schema.Struct({
 );
 export type ResultEnvelope = typeof ResultEnvelope.Type;
 const strict = { onExcessProperty: "error" } as const;
-export const decodeFixture = Schema.decodeUnknownSync(FixtureConfig, strict);
-export const decodeScenario = Schema.decodeUnknownSync(ScenarioConfig, strict);
-export const decodeMeasurement = Schema.decodeUnknownSync(Measurement, strict);
 export const decodeResult = Schema.decodeUnknownSync(ResultEnvelope, strict);
-export const decodeCapability = Schema.decodeUnknownSync(
-  CapabilityCheck,
-  strict
-);
 
 /** Every interval in a comparison family holds jointly with this probability. */
 export const FAMILY_LEVEL = 0.95;

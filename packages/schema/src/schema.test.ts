@@ -6,11 +6,16 @@ import storedAnalysis from "../test/analysis-v3.4.0.json" with { type: "json" };
 import {
   ANALYSIS_VERSION,
   AdapterConfig,
+  CapabilityCheck,
   decodeAnalysis,
-  decodeCapability,
-  decodeMeasurement,
-  decodeScenario,
+  Measurement,
+  ScenarioConfig,
 } from "./index.ts";
+
+const strict = { onExcessProperty: "error" } as const;
+const decodeMeasurement = Schema.decodeUnknownSync(Measurement, strict);
+const decodeScenario = Schema.decodeUnknownSync(ScenarioConfig, strict);
+const decodeCapability = Schema.decodeUnknownSync(CapabilityCheck, strict);
 
 const measured = {
   key: "initial.transfer",

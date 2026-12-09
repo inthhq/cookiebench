@@ -8,7 +8,7 @@ import type { ResultEnvelope } from "@cookiebench/schema";
 import { Effect } from "effect";
 import { beforeEach, expect, test, vi } from "vitest";
 
-import { calibrationArtifact } from "../../schema/test/cpu-calibration-fixture.ts";
+import { calibrationArtifact } from "@cookiebench/schema/test-fixtures";
 import { main } from "../src/cli.ts";
 
 const calls = vi.hoisted(() => ({
