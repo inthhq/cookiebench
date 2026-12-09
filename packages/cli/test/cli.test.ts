@@ -2,7 +2,7 @@ import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import nodePath from "node:path";
 
-import { referenceRunConfig } from "@cookiebench/runner";
+import { referenceRunConfig, referenceScenario } from "@cookiebench/runner";
 import type { ResultEnvelope } from "@cookiebench/schema";
 import { expect, test } from "vitest";
 
@@ -88,15 +88,24 @@ test("config settings survive unless the corresponding flag is present", () => {
   });
 });
 
-test("scenario selection rejects unknown IDs and preserves the fixture pair", () => {
-  const config = referenceRunConfig();
-  const id = config.scenarios[0]?.id;
-  expect(applyRunOverrides(config, { scenario: id }).fixtures).toEqual(
-    config.fixtures
-  );
-  expect(() => applyRunOverrides(config, { scenario: "unknown" })).toThrow(
-    "Unknown scenario"
-  );
+test("scenario selection keeps every named scenario, rejects unknown IDs and preserves the fixture pair", () => {
+  const config = {
+    ...referenceRunConfig(),
+    scenarios: [
+      referenceScenario({ action: "load", id: "load" }),
+      referenceScenario({ action: "accept", id: "accept" }),
+      referenceScenario({ action: "reject", id: "reject" }),
+    ],
+  };
+  const selected = applyRunOverrides(config, { scenario: ["load", "reject"] });
+  expect(selected.scenarios.map((scenario) => scenario.id)).toEqual([
+    "load",
+    "reject",
+  ]);
+  expect(selected.fixtures).toEqual(config.fixtures);
+  expect(() =>
+    applyRunOverrides(config, { scenario: ["load", "unknown"] })
+  ).toThrow("Unknown scenario unknown");
 });
 
 test("compare records a declared comparison family and requires both family flags", async () => {

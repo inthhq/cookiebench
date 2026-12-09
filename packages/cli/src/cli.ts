@@ -50,7 +50,7 @@ Options:
   --reference <variant>     Controlled reference fixture, default correct
   --iterations <count>     Measured samples per cell, default 15
   --warmups <count>         Excluded warmups per cell, default 3
-  --scenario <id>          Run only one declared scenario, e.g. load
+  --scenario <id>          Run only this declared scenario; repeat for several
   --seed <integer>          Recorded execution-order seed, default 1
   --output <file>           New local envelope, never overwrite an existing file
   --file <file>             Result envelope for compare/report/db ingest/import legacy
@@ -97,7 +97,7 @@ const options = {
   output: { type: "string" },
   reference: { type: "string" },
   "run-id": { type: "string" },
-  scenario: { type: "string" },
+  scenario: { multiple: true, type: "string" },
   seed: { type: "string" },
   warmups: { type: "string" },
 } as const;
@@ -139,16 +139,19 @@ export function applyRunOverrides(
     iterations?: string;
     warmups?: string;
     seed?: string;
-    scenario?: string;
+    scenario?: string[];
   }
 ): RunConfig {
-  const scenarios =
-    values.scenario === undefined
-      ? config.scenarios
-      : config.scenarios.filter((scenario) => scenario.id === values.scenario);
-  if (scenarios.length === 0) {
-    throw new Error(`Unknown scenario ${values.scenario}.`);
+  const wanted = values.scenario;
+  const unknown = wanted?.filter(
+    (id) => !config.scenarios.some((scenario) => scenario.id === id)
+  );
+  if (unknown?.length) {
+    throw new Error(`Unknown scenario ${unknown.join(", ")}.`);
   }
+  const scenarios = wanted
+    ? config.scenarios.filter((scenario) => wanted.includes(scenario.id))
+    : config.scenarios;
   return {
     ...config,
     iterations: integer(
@@ -181,9 +184,13 @@ const errorMessage = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
 type CommandValues = {
-  [K in keyof typeof options]?: (typeof options)[K]["type"] extends "string"
-    ? string
-    : boolean;
+  [K in keyof typeof options]?: (typeof options)[K] extends {
+    multiple: true;
+  }
+    ? string[]
+    : (typeof options)[K]["type"] extends "string"
+      ? string
+      : boolean;
 };
 // oxlint-disable-next-line complexity -- Command dispatch preserves one local-write-before-storage boundary for both measurement protocols.
 async function runCommand(
