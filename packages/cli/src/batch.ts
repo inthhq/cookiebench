@@ -15,7 +15,11 @@ import {
   summarizeLcpAttribution,
   measurementValidity,
 } from "@cookiebench/analysis";
-import { decodeResult } from "@cookiebench/schema";
+import {
+  COMPARED_AUDIT_METRICS,
+  COMPARED_LOAD_METRICS,
+  decodeResult,
+} from "@cookiebench/schema";
 import type {
   FixtureConfig,
   ResultEnvelope,
@@ -48,21 +52,6 @@ function optionalText(value: unknown) {
   );
 }
 
-const loadMetrics = [
-  "page.lcp",
-  "page.primary-content-paint",
-  "page.cls",
-  "initial.transfer",
-  "initial.encoded-body",
-  "initial.decoded-body",
-];
-const auditMetrics = [
-  "custom.audit.task-duration",
-  "custom.audit.script-duration",
-  "custom.audit.layout-duration",
-  "custom.audit.lcp",
-  "custom.audit.observed-window",
-];
 const digest = (bytes: string | Buffer) =>
   createHash("sha256").update(bytes).digest("hex");
 const FlowIterations = Schema.Number.check(
@@ -102,7 +91,9 @@ async function comparisonFamily(plan: BatchPlan, planSha256: string) {
       }
     }
     comparisons +=
-      candidates * (entry.kind === "load" ? loadMetrics : auditMetrics).length;
+      candidates *
+      (entry.kind === "load" ? COMPARED_LOAD_METRICS : COMPARED_AUDIT_METRICS)
+        .length;
   }
   return { comparisons, id: `batch:${planSha256}` };
 }
@@ -809,9 +800,11 @@ async function executeBatch(
             envelopeFile,
           ]);
         }
-        const metrics = { audit: auditMetrics, flows: [], load: loadMetrics }[
-          entry.kind
-        ];
+        const metrics = {
+          audit: COMPARED_AUDIT_METRICS,
+          flows: [],
+          load: COMPARED_LOAD_METRICS,
+        }[entry.kind];
         for (const metric of metrics) {
           if (state.interruptionExitCode) {
             break;

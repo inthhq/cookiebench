@@ -224,7 +224,8 @@ export const MetricUnit = Schema.Literals([
   "score",
 ]);
 export type MetricUnit = typeof MetricUnit.Type;
-export const METRIC_UNITS: Readonly<Record<string, MetricUnit>> = {
+/** Every registered metric key and its unit. Keys outside it must start with `custom.`. */
+export const METRIC_UNITS = {
   "action.acknowledgement": "ms",
   "action.consent-effective": "ms",
   "action.dismissal-started": "ms",
@@ -262,11 +263,36 @@ export const METRIC_UNITS: Readonly<Record<string, MetricUnit>> = {
   "page.ttfb": "ms",
   "scripts.duplicates": "count",
   "scripts.executions": "count",
-};
+} as const satisfies Record<string, MetricUnit>;
+export type MetricKey = keyof typeof METRIC_UNITS;
+export type CustomMetricKey = `custom.${string}`;
+const registeredUnit = (key: string): MetricUnit | undefined =>
+  Object.hasOwn(METRIC_UNITS, key)
+    ? METRIC_UNITS[key as MetricKey]
+    : undefined;
+/**
+ * Load metrics every published comparison family covers. The family size, and
+ * so each interval's Bonferroni level, depends on this list.
+ */
+export const COMPARED_LOAD_METRICS = [
+  "page.lcp",
+  "initial.transfer",
+  "page.primary-content-paint",
+  "page.cls",
+  "initial.decoded-body",
+] as const satisfies readonly MetricKey[];
+/** Instrumentation-audit metrics compared between the minimal and full collector. */
+export const COMPARED_AUDIT_METRICS = [
+  "custom.audit.task-duration",
+  "custom.audit.script-duration",
+  "custom.audit.layout-duration",
+  "custom.audit.lcp",
+  "custom.audit.observed-window",
+] as const satisfies readonly CustomMetricKey[];
 const validMetricUnit = (measurement: { key: string; unit: MetricUnit }) =>
-  METRIC_UNITS[measurement.key] === measurement.unit ||
+  registeredUnit(measurement.key) === measurement.unit ||
   (measurement.key.startsWith("custom.") &&
-    METRIC_UNITS[measurement.key] === undefined);
+    registeredUnit(measurement.key) === undefined);
 const Measured = Schema.Struct({
   key: Text,
   method: Text,

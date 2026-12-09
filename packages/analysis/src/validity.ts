@@ -1,6 +1,7 @@
 import { unprefixedFailureCode } from "@cookiebench/schema";
 import type {
   FixtureConfig,
+  MetricKey,
   RunManifest,
   Sample,
   ScenarioConfig,
@@ -25,22 +26,22 @@ const LEGACY_TIMING_COLLECTORS = new Set([
   ...Object.keys(INVALIDATED_COLLECTORS),
   "23c20f43c1361da063d0bb1806c16022bebc4ef82f083e331eaa8954b79fb2d3",
 ]);
-const FRAME_TIMINGS = new Set([
+const FRAME_TIMINGS: ReadonlySet<string> = new Set([
   "banner.visible",
   "page.primary-visible",
   "action.acknowledgement",
   "action.dismissed",
   "action.consent-effective",
   "action.preferences-visible",
-]);
-const ACTION_WINDOW_METRICS = new Set([
+] satisfies MetricKey[]);
+const ACTION_WINDOW_METRICS: ReadonlySet<string> = new Set([
   "action.local-persisted",
   "action.remote-persisted",
   "action.scripts-complete",
   "scripts.executions",
   "scripts.duplicates",
   "consent.resolution",
-]);
+] satisfies MetricKey[]);
 
 export function measurementValidity(
   manifest: RunManifest,

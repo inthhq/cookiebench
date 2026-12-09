@@ -386,10 +386,10 @@ test("a batch declares every load and audit comparison in its plan as one interv
     seed: 1,
   });
   await writeFile(planFile, plan);
-  // Two CMPs x six load metrics, plus one audit arm x five audit metrics.
+  // Two CMPs x five load metrics, plus one audit arm x five audit metrics.
   const described = await describePlan(planFile);
   expect(described.comparisonFamily).toEqual({
-    comparisons: 17,
+    comparisons: 15,
     id: `batch:${hash(plan)}`,
   });
 });
@@ -411,14 +411,14 @@ test("batch compare commands carry the declared family", async () => {
     },
     async (commands) => {
       const index = await runBatch(plan, path.join(directory, "output"));
-      const family = { comparisons: 6, id: `batch:${hash(bytes)}` };
+      const family = { comparisons: 5, id: `batch:${hash(bytes)}` };
       expect(index.comparisonFamily).toEqual(family);
       const compare = commands.find((args) => args.includes("compare"));
       expect(compare?.slice(-4)).toEqual([
         "--family",
         family.id,
         "--family-size",
-        "6",
+        "5",
       ]);
     }
   );
