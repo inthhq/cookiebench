@@ -33,7 +33,9 @@ const artifact = decodeCpuCalibrationArtifact(
   JSON.parse(await readFile("artifacts/cpu-calibration.json", "utf8"))
 );
 const config = decodeRunConfig(
-  JSON.parse(await readFile("artifacts/configs/script.c15t.desktop.c15t.json", "utf8"))
+  JSON.parse(
+    await readFile("artifacts/configs/script.c15t.desktop.c15t.json", "utf8")
+  )
 );
 await writeFile(
   "artifacts/calibrated-script-run.json",
