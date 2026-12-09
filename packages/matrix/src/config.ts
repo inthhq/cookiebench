@@ -41,6 +41,8 @@ export interface CellSpec {
   readonly iterations?: number;
   readonly warmups?: number;
   readonly seed?: number;
+  /** The app is already built where the cell runs, so the run skips the build. */
+  readonly prebuilt?: boolean;
 }
 
 /** Registered-host HTTPS listens this far above the app's plain port. */
@@ -76,6 +78,7 @@ function fixtureServer(
   app: App,
   region: string,
   tlsPort: number | undefined,
+  prebuilt: boolean,
   root: string
 ) {
   const local = `http://127.0.0.1:${app.port}`;
@@ -91,7 +94,7 @@ function fixtureServer(
           ...app.serve.command,
         ];
   return {
-    build: { args: ["build"], command: "pnpm" },
+    ...(prebuilt ? {} : { build: { args: ["build"], command: "pnpm" } }),
     cwd: app.directory,
     readinessTimeoutMs: BUILD_TIMEOUT_MS,
     readinessUrl: `${local}/health`,
@@ -126,7 +129,13 @@ export function cellConfig(spec: CellSpec, root = workspaceRoot) {
     : `http://127.0.0.1:${app.port}`;
   const local = `http://127.0.0.1:${app.port}`;
   const afterHydration = new Set(app.vendors?.afterHydration);
-  const server = fixtureServer(app, profiles[profile].region, tlsPort, root);
+  const server = fixtureServer(
+    app,
+    profiles[profile].region,
+    tlsPort,
+    spec.prebuilt ?? false,
+    root
+  );
   const frameworkPackage = frameworkPackages[app.framework];
   const framework = frameworkPackage
     ? installedArtifact(app, frameworkPackage, root)

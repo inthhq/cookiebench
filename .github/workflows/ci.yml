@@ -25,11 +25,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with:
-          version: 11.25.0
       - uses: actions/setup-node@v4
         with:
-          node-version: 24.21.0
+          node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - id: playwright
@@ -44,9 +42,7 @@ jobs:
       - if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: pnpm exec playwright install-deps chromium
       - run: pnpm check
-      # The browser tests in `pnpm check` already build every c15t fixture.
-      # Build only the competitor fixtures, which no test starts.
-      - run: pnpm exec turbo run build --filter='with-*' --filter='!with-c15t-*'
+      - run: pnpm build:fixtures
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

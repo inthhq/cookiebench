@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "turbo run build",
+    "build:fixtures": "turbo run build --filter=./benchmarks/*",
     "check": "pnpm lint && pnpm typecheck && pnpm test:unit && pnpm test",
     "cookiebench": "node packages/cli/src/index.ts",
     "db": "node packages/cli/src/index.ts db",

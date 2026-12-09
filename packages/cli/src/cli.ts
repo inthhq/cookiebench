@@ -29,10 +29,13 @@ import {
 import type { ResultEnvelope } from "@cookiebench/schema";
 import { Effect } from "effect";
 
+import { MATRIX_HELP, matrixCommand } from "./matrix-command.ts";
+
 export const HELP = `CookieBench v3 · reproducible consent measurements
 
 Usage: cookiebench <command> [options]
 
+  matrix plan|run          Plan or run the benchmark matrix (cookiebench matrix --help)
   run                      Execute a validated fixture/scenario configuration
   cpu calibrate            Save Chrome's low/mid CPU calibration for this host/browser
   compare                  Compare compatible baseline and candidate envelopes
@@ -479,6 +482,13 @@ export async function main(
   const print = (value: unknown) =>
     io.stdout(`${JSON.stringify(value, null, 2)}\n`);
   try {
+    if (args[0] === "matrix") {
+      if (args.includes("--help")) {
+        io.stdout(`${MATRIX_HELP}\n`);
+        return 0;
+      }
+      return await matrixCommand(args.slice(1), print);
+    }
     const { values, positionals } = parseArgs({
       allowPositionals: true,
       args: [...args],

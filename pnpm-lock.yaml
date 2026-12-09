@@ -587,6 +587,12 @@ importers:
       '@cookiebench/db':
         specifier: workspace:*
         version: link:../db
+      '@cookiebench/fixture-support':
+        specifier: workspace:*
+        version: link:../fixture-support
+      '@cookiebench/matrix':
+        specifier: workspace:*
+        version: link:../matrix
       '@cookiebench/runner':
         specifier: workspace:*
         version: link:../runner

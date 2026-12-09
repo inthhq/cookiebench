@@ -1,0 +1,152 @@
+import path from "node:path";
+import { parseArgs } from "node:util";
+
+import { cellConfig, loadApps, planMatrix } from "@cookiebench/matrix";
+import type { Cell, ProfileName } from "@cookiebench/matrix";
+
+import { runCells } from "./cells.ts";
+import { localExecutor } from "./local.ts";
+import { prepareSnapshot, sandboxExecutor } from "./sandbox.ts";
+
+export const MATRIX_HELP = `cookiebench matrix plan [filters]
+cookiebench matrix run --out <dir> [filters] [--local] [--rerun-failed]
+
+Filters:
+  --only <names>         Apps (with-inth-react) or frameworks (react), comma-separated
+  --arms <names>         Products or vendors (inth, ketch), comma-separated
+  --profile <name>       desktop or mobile; repeat for both (default: both)
+  --arms-per-cell <n>    Arms that share a machine with their baseline (default 1)
+  --scenario <id>        Scenario to run; repeat (default: the published protocol)
+  --iterations <n>, --warmups <n>
+
+run measures in Vercel Sandboxes by default, one cell per sandbox:
+  --region <id>          Default lhr1
+  --vcpus <n>            Default 4
+  --timeout <duration>   Life of each sandbox, default 45m
+  --concurrency <n>      Sandboxes at once, default 40
+  --cpu-model <text>     Replace a sandbox whose CPU model lacks this text
+  --cpu-attempts <n>     Replacements per cell for --cpu-model, default 5
+  --retries <n>          Retries after a sandbox failure, default 2
+  --snapshot <id>        Start from this snapshot instead of preparing one
+  --scope, --project     Vercel team and project
+  --vercel <command>     Vercel CLI command, default "vercel" (68.7 or later)
+  --local                Measure here instead, one cell at a time
+
+Rerunning the same command with the same --out resumes: finished cells are
+kept. --rerun-failed also reruns cells that failed or left no result.`;
+
+const list = (value: string | undefined) =>
+  value
+    ?.split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+
+export async function matrixCommand(
+  args: readonly string[],
+  print: (value: unknown) => void
+): Promise<number> {
+  const { positionals, values } = parseArgs({
+    args: [...args],
+    allowPositionals: true,
+    options: {
+      arms: { type: "string" },
+      "arms-per-cell": { type: "string" },
+      concurrency: { default: "40", type: "string" },
+      "cpu-attempts": { default: "5", type: "string" },
+      "cpu-model": { type: "string" },
+      iterations: { type: "string" },
+      local: { default: false, type: "boolean" },
+      only: { type: "string" },
+      out: { type: "string" },
+      profile: { multiple: true, type: "string" },
+      project: { type: "string" },
+      region: { default: "lhr1", type: "string" },
+      "rerun-failed": { default: false, type: "boolean" },
+      retries: { default: "2", type: "string" },
+      scenario: { multiple: true, type: "string" },
+      scope: { type: "string" },
+      snapshot: { type: "string" },
+      timeout: { default: "45m", type: "string" },
+      vcpus: { default: "4", type: "string" },
+      vercel: { default: "vercel", type: "string" },
+      warmups: { type: "string" },
+    },
+  });
+  const [subcommand] = positionals;
+  const cells = planMatrix({
+    arms: list(values.arms),
+    armsPerCell: values["arms-per-cell"]
+      ? Number(values["arms-per-cell"])
+      : undefined,
+    only: list(values.only),
+    profiles: values.profile as ProfileName[] | undefined,
+  });
+  const configFor = (cell: Cell, prebuilt: boolean) =>
+    cellConfig({
+      ...cell,
+      prebuilt,
+      ...(values.scenario ? { scenarios: values.scenario } : {}),
+      ...(values.iterations ? { iterations: Number(values.iterations) } : {}),
+      ...(values.warmups ? { warmups: Number(values.warmups) } : {}),
+    });
+  if (subcommand === "plan") {
+    print({ cells: cells.map((cell) => cell.id), count: cells.length });
+    return 0;
+  }
+  if (subcommand !== "run" || !values.out) {
+    print({ error: MATRIX_HELP });
+    return 1;
+  }
+  const out = path.resolve(values.out);
+  const log = (line: string) => process.stderr.write(`${line}\n`);
+  let executor = localExecutor;
+  if (!values.local) {
+    const options = {
+      concurrency: Number(values.concurrency),
+      cpuAttempts: Number(values["cpu-attempts"]),
+      ...(values["cpu-model"]
+        ? {
+            cpuModel: new RegExp(
+              values["cpu-model"].replaceAll(/[$()*+.?[\\\]^{|}]/gu, "\\$&"),
+              "u"
+            ),
+          }
+        : {}),
+      log,
+      ...(values.project ? { project: values.project } : {}),
+      region: values.region,
+      retries: Number(values.retries),
+      ...(values.scope ? { scope: values.scope } : {}),
+      timeout: values.timeout,
+      vcpus: Number(values.vcpus),
+      vercel: values.vercel.split(" "),
+    };
+    const apps = loadApps().filter((app) =>
+      cells.some((cell) => cell.app.directory === app.directory)
+    );
+    const snapshot = values.snapshot ?? (await prepareSnapshot(apps, options));
+    executor = sandboxExecutor(snapshot, options);
+  }
+  const outcomes = await runCells(
+    cells,
+    (cell) => configFor(cell, !values.local),
+    {
+      executor,
+      onOutcome: (outcome) => log(`[${outcome.id}] ${outcome.status}`),
+      out,
+      rerunFailed: values["rerun-failed"],
+    }
+  );
+  const counts = Object.groupBy(outcomes, (outcome) => outcome.status);
+  print({
+    out,
+    ran: outcomes.length,
+    ...Object.fromEntries(
+      Object.entries(counts).map(([status, entries]) => [
+        status,
+        entries?.length,
+      ])
+    ),
+  });
+  return outcomes.every((outcome) => outcome.status === "passed") ? 0 : 2;
+}
