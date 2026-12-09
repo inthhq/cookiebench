@@ -15,11 +15,7 @@ import type { RunConfig } from "./config.ts";
 import { hostConditions } from "./host.ts";
 import { attempt, RunnerError } from "./lifecycle.ts";
 import { seededOrder } from "./order.ts";
-import {
-  guardColdEncoding,
-  primeFixture,
-  readEncodingMisses,
-} from "./prime.ts";
+import { guardColdEncoding, primeFixture, sampleEncodingLog } from "./prime.ts";
 import {
   infrastructureSample,
   prepareRun,
@@ -122,7 +118,7 @@ const runBenchmark = (input: RunConfig) =>
           );
           const coldMisses = () =>
             logged
-              ? Effect.promise(() => readEncodingMisses(fixture))
+              ? Effect.promise(() => sampleEncodingLog(fixture))
               : Effect.undefined;
           const coldBefore = yield* coldMisses();
           const primary = yield* runSample({ ...options, probe: "primary" });

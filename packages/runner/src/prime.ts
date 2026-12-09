@@ -19,8 +19,10 @@ function missLogUrl(fixture: FixtureConfig): string | undefined {
 }
 
 /**
- * Read the fixture server's on-demand encoding log. Servers without the log,
- * such as remote deployments or the reference fixture, return undefined.
+ * Read the fixture server's on-demand encoding log. Fixtures without a local
+ * server, and servers that answer 404, such as the reference fixture, have no
+ * log and return undefined. Any other failure throws: a log that could not be
+ * read is not a log that is absent.
  */
 export async function readEncodingMisses(
   fixture: FixtureConfig
@@ -29,16 +31,38 @@ export async function readEncodingMisses(
   if (!url) {
     return undefined;
   }
-  try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(2000) });
-    if (!response.ok) {
-      await response.body?.cancel();
+  const response = await fetch(url, { signal: AbortSignal.timeout(2000) });
+  if (!response.ok) {
+    await response.body?.cancel();
+    if (response.status === 404) {
       return undefined;
     }
-    const rows: unknown = await response.json();
-    return Array.isArray(rows) ? (rows as EncodingMiss[]) : undefined;
-  } catch {
-    return undefined;
+    throw new Error(`Encoding log ${url} answered HTTP ${response.status}`);
+  }
+  const rows: unknown = await response.json();
+  if (!Array.isArray(rows)) {
+    throw new TypeError(`Encoding log ${url} did not return a list`);
+  }
+  return rows as EncodingMiss[];
+}
+
+/** The log read around one sample: its rows, or why it could not be read. */
+export type SampleEncodingLog =
+  | readonly EncodingMiss[]
+  | { unreadable: string };
+
+/** Reads the log of a server that had one at priming; never rejects. */
+export async function sampleEncodingLog(
+  fixture: FixtureConfig
+): Promise<SampleEncodingLog> {
+  try {
+    return (
+      (await readEncodingMisses(fixture)) ?? {
+        unreadable: "The fixture server no longer serves its encoding log",
+      }
+    );
+  } catch (error) {
+    return { unreadable: String(error) };
   }
 }
 
@@ -150,15 +174,35 @@ export async function primeFixture(
 
 /**
  * A server that compressed an asset on demand during a sample did cold work
- * inside the measured visit. Such a sample stays as evidence but is incomplete.
+ * inside the measured visit. Such a sample stays as evidence but is incomplete,
+ * and so is one whose log could not be read, since that work is not ruled out.
  */
 export function guardColdEncoding(
   sample: Sample,
-  before: readonly EncodingMiss[] | undefined,
-  after: readonly EncodingMiss[] | undefined
+  before: SampleEncodingLog | undefined,
+  after: SampleEncodingLog | undefined
 ): Sample {
   if (before === undefined || after === undefined) {
     return sample;
+  }
+  const status = sample.status === "failed" ? "failed" : "incomplete";
+  const unreadable = (reason: string): Sample => ({
+    ...sample,
+    diagnostics: { ...sample.diagnostics, serverEncodingLogError: reason },
+    failures: [
+      ...sample.failures,
+      {
+        code: "server-encoding-log-unavailable",
+        message: `The fixture server's encoding log could not be read, so on-demand encoding during this sample is not ruled out: ${reason}`,
+      },
+    ],
+    status,
+  });
+  if ("unreadable" in before) {
+    return unreadable(before.unreadable);
+  }
+  if ("unreadable" in after) {
+    return unreadable(after.unreadable);
   }
   const cold = after.slice(before.length);
   if (!cold.length) {
@@ -174,6 +218,6 @@ export function guardColdEncoding(
         message: `The fixture server compressed ${cold.length} uncached representation(s) during this sample: ${cold.map((miss) => `${miss.source} (${Math.round(miss.durationMs)} ms)`).join(", ")}`,
       },
     ],
-    status: sample.status === "failed" ? "failed" : "incomplete",
+    status,
   };
 }

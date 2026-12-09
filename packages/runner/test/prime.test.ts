@@ -1,7 +1,15 @@
-import type { Sample } from "@cookiebench/schema";
+import { once } from "node:events";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+
+import type { FixtureConfig, Sample } from "@cookiebench/schema";
 import { expect, it } from "vitest";
 
-import { guardColdEncoding } from "../src/prime.ts";
+import {
+  guardColdEncoding,
+  readEncodingMisses,
+  sampleEncodingLog,
+} from "../src/prime.ts";
 
 const sample: Sample = {
   attempt: 1,
@@ -15,6 +23,25 @@ const sample: Sample = {
   status: "passed",
 };
 const miss = { at: 1, bytes: 400_000, durationMs: 530, source: "/_nuxt/a.js" };
+
+/** A fixture whose server answers the encoding log with the given response. */
+async function serving(status: number, body: string) {
+  const server = createServer((_, response) => {
+    response.writeHead(status, { "Content-Type": "application/json" });
+    response.end(body);
+  }).listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const { port } = server.address() as AddressInfo;
+  return {
+    [Symbol.asyncDispose]: async () => {
+      server.close();
+      await once(server, "close");
+    },
+    fixture: {
+      server: { readinessUrl: `http://127.0.0.1:${port}/health` },
+    } as FixtureConfig,
+  };
+}
 
 it("marks a sample incomplete when the server encoded on demand during it", () => {
   const guarded = guardColdEncoding(sample, [miss], [miss, miss]);
@@ -31,4 +58,53 @@ it("leaves samples alone without new work or without a server log", () => {
   expect(
     guardColdEncoding({ ...sample, status: "failed" }, [], [miss]).status
   ).toBe("failed");
+});
+
+it("does not clear a sample whose encoding log could not be read", () => {
+  const guarded = guardColdEncoding(sample, [miss], {
+    unreadable: "TimeoutError: The operation was aborted due to timeout",
+  });
+  expect(guarded.status).toBe("incomplete");
+  expect(guarded.failures).toEqual([
+    expect.objectContaining({ code: "server-encoding-log-unavailable" }),
+  ]);
+  expect(guarded.diagnostics?.serverEncodingLogError).toContain("timeout");
+});
+
+it("treats only a 404 as a server without an encoding log", async () => {
+  {
+    await using absent = await serving(404, "Not found");
+    expect(await readEncodingMisses(absent.fixture)).toBeUndefined();
+  }
+  {
+    await using logged = await serving(200, JSON.stringify([miss]));
+    expect(await readEncodingMisses(logged.fixture)).toEqual([miss]);
+  }
+  {
+    await using failing = await serving(503, "starting");
+    await expect(readEncodingMisses(failing.fixture)).rejects.toThrow(
+      /HTTP 503/u
+    );
+    expect(await sampleEncodingLog(failing.fixture)).toEqual({
+      unreadable: expect.stringContaining("HTTP 503"),
+    });
+  }
+  {
+    await using malformed = await serving(200, "{}");
+    await expect(readEncodingMisses(malformed.fixture)).rejects.toThrow(
+      /did not return a list/u
+    );
+  }
+});
+
+it("records a server that stopped answering as unreadable, not absent", async () => {
+  let fixture: FixtureConfig;
+  {
+    await using stopped = await serving(200, "[]");
+    ({ fixture } = stopped);
+  }
+  await expect(readEncodingMisses(fixture)).rejects.toThrow();
+  expect(await sampleEncodingLog(fixture)).toEqual({
+    unreadable: expect.any(String),
+  });
 });
