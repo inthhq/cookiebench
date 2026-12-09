@@ -427,6 +427,18 @@ const decodeSavedEntry = Schema.decodeUnknownSync(
   })
 );
 
+async function comparisonsUnchanged(
+  saved: ReturnType<typeof decodeSavedEntry>,
+  attemptDirectory: string
+) {
+  return (
+    saved.comparisonsFile === undefined ||
+    (saved.comparisonsFile ===
+      path.join(attemptDirectory, "comparisons.json") &&
+      (await fileHash(saved.comparisonsFile)) === saved.comparisonsSha256)
+  );
+}
+
 async function verifySavedEvidence(
   entry: BatchEntry,
   seed: number,
@@ -480,11 +492,7 @@ async function verifySavedEvidence(
   if ((await fileHash(saved.envelopeFile)) !== saved.envelopeSha256) {
     throw new Error(`Cannot resume after envelope hash changed: ${entry.id}`);
   }
-  if (
-    saved.comparisonsFile !== undefined &&
-    (saved.comparisonsFile !== path.join(attemptDirectory, "comparisons.json") ||
-      (await fileHash(saved.comparisonsFile)) !== saved.comparisonsSha256)
-  ) {
+  if (!(await comparisonsUnchanged(saved, attemptDirectory))) {
     throw new Error(`Cannot resume after comparisons changed: ${entry.id}`);
   }
   for (const [name, hash] of [
@@ -729,7 +737,9 @@ async function executeBatch(
     const envelopeSha256 = await fileHash(envelopeFile);
     let details: unknown;
     let decodeError: string | undefined;
-    let comparisons: { comparisonsFile: string; comparisonsSha256: string | null } | undefined;
+    let comparisons:
+      | { comparisonsFile: string; comparisonsSha256: string | null }
+      | undefined;
     let envelope: ResultEnvelope | undefined;
     try {
       envelope = envelopeSha256 ? await readEnvelope(envelopeFile) : undefined;

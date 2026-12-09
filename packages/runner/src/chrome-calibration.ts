@@ -103,7 +103,6 @@ export async function runChromeCalibration(
   return { low, mid };
 }
 
-
 /** CookieBench checks are separate from Chrome's returned rates. No refitting. */
 export async function validateChromeCalibration(
   results: CpuCalibrationArtifact["results"],

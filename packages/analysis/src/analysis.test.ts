@@ -171,7 +171,10 @@ describe("deterministic aggregation", () => {
   it("retains fractional means without creating fabricated resource arrays", () => {
     expect(
       summarize(
-        [sample("baseline", 0, requests(1)), sample("baseline", 1, requests(2))],
+        [
+          sample("baseline", 0, requests(1)),
+          sample("baseline", 1, requests(2)),
+        ],
         "initial.requests",
         context
       )
@@ -208,7 +211,10 @@ describe("deterministic aggregation", () => {
   });
   it("keeps signed paired differences and withholds small-sample intervals", () => {
     const [comparison] = compareResults(
-      run([sample("baseline", 0, requests(3)), sample("vendor", 0, requests(1))]),
+      run([
+        sample("baseline", 0, requests(3)),
+        sample("vendor", 0, requests(1)),
+      ]),
       "initial.requests"
     ).comparisons;
     expect(comparison?.paired).toMatchObject({
@@ -354,13 +360,13 @@ describe("family-wise interval control", () => {
     expect(family.multiplicity).toMatchObject({
       comparisons: 90,
       family: "batch:test",
-      intervalLevel: 0.999_722_222_222_222_2,
+      intervalLevel: 0.9997222222222222,
       intervals: 180,
     });
     expect(family.comparisons[0]?.paired).toMatchObject({
       conclusion: "inconclusive",
-      confidenceInterval: { level: 0.999_722_222_222_222_2 },
-      p75Delta: { confidenceInterval: { level: 0.999_722_222_222_222_2 } },
+      confidenceInterval: { level: 0.9997222222222222 },
+      p75Delta: { confidenceInterval: { level: 0.9997222222222222 } },
     });
     expect(decodeAnalysis(family)).toEqual(family);
     expect(() =>
@@ -530,25 +536,23 @@ describe("paired comparison boundaries", () => {
       eligible: false,
       paired: { count: 0, medianDifference: null },
     });
-    expect(comparison?.eligibilityReasons.join(" ")).toContain(
-      "fresh-visitor"
-    );
+    expect(comparison?.eligibilityReasons.join(" ")).toContain("fresh-visitor");
   });
 });
 
+const encoded = (value: number): Measurement[] => [
+  {
+    key: "initial.encoded-body",
+    method: "passive-v1",
+    status: "measured",
+    unit: "bytes",
+    value,
+  },
+];
 it.each([
   "2f50f05bdbdd9eeedd7b341f4e613d0409307e2f9823a80bcfc0a8a9ecb0011e",
   "7594c4d8eaad24aa17351adec7b62ac64f7a2ce902904b34d3e0c2cde010fb84",
 ])("never requalifies invalidated encoded body evidence from %s", (hash) => {
-  const encoded = (value: number): Measurement[] => [
-    {
-      key: "initial.encoded-body",
-      method: "passive-v1",
-      status: "measured",
-      unit: "bytes",
-      value,
-    },
-  ];
   const input = run(
     [
       ...series("baseline", repeat(30, 1), encoded),
@@ -579,7 +583,9 @@ it("LCP comparisons retain absolute medians and distinguish the recorded element
       diagnostics: {
         observations: {
           vitals: {
-            LCP: { entries: [{ element: { id: element, tag: "DIV" }, url: "" }] },
+            LCP: {
+              entries: [{ element: { id: element, tag: "DIV" }, url: "" }],
+            },
           },
         },
       },

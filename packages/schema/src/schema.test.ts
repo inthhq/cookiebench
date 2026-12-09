@@ -2,7 +2,6 @@ import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
 
 import storedAnalysis from "../test/analysis-v3.4.0.json" with { type: "json" };
-
 import {
   ANALYSIS_VERSION,
   AdapterConfig,
@@ -200,6 +199,15 @@ const interval = (level: number) => ({
   resamples: 2000,
 });
 
+const currentSummary = (input: object) => ({
+  ...input,
+  available: 40,
+  censoring: null,
+  eligibilityReasons: [],
+  excluded: 0,
+  includedIncomplete: 0,
+});
+
 describe("analysis records", () => {
   const summary = {
     attempts: 40,
@@ -267,14 +275,6 @@ describe("analysis records", () => {
     confidenceInterval: interval(level),
     p75Delta: { confidenceInterval: interval(level), estimate: -1 },
   });
-  const currentSummary = (input: object) => ({
-    ...input,
-    available: 40,
-    censoring: null,
-    eligibilityReasons: [],
-    excluded: 0,
-    includedIncomplete: 0,
-  });
   const current = (
     paired: object,
     overrides: object = {},
@@ -311,15 +311,15 @@ describe("analysis records", () => {
   it("requires every current interval to use the declared family's adjusted level", () => {
     expect(() =>
       decodeAnalysis(
-        current(verdict(0.975), eligible, family(90, 180, 0.999_722_222_222_222_2))
+        current(verdict(0.975), eligible, family(90, 180, 0.9997222222222222))
       )
     ).toThrow(/Every interval must use the family's adjusted level/u);
     expect(() =>
       decodeAnalysis(
         current(
-          verdict(0.999_722_222_222_222_2),
+          verdict(0.9997222222222222),
           eligible,
-          family(90, 180, 0.999_722_222_222_222_2)
+          family(90, 180, 0.9997222222222222)
         )
       )
     ).not.toThrow();
@@ -327,9 +327,7 @@ describe("analysis records", () => {
       decodeAnalysis(current(verdict(0.975), eligible, family(90, 180, 0.975)))
     ).toThrow(/Bonferroni-adjusted level/u);
     expect(() =>
-      decodeAnalysis(
-        current(verdict(0.975), eligible, family(90, 90, 0.975))
-      )
+      decodeAnalysis(current(verdict(0.975), eligible, family(90, 90, 0.975)))
     ).toThrow(/Bonferroni-adjusted level/u);
   });
   it("names the within-pair quantile separately from the p75 delta in current analyses", () => {

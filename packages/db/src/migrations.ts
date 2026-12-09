@@ -66,27 +66,27 @@ export const loadMigrations: PgMigrator.Loader = Effect.gen(
     });
     return files
       .flatMap((file) => {
-        const match = /^(\d+)_(.+)\.sql$/u.exec(file);
-        return match ? [{ file, id: Number(match[1]), name: match[2] }] : [];
+        const groups = /^(?<id>\d+)_(?<name>.+)\.sql$/u.exec(file)?.groups;
+        return groups?.id && groups.name
+          ? [{ file, id: Number(groups.id), name: groups.name }]
+          : [];
       })
       .toSorted((a, b) => a.id - b.id)
-      .map(
-        ({ file, id, name }): PgMigrator.ResolvedMigration => [
-          id,
-          name ?? file,
-          Effect.succeed(
-            Effect.gen(function* migration() {
-              const sql = yield* SqlClient.SqlClient;
-              const source = yield* Effect.tryPromise(() =>
-                readFile(new URL(file, directory), "utf-8")
-              );
-              for (const statement of splitStatements(source)) {
-                yield* sql.unsafe(statement);
-              }
-            })
-          ),
-        ]
-      );
+      .map(({ file, id, name }): PgMigrator.ResolvedMigration => [
+        id,
+        name,
+        Effect.succeed(
+          Effect.gen(function* migration() {
+            const sql = yield* SqlClient.SqlClient;
+            const source = yield* Effect.tryPromise(() =>
+              readFile(new URL(file, directory), "utf-8")
+            );
+            for (const statement of splitStatements(source)) {
+              yield* sql.unsafe(statement);
+            }
+          })
+        ),
+      ]);
   }
 );
 

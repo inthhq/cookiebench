@@ -410,7 +410,10 @@ test("a load entry compares each published metric once within the declared famil
         argv[argv.indexOf("--output") + 1],
         JSON.stringify({
           ...paired,
-          fixtures: [{ ...candidate, baseline: true, id: "baseline" }, candidate],
+          fixtures: [
+            { ...candidate, baseline: true, id: "baseline" },
+            candidate,
+          ],
           samples: [
             { ...paired.samples[0], fixtureId: "baseline" },
             {

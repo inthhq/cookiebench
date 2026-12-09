@@ -163,7 +163,7 @@ test("compare records a declared comparison family and requires both family flag
     comparisons: 6,
     family: "batch:test",
     familyLevel: 0.95,
-    intervalLevel: 0.995_833_333_333_333_3,
+    intervalLevel: 0.9958333333333333,
     intervals: 12,
     method: "bonferroni",
   });

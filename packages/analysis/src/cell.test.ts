@@ -18,7 +18,10 @@ const fixture = (id: string, baseline: boolean): FixtureConfig => ({
   },
   baseline,
   configurationHash: "config",
-  deployment: { assets: "local", backend: baseline ? "none" : "remote-service" },
+  deployment: {
+    assets: "local",
+    backend: baseline ? "none" : "remote-service",
+  },
   framework: "react",
   frameworkVersion: "19",
   id,
@@ -136,9 +139,9 @@ it("fails a cell on any assertion and leaves it unknown without full evidence", 
     failures: [{ code: "incorrect-permissions", message: "Analytics on" }],
     status: "failed",
   });
-  const [, , withFailure] = summarizeCells(run([accept(0), failed]));
+  const withFailure = summarizeCells(run([accept(0), failed])).at(2);
   expect(withFailure && cellStatus(withFailure)).toBe("failed");
   const unproven = accept(1, { diagnostics: {} });
-  const [, , withoutEvidence] = summarizeCells(run([accept(0), unproven]));
+  const withoutEvidence = summarizeCells(run([accept(0), unproven])).at(2);
   expect(withoutEvidence && cellStatus(withoutEvidence)).toBe("unknown");
 });

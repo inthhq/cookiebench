@@ -6,9 +6,7 @@ import type { FixtureConfig, Sample } from "@cookiebench/schema";
 import { Option } from "effect";
 
 function completeCoverage(sample: Pick<Sample, "diagnostics">): boolean {
-  const decoded = decodeNetworkCoverage(
-    sample.diagnostics?.networkCoverage
-  );
+  const decoded = decodeNetworkCoverage(sample.diagnostics?.networkCoverage);
   return (
     Option.isSome(decoded) &&
     decoded.value.complete &&

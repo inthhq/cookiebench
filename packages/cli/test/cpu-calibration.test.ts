@@ -5,10 +5,10 @@ import path from "node:path";
 import { referenceRunConfig } from "@cookiebench/runner";
 import type * as Runner from "@cookiebench/runner";
 import type { ResultEnvelope } from "@cookiebench/schema";
+import { calibrationArtifact } from "@cookiebench/schema/test-fixtures";
 import { Effect } from "effect";
 import { beforeEach, expect, test, vi } from "vitest";
 
-import { calibrationArtifact } from "@cookiebench/schema/test-fixtures";
 import { main } from "../src/cli.ts";
 
 const calls = vi.hoisted(() => ({

@@ -279,9 +279,7 @@ export const METRIC_UNITS = {
 export type MetricKey = keyof typeof METRIC_UNITS;
 export type CustomMetricKey = `custom.${string}`;
 const registeredUnit = (key: string): MetricUnit | undefined =>
-  Object.hasOwn(METRIC_UNITS, key)
-    ? METRIC_UNITS[key as MetricKey]
-    : undefined;
+  Object.hasOwn(METRIC_UNITS, key) ? METRIC_UNITS[key as MetricKey] : undefined;
 /**
  * Load metrics every published comparison family covers. The family size, and
  * so each interval's Bonferroni level, depends on this list.

@@ -7,7 +7,7 @@ import type { CDPSession, Page } from "playwright";
 import { attachChildTargets } from "./targets.ts";
 import type { ChildTarget, ProtocolSession } from "./targets.ts";
 
-export type { NetworkCoverage };
+export type { NetworkCoverage } from "@cookiebench/schema";
 export interface NetworkRequest {
   id: string;
   url: string;
@@ -51,7 +51,6 @@ export interface NetworkRequest {
   // only what arrived before the cancel, so they are lower bounds.
   cancelledAfterResponse?: boolean;
 }
-
 
 function hasNoBody(row: NetworkRequest): boolean {
   // Chromium never exposes a CORS preflight response body.
