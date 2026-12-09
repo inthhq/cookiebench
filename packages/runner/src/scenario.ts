@@ -10,10 +10,7 @@ import { Effect } from "effect";
 import type { Browser, BrowserContext, Page } from "playwright";
 
 import { PAINT_GRACE_MS } from "./browser-observer.ts";
-import type {
-  ActionInspection,
-  BrowserObservations,
-} from "./browser-observer.ts";
+import type { BrowserObservations } from "./browser-observer.ts";
 import { attempt } from "./lifecycle.ts";
 import { measurementsFor, missingRequiredMeasurements } from "./measure.ts";
 import {
@@ -29,7 +26,16 @@ import {
   expectedScriptCount,
   REJECTED,
 } from "./permissions.ts";
-import { readServerEvidence } from "./server-evidence.ts";
+import { sampleDiagnostics } from "./sample-diagnostics.ts";
+import type {
+  ChoicePreparation,
+  CommitPreparation,
+  LateActionObservation,
+} from "./sample-diagnostics.ts";
+import {
+  forbiddenServerEgress,
+  readServerEvidence,
+} from "./server-evidence.ts";
 import { emulateProfile } from "./targets.ts";
 import {
   CAPTURE_BINDING,
@@ -438,23 +444,10 @@ export function runSample(options: {
         let actionStarted = false;
         let actionNavigation: PublicStateEvidence | undefined;
         let actionNavigated = false;
-        let lateActionObservation:
-          | (ActionInspection & { complete: boolean; deadlineAt: number })
-          | undefined;
+        let lateActionObservation: LateActionObservation | undefined;
         let preparationStartedAt: number | undefined;
-        const choicePreparation: {
-          selector: string;
-          startedAt: number;
-          completedAt: number;
-        }[] = [];
-        let commitPreparation:
-          | {
-              selector: string;
-              startedAt: number;
-              completedAt: number;
-              method: string;
-            }
-          | undefined;
+        const choicePreparation: ChoicePreparation[] = [];
+        let commitPreparation: CommitPreparation | undefined;
         let followup: Promise<void> | undefined;
         let pageActionDispatched = false;
         if (scenario.action !== "load" && available) {
@@ -988,7 +981,10 @@ export function runSample(options: {
             failures.push(responseFailure);
           }
         }
-        let serverEvents: unknown;
+        let serverEvents:
+          | Awaited<ReturnType<typeof readServerEvidence>>
+          | { unavailable: string }
+          | undefined;
         if (fixture.adapter.serverEventsUrl) {
           const endpoint = new URL(fixture.adapter.serverEventsUrl);
           endpoint.searchParams.set("token", sampleId);
@@ -1002,35 +998,21 @@ export function runSample(options: {
             });
           }
           if (Array.isArray(serverEvents)) {
-            for (const event of serverEvents as {
-              type: string;
-              category?: string;
-              id?: string;
-              timestamp: number;
-            }[]) {
-              if (
-                event.type !== "script" ||
-                !event.category ||
-                event.timestamp > timeOrigin + windowEnd
-              ) {
-                continue;
-              }
-              const beforeInput =
-                !data.input || event.timestamp < timeOrigin + data.input.at;
-              let allowed = expectedPermissions(scenario).initial;
-              if (!beforeInput) {
-                allowed =
-                  actionNavigation?.state?.allowedCategories ??
+            failures.push(
+              ...forbiddenServerEgress(
+                serverEvents,
+                {
+                  endEpochMs: timeOrigin + windowEnd,
+                  inputEpochMs: data.input
+                    ? timeOrigin + data.input.at
+                    : undefined,
+                },
+                expectedPermissions(scenario).initial,
+                actionNavigation?.state?.allowedCategories ??
                   state?.allowedCategories ??
-                  [];
-              }
-              if (!allowed.includes(event.category)) {
-                failures.push({
-                  code: "forbidden-server-egress",
-                  message: `Controlled server confirmed ${event.id} in forbidden category ${event.category}`,
-                });
-              }
-            }
+                  []
+              )
+            );
           }
         }
         // Persistence reload is a correctness check outside the measurement window.
@@ -1096,113 +1078,36 @@ export function runSample(options: {
         )
           ? "incomplete"
           : outcome;
+        const userAgent = await page.evaluate(() => navigator.userAgent);
         return {
           attempt: 1,
-          diagnostics: {
-            actionCorrectness: actionNavigation
-              ? {
-                  method:
-                    "post-navigation public readiness, consent, exact category equality and dismissed controls; independent of timing availability",
-                  reason: actionNavigation.reason,
-                  verified: actionNavigation.matches,
-                }
-              : undefined,
+          diagnostics: sampleDiagnostics({
             actionNavigated,
             actionNavigation,
             browserErrors: errors,
-            cache: scenario.cache,
             choicePreparation,
-            choicePreparationMethod:
-              "automation bounds from browser performance.now before and after each declared selection; final commit uses captured trusted event.timeStamp",
-            choicePreparationToDismissedMs:
-              !actionNavigated &&
-              choicePreparation[0] &&
-              data.dismissedAt !== undefined
-                ? data.dismissedAt - choicePreparation[0].startedAt
-                : undefined,
-            choicePreparationToEffectiveMs:
-              !actionNavigated &&
-              choicePreparation[0] &&
-              data.effectiveAt !== undefined
-                ? data.effectiveAt - choicePreparation[0].startedAt
-                : undefined,
             commitPreparation,
-            correctnessChecksCompleted:
-              !actionNavigated ||
-              Boolean(
-                actionNavigation?.matches &&
-                retained?.reason !== "input" &&
-                retained &&
-                finalDocumentData.state &&
-                expectedChoice(scenario).allowedCategories.length === 0
-              ),
-            deviceEmulation: {
-              hasTouch: profile.hasTouch ?? false,
-              isMobile: profile.isMobile,
-              unthrottledTargets,
-              userAgent: await page.evaluate(() => navigator.userAgent),
-            },
+            data,
             documentEvidence,
-            followupOffsetMs: scenario.followupOffsetMs,
-            followupTiming: (() => {
-              const captured = documentEvidence.find((entry) =>
-                entry.observations.inputs.some(
-                  (input) => input.target === fixture.adapter.pageAction
-                )
-              );
-              const local = data.inputs.find(
-                (input) => input.target === fixture.adapter.pageAction
-              );
-              const actual =
-                local ??
-                captured?.observations.inputs.find(
-                  (input) => input.target === fixture.adapter.pageAction
-                );
-              const actualOrigin = local ? timeOrigin : captured?.timeOrigin;
-              const planned = data.input
-                ? data.input.at + scenario.followupOffsetMs
-                : undefined;
-              return {
-                actualAt: actual?.at,
-                actualTimeOrigin: actualOrigin,
-                crossDocument:
-                  actualOrigin !== undefined && actualOrigin !== timeOrigin,
-                latenessMs:
-                  actual !== undefined &&
-                  planned !== undefined &&
-                  actualOrigin === timeOrigin
-                    ? actual.at - planned
-                    : undefined,
-                plannedAt: planned,
-                plannedTimeOrigin: timeOrigin,
-              };
-            })(),
-            inputPolicy:
-              "one attempt; actual event.timeStamp; forced pointer dispatch avoids actionability waits",
+            expectsNoCategories:
+              expectedChoice(scenario).allowedCategories.length === 0,
+            finalDocumentData,
+            fixture,
             lateActionObservation,
-            measurementWindowEnd: windowEnd,
             networkCoverage,
-            observationMs: scenario.observationMs,
-            observations: data,
             persistenceVerified,
-            postNavigationObservations: actionNavigated
-              ? finalDocumentData
-              : undefined,
-            probe: options.probe ?? "primary",
-            readinessAt: data.readyAt,
-            readinessSource: fixture.adapter.readinessSource ?? "selector",
-            readinessToInputMs:
-              data.readyAt !== undefined && data.input
-                ? data.input.at - data.readyAt
-                : undefined,
+            probe: options.probe,
+            profile,
             requests,
             restoration,
-            serverEvents: serverEvents ?? {
-              unavailable: "Fixture has no controlled server event endpoint",
-            },
+            retained,
+            scenario,
+            serverEvents,
             timeOrigin,
-            visitor: scenario.visitor,
-          },
+            unthrottledTargets,
+            userAgent,
+            windowEnd,
+          }),
           failures,
           fixtureId: fixture.id,
           id: sampleId,
