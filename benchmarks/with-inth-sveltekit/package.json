@@ -1,0 +1,28 @@
+{
+  "name": "with-inth-sveltekit",
+  "version": "1.0.2",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#lib/*": "./src/lib/*"
+  },
+  "scripts": {
+    "build": "vite build && COOKIEBENCH_BASELINE=1 vite build",
+    "typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json"
+  },
+  "dependencies": {
+    "@cookiebench/fixture-support": "workspace:*",
+    "@inth/sdk": "1.0.2",
+    "@inth/svelte": "1.0.2",
+    "svelte": "5.57.1"
+  },
+  "devDependencies": {
+    "@sveltejs/adapter-node": "6.0.7",
+    "@sveltejs/kit": "3.5.1",
+    "@sveltejs/vite-plugin-svelte": "7.3.1",
+    "@types/node": "catalog:",
+    "svelte-check": "4.7.9",
+    "typescript": "catalog:",
+    "vite": "8.3.1"
+  }
+}

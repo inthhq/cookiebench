@@ -1,4 +1,4 @@
-import { pageCSS, pageHTML } from "@cookiebench/fixture-support/page";
+import { staticPage } from "@cookiebench/fixture-support/vite";
 import { defineConfig } from "vite";
 
 export default defineConfig({
@@ -10,21 +10,5 @@ export default defineConfig({
       },
     },
   },
-  plugins: [
-    {
-      name: "cookiebench-static-page",
-      transformIndexHtml: {
-        handler(html) {
-          return {
-            html: html.replace(
-              '<div id="content"></div>',
-              `<div id="content">${pageHTML}</div>`
-            ),
-            tags: [{ children: pageCSS, injectTo: "head", tag: "style" }],
-          };
-        },
-        order: "pre",
-      },
-    },
-  ],
+  plugins: [staticPage()],
 });

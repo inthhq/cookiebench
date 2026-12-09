@@ -1,8 +1,8 @@
+import { initializeBridge, updateBridge } from "@cookiebench/fixture-support";
 import {
-  controlledScript,
-  initializeBridge,
-  updateBridge,
-} from "@cookiebench/fixture-support";
+  fromInthSnapshot,
+  inthWorkload,
+} from "@cookiebench/fixture-support/workload";
 import {
   ConsentBanner,
   InthProvider,
@@ -16,54 +16,18 @@ import { useEffect, useState } from "react";
 
 import { Page } from "./page";
 
-const workload = new Map([
-  ["analytics", "measurement"],
-  ["marketing", "marketing"],
-]);
-function pick<T>(record: Readonly<Record<string, T>>): Record<string, T> {
-  return Object.fromEntries(
-    Object.entries(record).flatMap(([category, value]) => {
-      const name = workload.get(category);
-      return name ? [[name, value]] : [];
-    })
-  );
-}
-
 function Probe() {
   const snapshot = useSnapshot();
   const setActiveUI = useSetActiveUI();
   const saveConsents = useSaveConsents();
-  const [scripts, setScripts] = useState<
-    { id: string; category: "analytics" | "marketing"; src: string }[]
-  >([]);
+  const [scripts, setScripts] = useState<ReturnType<typeof inthWorkload>>([]);
   useEffect(() => {
     initializeBridge();
-    const count = Number(
-      new URL(location.href).searchParams.get("scripts") ?? 2
-    );
-    setScripts(
-      Array.from({ length: count }, (_, index) => {
-        const measurement = index % 2 === 0;
-        return {
-          category: measurement ? "analytics" : "marketing",
-          id: `script-${index}`,
-          src: controlledScript(
-            `script-${index}`,
-            measurement ? "measurement" : "marketing"
-          ),
-        };
-      })
-    );
+    setScripts(inthWorkload());
   }, []);
   useScriptLoader(scripts);
   useEffect(() => {
-    updateBridge({
-      effectivePermissions: pick(snapshot.effectivePermissions),
-      explicitChoice: snapshot.explicitChoice && {
-        categories: pick(snapshot.explicitChoice.categories),
-      },
-      resolution: snapshot.resolution,
-    });
+    updateBridge(fromInthSnapshot(snapshot));
   }, [snapshot]);
   return (
     <div>

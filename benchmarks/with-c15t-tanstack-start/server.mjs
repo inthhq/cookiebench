@@ -13,6 +13,6 @@ const server = serve({
   gracefulShutdown: false,
   hostname: process.env.HOST ?? "127.0.0.1",
   middleware: [staticMiddleware({ dir: path.join(directory, "dist/client") })],
-  port: Number(process.env.PORT ?? 4416),
+  port: Number(process.env.PORT),
 });
 await server.ready();

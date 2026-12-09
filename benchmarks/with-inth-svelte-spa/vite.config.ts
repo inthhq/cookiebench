@@ -1,15 +1,10 @@
-import { pageCSS } from "@cookiebench/fixture-support/page";
+import {
+  baselineWithoutPrefetch,
+  pageStyle,
+} from "@cookiebench/fixture-support/vite";
 import { consentManifest } from "@inth/svelte/vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { defineConfig } from "vite";
-import type { Plugin } from "vite";
-
-const pageStyle = (): Plugin => ({
-  name: "cookiebench-page-style",
-  transformIndexHtml: () => [
-    { children: pageCSS, injectTo: "head", tag: "style" },
-  ],
-});
 
 export default defineConfig({
   build: {
@@ -21,5 +16,6 @@ export default defineConfig({
     svelte(),
     pageStyle(),
     ...consentManifest({ projectUrl: "https://benchmarks-inth.inth.app" }),
+    baselineWithoutPrefetch(),
   ],
 });

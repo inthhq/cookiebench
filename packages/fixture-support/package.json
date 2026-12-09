@@ -10,7 +10,9 @@
     "./competitor": "./src/competitor.ts",
     "./competitor-bootstrap": "./src/competitor-bootstrap.ts",
     "./products": "./src/products.ts",
-    "./build-outputs": "./src/build-outputs.ts"
+    "./build-outputs": "./src/build-outputs.ts",
+    "./vite": "./src/vite.ts",
+    "./workload": "./src/workload.ts"
   },
   "scripts": {
     "build": "tsc --noEmit",

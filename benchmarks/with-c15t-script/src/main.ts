@@ -1,9 +1,6 @@
 import type { ConsentClient, ScriptTagClientOptions } from "@c15t/browser";
-import {
-  controlledScript,
-  initializeBridge,
-  updateBridge,
-} from "@cookiebench/fixture-support";
+import { initializeBridge, updateBridge } from "@cookiebench/fixture-support";
+import { controlledWorkload } from "@cookiebench/fixture-support/workload";
 
 import { requiredElement } from "./dom.ts";
 import { initializePage } from "./page.ts";
@@ -19,17 +16,7 @@ const client = window.c15t.init({
   backendURL: "https://benchmarks-inth.inth.app",
   consentCategories: ["necessary", "measurement", "marketing"],
   mode: "hosted",
-  scripts: Array.from(
-    { length: Number(new URL(location.href).searchParams.get("scripts") ?? 2) },
-    (_, index) => {
-      const category = index % 2 === 0 ? "measurement" : "marketing";
-      return {
-        category,
-        id: `script-${index}`,
-        src: controlledScript(`script-${index}`, category),
-      };
-    }
-  ),
+  scripts: controlledWorkload(),
 });
 client.subscribe(updateBridge);
 updateBridge(client.getSnapshot());

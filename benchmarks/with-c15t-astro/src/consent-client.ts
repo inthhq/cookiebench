@@ -1,8 +1,6 @@
 import type { C15tClientOptionsExtension } from "@c15t/astro";
-import {
-  controlledWorkload,
-  initializeBridge,
-} from "@cookiebench/fixture-support";
+import { initializeBridge } from "@cookiebench/fixture-support";
+import { controlledWorkload } from "@cookiebench/fixture-support/workload";
 
 initializeBridge();
 export default {

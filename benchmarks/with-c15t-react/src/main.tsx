@@ -1,8 +1,5 @@
-import {
-  controlledScript,
-  initializeBridge,
-  updateBridge,
-} from "@cookiebench/fixture-support";
+import { initializeBridge, updateBridge } from "@cookiebench/fixture-support";
+import { controlledWorkload } from "@cookiebench/fixture-support/workload";
 import {
   ConsentProvider,
   ConsentBanner,
@@ -23,22 +20,7 @@ function Probe() {
   const snapshot = useSnapshot();
   const setActiveUI = useSetActiveUI();
   const saveConsents = useSaveConsents();
-  const [scripts] = useState(() =>
-    Array.from(
-      {
-        length: Number(new URL(location.href).searchParams.get("scripts") ?? 2),
-      },
-      (_, index) => {
-        const category =
-          index % 2 === 0 ? ("measurement" as const) : ("marketing" as const);
-        return {
-          category,
-          id: `script-${index}`,
-          src: controlledScript(`script-${index}`, category),
-        };
-      }
-    )
-  );
+  const [scripts] = useState(controlledWorkload);
   useScriptLoader(scripts);
   useEffect(() => {
     updateBridge(snapshot);

@@ -1,8 +1,9 @@
 /* oxlint-disable promise/prefer-await-to-callbacks, node/callback-return -- Public CMP SDKs expose event callbacks; the adapter preserves those synchronous notification boundaries. */
-import { controlledWorkload, initializeBridge } from "./browser.ts";
+import { initializeBridge } from "./browser.ts";
 import { ketchSnapshot, normalizeCompetitorState } from "./competitor-state.ts";
 import type { CompetitorSnapshot } from "./competitor-state.ts";
 import type { Vendor } from "./products.ts";
+import { controlledWorkload } from "./workload.ts";
 
 type Callback = () => void;
 interface DidomiApi {
@@ -526,11 +527,16 @@ export const installKetch = () => installCompetitor("ketch", ketch);
 
 export const installOneTrust = () => installCompetitor("onetrust", oneTrust);
 
-export const installOsano = () =>
-  installCompetitor("osano", osano, (script, category) => {
+export const installOsano = () => {
+  // Osano blocks scripts it can't classify. The bootstrap runs in <head>,
+  // before the page adds its reading-list script, so that script carries
+  // this attribute before Osano sees it.
+  window.__cookiebenchPageScript = { osano: "ESSENTIAL" };
+  return installCompetitor("osano", osano, (script, category) => {
     script.dataset.osano =
       category === "measurement" ? "ANALYTICS" : "MARKETING";
   });
+};
 
 export const installUsercentrics = () =>
   installCompetitor("usercentrics", usercentrics);
