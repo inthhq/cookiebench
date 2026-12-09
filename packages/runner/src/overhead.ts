@@ -10,17 +10,13 @@ import type {
 import { Effect } from "effect";
 import type { Browser } from "playwright";
 
-import {
-  installObserver,
-  installVitals,
-  PAINT_GRACE_MS,
-} from "./browser-observer.ts";
+import { PAINT_GRACE_MS } from "./browser-observer.ts";
 import { decodeRunConfig } from "./config.ts";
 import type { RunConfig } from "./config.ts";
 import { hostConditions } from "./host.ts";
 import { attempt, RunnerError } from "./lifecycle.ts";
 import { measured } from "./measure.ts";
-import { captureDocuments, installNavigationCapture } from "./navigation.ts";
+import { captureDocuments } from "./navigation.ts";
 import { collectNetwork } from "./network.ts";
 import { seededOrder } from "./order.ts";
 import {
@@ -29,6 +25,12 @@ import {
   runtimeVersions,
 } from "./run-setup.ts";
 import { attachChildTargets, emulateProfile } from "./targets.ts";
+import {
+  CAPTURE_BINDING,
+  collectorInitScript,
+  contextOptions,
+  measuredUrl,
+} from "./visit.ts";
 
 const METHODS = {
   fcp: "native paint entry at navigation-relative deadline; 250 ms presentation grace before drain; identical minimal observer in both audit arms",
@@ -152,14 +154,7 @@ const auditSample = Effect.fn("instrumentation.auditSample")(
     const [scenario] = config.scenarios;
     const context = yield* Effect.acquireRelease(
       attempt("audit-context", () =>
-        browser.newContext({
-          deviceScaleFactor: config.profile.deviceScaleFactor,
-          hasTouch: config.profile.hasTouch,
-          isMobile: config.profile.isMobile,
-          locale: config.profile.locale,
-          userAgent: config.profile.userAgent,
-          viewport: config.profile.viewport,
-        })
+        browser.newContext(contextOptions(config.profile))
       ),
       (resource) => Effect.promise(() => resource.close())
     );
@@ -184,21 +179,29 @@ const auditSample = Effect.fn("instrumentation.auditSample")(
         config.profile
       );
       await session.send("Performance.enable", { timeDomain: "threadTicks" });
-      const url = new URL(fixture.url);
-      url.searchParams.set("scripts", String(scenario.workload.scriptCount));
       // Every trial navigates to exactly the same URL, including within each pair.
+      const url = measuredUrl(fixture.url, scenario.workload.scriptCount);
       const network =
-        arm === "full" ? await collectNetwork(page, url.href) : undefined;
+        arm === "full" ? await collectNetwork(page, url) : undefined;
       const documentEvidence = network
-        ? await captureDocuments(network.session, "__cookiebenchCapture")
+        ? await captureDocuments(network.session, CAPTURE_BINDING)
         : undefined;
       let init = `(${installAuditPaint.toString()})(${scenario.observationMs}, ${PAINT_GRACE_MS});`;
       if (arm === "full") {
-        init += `\n(${installObserver.toString()})(${JSON.stringify({ ...fixture.adapter, categories: scenario.workload.categories, fixedDeadlineMs: scenario.observationMs, maxDurationMs: scenario.observationMs, paintGraceMs: PAINT_GRACE_MS })});\n${vitalsSource}\nwindow.webVitals = webVitals;\n(${installVitals.toString()})();\n(${installNavigationCapture.toString()})("__cookiebenchCapture", ${JSON.stringify(fixture.adapter.stateGlobal)});`;
+        init += `\n${collectorInitScript(
+          {
+            ...fixture.adapter,
+            categories: scenario.workload.categories,
+            fixedDeadlineMs: scenario.observationMs,
+            maxDurationMs: scenario.observationMs,
+            paintGraceMs: PAINT_GRACE_MS,
+          },
+          vitalsSource
+        )}`;
       }
       await page.addInitScript({ content: init });
       const before = await session.send("Performance.getMetrics");
-      await page.goto(url.href, {
+      await page.goto(url, {
         timeout: scenario.navigationTimeoutMs,
         waitUntil: "domcontentloaded",
       });

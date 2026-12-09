@@ -3,6 +3,8 @@ import { setTimeout as delay } from "node:timers/promises";
 import type { DeviceProfile, FixtureConfig, Sample } from "@cookiebench/schema";
 import type { Browser } from "playwright";
 
+import { contextOptions, measuredUrl } from "./visit.ts";
+
 /** Cold server work, as reported by the fixture server's encoding log. */
 export interface EncodingMiss {
   at: number;
@@ -58,14 +60,7 @@ export async function primeFixture(
     // Only fixture-support servers cache encodings; others have nothing to fill.
     return { coldEncodings: undefined, primed: false, url: fixture.url };
   }
-  const context = await browser.newContext({
-    deviceScaleFactor: profile.deviceScaleFactor,
-    hasTouch: profile.hasTouch,
-    isMobile: profile.isMobile,
-    locale: profile.locale,
-    userAgent: profile.userAgent,
-    viewport: profile.viewport,
-  });
+  const context = await browser.newContext(contextOptions(profile));
   try {
     const page = await context.newPage();
     // Playwright's networkidle load state is sticky once reached, so track
@@ -96,11 +91,9 @@ export async function primeFixture(
         await delay(50);
       }
     };
-    const url = new URL(fixture.url);
-    url.searchParams.set("scripts", String(scriptCount));
-    url.searchParams.set("token", "cookiebench-prime");
+    const url = measuredUrl(fixture.url, scriptCount, "cookiebench-prime");
     const navigatedAt = performance.now();
-    await page.goto(url.href, { timeout: 60_000, waitUntil: "load" });
+    await page.goto(url, { timeout: 60_000, waitUntil: "load" });
     await settle();
     // A measured visit stays open for its observation window, and some CMPs
     // fetch modules at idle after the network first goes quiet. Stay at least
@@ -132,7 +125,7 @@ export async function primeFixture(
         // Returning visitors can open preferences without the server-rendered
         // banner's styles. Prime those deferred sheets in the saved context.
         if (reopen) {
-          await page.goto(url.href, { timeout: 60_000, waitUntil: "load" });
+          await page.goto(url, { timeout: 60_000, waitUntil: "load" });
           await settle();
           try {
             await page.locator(reopen).first().click({ timeout: 10_000 });

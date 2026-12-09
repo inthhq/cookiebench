@@ -9,11 +9,7 @@ import type {
 import { Effect } from "effect";
 import type { Browser, BrowserContext, Page } from "playwright";
 
-import {
-  installObserver,
-  installVitals,
-  PAINT_GRACE_MS,
-} from "./browser-observer.ts";
+import { PAINT_GRACE_MS } from "./browser-observer.ts";
 import type {
   ActionInspection,
   BrowserObservations,
@@ -22,7 +18,6 @@ import { attempt } from "./lifecycle.ts";
 import { measurementsFor, missingRequiredMeasurements } from "./measure.ts";
 import {
   captureDocuments,
-  installNavigationCapture,
   navigationMeasurements,
   waitForFixtureReady,
   waitForPublicState,
@@ -31,6 +26,12 @@ import type { PublicStateEvidence } from "./navigation.ts";
 import { collectNetwork, partitionNetwork } from "./network.ts";
 import { readServerEvidence } from "./server-evidence.ts";
 import { emulateProfile } from "./targets.ts";
+import {
+  CAPTURE_BINDING,
+  collectorInitScript,
+  contextOptions,
+  measuredUrl,
+} from "./visit.ts";
 
 function expectedChoice(scenario: ScenarioConfig) {
   if (scenario.action === "accept") {
@@ -206,15 +207,7 @@ const contextResource = (
 ) =>
   Effect.acquireRelease(
     attempt("browser-context", () =>
-      browser.newContext({
-        deviceScaleFactor: profile.deviceScaleFactor,
-        hasTouch: profile.hasTouch,
-        isMobile: profile.isMobile,
-        locale: profile.locale,
-        storageState,
-        userAgent: profile.userAgent,
-        viewport: profile.viewport,
-      })
+      browser.newContext({ ...contextOptions(profile), storageState })
     ),
     (context) => Effect.promise(() => context.close())
   );
@@ -268,9 +261,7 @@ export async function prime(
   const page = await context.newPage();
   page.setDefaultTimeout(scenario.actionDeadlineMs);
   try {
-    const url = new URL(fixture.url);
-    url.searchParams.set("scripts", String(scenario.workload.scriptCount));
-    await page.goto(url.href, {
+    await page.goto(measuredUrl(fixture.url, scenario.workload.scriptCount), {
       timeout: scenario.navigationTimeoutMs,
       waitUntil: "load",
     });
@@ -403,10 +394,12 @@ export function runSample(options: {
         page.setDefaultTimeout(scenario.actionDeadlineMs);
         const errors: string[] = [];
         page.on("pageerror", (error) => errors.push(error.message));
-        const url = new URL(fixture.url);
-        url.searchParams.set("scripts", String(scenario.workload.scriptCount));
-        url.searchParams.set("token", sampleId);
-        const network = await collectNetwork(page, url.href);
+        const url = measuredUrl(
+          fixture.url,
+          scenario.workload.scriptCount,
+          sampleId
+        );
+        const network = await collectNetwork(page, url);
         const unthrottledTargets = await emulateProfile(
           network.session,
           network.targets,
@@ -414,13 +407,28 @@ export function runSample(options: {
         );
         const documentEvidence = await captureDocuments(
           network.session,
-          "__cookiebenchCapture"
+          CAPTURE_BINDING
         );
         await page.addInitScript({
-          content: `(${installObserver.toString()})(${JSON.stringify({ ...fixture.adapter, actionObservationMs: scenario.observationMs, categories: scenario.workload.categories, fixedDeadlineMs: scenario.action === "load" ? scenario.observationMs : undefined, maxDurationMs: scenario.navigationTimeoutMs + scenario.actionDeadlineMs * 3 + scenario.observationMs + 1000, paintGraceMs: PAINT_GRACE_MS })});\n${vitalsSource}\nwindow.webVitals = webVitals;\n(${installVitals.toString()})();\n(${installNavigationCapture.toString()})("__cookiebenchCapture", ${JSON.stringify(fixture.adapter.stateGlobal)});`,
+          content: collectorInitScript(
+            {
+              ...fixture.adapter,
+              actionObservationMs: scenario.observationMs,
+              categories: scenario.workload.categories,
+              fixedDeadlineMs:
+                scenario.action === "load" ? scenario.observationMs : undefined,
+              maxDurationMs:
+                scenario.navigationTimeoutMs +
+                scenario.actionDeadlineMs * 3 +
+                scenario.observationMs +
+                1000,
+              paintGraceMs: PAINT_GRACE_MS,
+            },
+            vitalsSource
+          ),
         });
         const failures: Failure[] = [];
-        await page.goto(url.href, {
+        await page.goto(url, {
           timeout: scenario.navigationTimeoutMs,
           waitUntil: "domcontentloaded",
         });
