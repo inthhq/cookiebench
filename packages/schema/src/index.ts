@@ -297,14 +297,6 @@ export const COMPARED_LOAD_METRICS = [
   "page.cls",
   "initial.decoded-body",
 ] as const satisfies readonly MetricKey[];
-/** Instrumentation-audit metrics compared between the minimal and full collector. */
-export const COMPARED_AUDIT_METRICS = [
-  "custom.audit.task-duration",
-  "custom.audit.script-duration",
-  "custom.audit.layout-duration",
-  "custom.audit.lcp",
-  "custom.audit.observed-window",
-] as const satisfies readonly CustomMetricKey[];
 const validMetricUnit = (measurement: { key: string; unit: MetricUnit }) =>
   registeredUnit(measurement.key) === measurement.unit ||
   (measurement.key.startsWith("custom.") &&

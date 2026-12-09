@@ -31,17 +31,7 @@ export const productAdapters = {
     save: '[data-testid="consent-widget-footer-save-button"]',
     withdraw: '[data-testid="consent-widget-reject-button"]',
   },
-  "c15t-headless": {
-    accept: "#accept",
-    banner: "#banner",
-    categoryToggle: "#measurement",
-    preferences: "#preferences",
-    preferencesPanel: "#choices",
-    ready: 'html[data-consent-ready="true"]',
-    reject: "#reject",
-    save: "#save",
-    withdraw: "#reject",
-  },
+
   inth: {
     accept: '[data-testid="consent-banner-accept-button"]',
     banner: '[data-testid="consent-banner-root"]',

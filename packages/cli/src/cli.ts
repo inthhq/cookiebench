@@ -60,12 +60,12 @@ Options:
   --family-size <count>     Comparisons declared in --family; sets the adjusted level
   --run-id <uuid>           Read report input from PostgreSQL
   --database               Persist after local output, requires DATABASE_URL
-  --json                   Machine-readable JSON, also the default
   --help                   Show this help
 
 Examples:
   pnpm cookiebench run --reference correct --iterations 2 --warmups 0 --output artifacts/smoke.json
-  pnpm cookiebench run --config benchmarks/example/run.json --output artifacts/run.json
+  pnpm cookiebench matrix plan --only with-inth-react --profile desktop --configs artifacts/configs
+  pnpm cookiebench run --config artifacts/configs/react.inth.desktop.inth.json --output artifacts/run.json
   pnpm cookiebench compare --file artifacts/run.json --metric page.lcp
   pnpm cookiebench report --file artifacts/run.json
   pnpm cookiebench capabilities verify --reference correct --iterations 1 --warmups 0
@@ -93,7 +93,6 @@ const options = {
   file: { type: "string" },
   help: { short: "h", type: "boolean" },
   iterations: { type: "string" },
-  json: { type: "boolean" },
   metric: { type: "string" },
   output: { type: "string" },
   reference: { type: "string" },

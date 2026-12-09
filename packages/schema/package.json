@@ -8,7 +8,6 @@
     "./test-fixtures": "./test/cpu-calibration-fixture.ts"
   },
   "scripts": {
-    "build": "tsc --noEmit",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

@@ -17,7 +17,6 @@
     "./serve-args": "./src/serve-args.ts"
   },
   "scripts": {
-    "build": "tsc --noEmit",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

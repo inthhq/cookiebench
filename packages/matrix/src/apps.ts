@@ -113,7 +113,7 @@ function tarballFor(name: string, root: string) {
 /**
  * A package the app depends on directly: its version from the installed
  * manifest, and its integrity from the lockfile, or from the tarball the
- * workspace installed it from (`pnpm cookiebench sdk tarballs`).
+ * workspace installed it from (`pnpm sdk pack`).
  */
 export function installedArtifact(
   app: Pick<App, "directory">,

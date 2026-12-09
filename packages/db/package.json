@@ -6,8 +6,7 @@
   "exports": "./src/index.ts",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test:unit": "vitest run",
-    "build": "tsc --noEmit"
+    "test:unit": "vitest run"
   },
   "dependencies": {
     "@cookiebench/schema": "workspace:*",

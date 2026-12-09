@@ -35,7 +35,7 @@ export { summarizeCorrectness } from "./correctness.ts";
 export type { CorrectnessSummary } from "./correctness.ts";
 
 export interface ComparisonFamily {
-  /** Stable label for the family, for example a batch plan hash. */
+  /** Stable label for the family, such as a matrix run's name and profile. */
   id: string;
   /** Every paired comparison the family declares, regardless of outcome. */
   comparisons: number;
@@ -361,7 +361,7 @@ function adjustIntervals(
  * Intervals are Bonferroni-adjusted over a declared family. Without `family`,
  * the family is this invocation's fresh-load comparisons, the only ones whose
  * design permits an interval. Callers that publish several invocations
- * together, such as the batch helper, declare the combined family instead.
+ * together, such as a matrix merge, declare the combined family instead.
  */
 export function compareResults(
   input: ResultEnvelope,
