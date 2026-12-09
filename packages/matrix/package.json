@@ -5,7 +5,8 @@
   "type": "module",
   "exports": "./src/index.ts",
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "playwright test --config playwright.config.ts"
   },
   "dependencies": {
     "@cookiebench/fixture-support": "workspace:*",
@@ -14,6 +15,7 @@
   },
   "devDependencies": {
     "@cookiebench/runner": "workspace:*",
+    "@playwright/test": "catalog:",
     "@types/node": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

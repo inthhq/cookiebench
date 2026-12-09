@@ -4,7 +4,6 @@
   "type": "module",
   "scripts": {
     "build": "turbo run build",
-    "build:fixtures": "turbo run build --filter=./benchmarks/*",
     "check": "pnpm lint && pnpm typecheck && pnpm test:unit && pnpm test",
     "cookiebench": "node packages/cli/src/index.ts",
     "db": "node packages/cli/src/index.ts db",
@@ -12,7 +11,7 @@
     "lint": "ultracite check .",
     "lint:fix": "ultracite fix .",
     "sdk": "node packages/matrix/src/sdk.ts",
-    "test": "pnpm --filter @cookiebench/runner test",
+    "test": "pnpm --workspace-concurrency=1 --filter @cookiebench/runner --filter @cookiebench/matrix test",
     "test:unit": "vitest run",
     "test:watch": "vitest",
     "typecheck": "turbo run typecheck"

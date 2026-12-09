@@ -675,6 +675,9 @@ importers:
       '@cookiebench/runner':
         specifier: workspace:*
         version: link:../runner
+      '@playwright/test':
+        specifier: 'catalog:'
+        version: 1.63.0
       '@types/node':
         specifier: 'catalog:'
         version: 24.13.3

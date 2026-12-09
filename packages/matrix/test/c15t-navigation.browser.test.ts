@@ -1,13 +1,10 @@
-import { readFile, writeFile } from "node:fs/promises";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { writeFile } from "node:fs/promises";
 
+import { decodeRunConfig, runBenchmarkPromise } from "@cookiebench/runner";
 import type { Sample } from "@cookiebench/schema";
 import { expect, test } from "@playwright/test";
 
-import { decodeRunConfig, runBenchmarkPromise } from "../src/index.ts";
-
-const root = fileURLToPath(new URL("../../../", import.meta.url));
+import { cellConfig, loadApps } from "../src/index.ts";
 
 for (const [directory, profile] of [
   ["with-c15t-script", "mobile"],
@@ -16,33 +13,24 @@ for (const [directory, profile] of [
   // oxlint-disable-next-line complexity -- Keep primary, followup, restoration and navigation assertions beside each retained visit.
   test(`${directory} ${profile} restores choices and verifies default reload on withdrawal`, async () => {
     test.setTimeout(240_000);
-    const config = decodeRunConfig(
-      JSON.parse(
-        await readFile(
-          path.join(root, "benchmarks", directory, "run.json"),
-          "utf-8"
-        )
-      )
+    const app = loadApps().find(
+      (entry) => entry.directory === `benchmarks/${directory}`
     );
-    const profileConfig =
-      profile === "mobile"
-        ? JSON.parse(
-            await readFile(
-              path.join(root, "benchmarks/profiles/mobile.json"),
-              "utf-8"
-            )
-          )
-        : config.profile;
+    if (!app) {
+      throw new Error(`No app ${directory}`);
+    }
+    const config = cellConfig({
+      app,
+      arms: [{ product: app.product }],
+      iterations: 1,
+      profile,
+      scenarios: ["accept", "save", "withdraw"],
+      warmups: 0,
+    });
     const result = await runBenchmarkPromise(
       decodeRunConfig({
         ...config,
         fixtures: config.fixtures.filter((fixture) => !fixture.baseline),
-        iterations: 1,
-        profile: profileConfig,
-        scenarios: config.scenarios.filter((scenario) =>
-          ["accept", "save", "withdraw"].includes(scenario.id)
-        ),
-        warmups: 0,
       })
     );
     const output = test.info().outputPath("result.json");
