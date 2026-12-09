@@ -463,7 +463,15 @@ export const decodeCapability = Schema.decodeUnknownSync(
   strict
 );
 
-export const MetricSummary = Schema.Struct({
+/** Every interval in a comparison family holds jointly with this probability. */
+export const FAMILY_LEVEL = 0.95;
+/** Each comparison reports a median-difference and a p75-delta interval. */
+export const INTERVALS_PER_COMPARISON = 2;
+/** Bonferroni control: each of `intervals` intervals uses this level. */
+export const bonferroniIntervalLevel = (intervals: number) =>
+  1 - (1 - FAMILY_LEVEL) / Math.max(1, intervals);
+
+const HistoricalMetricSummary = Schema.Struct({
   attempts: Count,
   available: Schema.optionalKey(Count),
   eligibilityReasons: Schema.optionalKey(Schema.Array(Text)),
@@ -480,7 +488,7 @@ export const MetricSummary = Schema.Struct({
   p75: Schema.NullOr(Finite),
   passed: Count,
 });
-const LcpAttributionSummary = Schema.Struct({
+export const LcpAttributionSummary = Schema.Struct({
   elements: Schema.Array(
     Schema.Struct({
       id: Schema.NullOr(Schema.String),
@@ -493,6 +501,7 @@ const LcpAttributionSummary = Schema.Struct({
   ),
   missing: Count,
 });
+export type LcpAttributionSummary = typeof LcpAttributionSummary.Type;
 
 /** Analyses written by this version must satisfy the current invariants below. */
 export const ANALYSIS_VERSION = "cookiebench-analysis-v3.4.0";
@@ -516,21 +525,25 @@ const HistoricalPairedSummary = Schema.Struct({
   p75Difference: Schema.NullOr(Finite),
 });
 const ConfidenceLevel = Finite.check(
-  Schema.isGreaterThanOrEqualTo(0.95),
+  Schema.isGreaterThanOrEqualTo(FAMILY_LEVEL),
   Schema.isLessThan(1)
 );
-const ConfidenceInterval = Schema.Struct({
+/** `level` is the per-interval level after the family's Bonferroni adjustment. */
+export const ConfidenceInterval = Schema.Struct({
   high: Finite,
   level: ConfidenceLevel,
   low: Finite,
   method: Schema.Literal("paired-percentile-bootstrap"),
   resamples: Count,
 }).check(Schema.makeFilter((interval) => interval.low <= interval.high));
+export type ConfidenceInterval = typeof ConfidenceInterval.Type;
 /**
- * `pairDifferenceP75` is the 75th percentile of within-pair differences.
- * `p75Delta` is p75(candidate) - p75(baseline) over the same pairs, with an
- * interval from the same paired bootstrap. The conclusion follows from the
- * median-difference interval alone.
+ * `medianDifference` is the median of within-pair candidate-minus-baseline
+ * differences, and `confidenceInterval` is its interval.
+ * `pairDifferenceP75` is the 75th percentile of within-pair differences, not a
+ * change in p75. `p75Delta` is p75(candidate) - p75(baseline) over the same
+ * pairs, with an interval from the same paired bootstrap. The conclusion
+ * follows from the median-difference interval alone.
  */
 export const PairedSummary = Schema.Struct({
   conclusion: HistoricalPairedSummary.fields.conclusion,
@@ -549,29 +562,34 @@ export const PairedSummary = Schema.Struct({
       (paired.p75Delta.confidenceInterval === null)
   )
 );
-/** Bonferroni control: each interval uses 1 - (1 - familyLevel) / intervals. */
+export type PairedSummary = typeof PairedSummary.Type;
+/**
+ * Bonferroni control over a declared family of paired comparisons. Each
+ * interval uses `intervalLevel`, so all intervals in the family hold jointly
+ * with probability of at least `familyLevel`.
+ */
 export const Multiplicity = Schema.Struct({
   comparisons: Count,
   family: Text,
-  familyLevel: Schema.Literal(0.95),
+  familyLevel: Schema.Literal(FAMILY_LEVEL),
   intervalLevel: ConfidenceLevel,
   intervals: Count,
   method: Schema.Literal("bonferroni"),
 }).check(
   Schema.makeFilter(
     (multiplicity) =>
-      // Each comparison reports a median-difference and a p75-delta interval.
-      multiplicity.intervals === multiplicity.comparisons * 2 &&
+      multiplicity.intervals ===
+        multiplicity.comparisons * INTERVALS_PER_COMPARISON &&
       multiplicity.intervalLevel ===
-        1 -
-          (1 - multiplicity.familyLevel) / Math.max(1, multiplicity.intervals),
+        bonferroniIntervalLevel(multiplicity.intervals),
     { message: "The interval level must be the Bonferroni-adjusted level." }
   )
 );
+export type Multiplicity = typeof Multiplicity.Type;
 const HistoricalComparisonFields = {
-  baseline: MetricSummary,
+  baseline: HistoricalMetricSummary,
   baselineFixtureId: Text,
-  candidate: MetricSummary,
+  candidate: HistoricalMetricSummary,
   candidateFixtureId: Text,
   deployment: Schema.optionalKey(
     Schema.Struct({
@@ -593,12 +611,16 @@ const HistoricalComparisonFields = {
 };
 /**
  * Action completion endpoints are right-censored at the observation window.
- * Statistics listed in `exceedsWindow` depend on censored visits, so they are
- * null rather than a value computed from the visits that finished in time.
+ * `censored` counts included visits that completed only after it; `measured`
+ * counts exact values. Statistics listed in `exceedsWindow` depend on censored
+ * visits, so they are null rather than a value computed from the visits that
+ * finished in time.
  */
 const CensoredStatistic = Schema.Literals(["max", "mean", "median", "p75"]);
-export const CurrentMetricSummary = Schema.Struct({
-  ...MetricSummary.fields,
+export type CensoredStatistic = typeof CensoredStatistic.Type;
+export const MetricSummary = Schema.Struct({
+  ...HistoricalMetricSummary.fields,
+  available: Count,
   censoring: Schema.NullOr(
     Schema.Struct({
       censored: Count,
@@ -606,6 +628,9 @@ export const CurrentMetricSummary = Schema.Struct({
       windowMs: Positive,
     })
   ),
+  eligibilityReasons: Schema.Array(Text),
+  excluded: Count,
+  includedIncomplete: Count,
 }).check(
   Schema.makeFilter(
     (summary) =>
@@ -621,12 +646,7 @@ export const CurrentMetricSummary = Schema.Struct({
     }
   )
 );
-const ComparisonFields = {
-  ...HistoricalComparisonFields,
-  baseline: CurrentMetricSummary,
-  candidate: CurrentMetricSummary,
-  paired: PairedSummary,
-};
+export type MetricSummary = typeof MetricSummary.Type;
 
 /** Only an eligible comparison may carry an interval, and a verdict must follow from it. */
 function verdictFollowsEligibility(comparison: {
@@ -652,16 +672,25 @@ function verdictFollowsEligibility(comparison: {
   }
   return interval === null || (interval.low <= 0 && interval.high >= 0);
 }
-const CurrentAnalysis = Schema.Struct({
+export const Comparison = Schema.Struct({
+  ...HistoricalComparisonFields,
+  baseline: MetricSummary,
+  candidate: MetricSummary,
+  deployment: Schema.Struct({
+    baseline: Schema.NullOr(Deployment),
+    candidate: Schema.NullOr(Deployment),
+  }),
+  paired: PairedSummary,
+}).check(
+  Schema.makeFilter(verdictFollowsEligibility, {
+    message:
+      "A comparison is eligible exactly when it has no eligibility reasons; only eligible comparisons carry an interval, and a directional conclusion must follow from it.",
+  })
+);
+export type Comparison = typeof Comparison.Type;
+export const CurrentAnalysis = Schema.Struct({
   analysisVersion: Schema.Literal(ANALYSIS_VERSION),
-  comparisons: Schema.Array(
-    Schema.Struct(ComparisonFields).check(
-      Schema.makeFilter(verdictFollowsEligibility, {
-        message:
-          "A comparison is eligible exactly when it has no eligibility reasons; only eligible comparisons carry an interval, and a directional conclusion must follow from it.",
-      })
-    )
-  ),
+  comparisons: Schema.Array(Comparison),
   metricKey: Text,
   multiplicity: Multiplicity,
   sourceRunIds: Schema.Array(UUID),
@@ -687,6 +716,7 @@ const CurrentAnalysis = Schema.Struct({
     }
   )
 );
+export type CurrentAnalysis = typeof CurrentAnalysis.Type;
 /**
  * Earlier analyses remain decodable as recorded. Before v3.3.0 an ineligible
  * comparison could still carry an interval and a directional conclusion; that

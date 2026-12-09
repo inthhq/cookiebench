@@ -1,5 +1,5 @@
 import { decodeLcpObservations } from "@cookiebench/schema";
-import type { Sample } from "@cookiebench/schema";
+import type { LcpAttributionSummary, Sample } from "@cookiebench/schema";
 import { Option } from "effect";
 
 import type { MetricContext } from "./validity.ts";
@@ -37,18 +37,8 @@ function lcpElement(sample: Sample) {
 export function summarizeLcpAttribution(
   samples: readonly Sample[],
   context?: MetricContext
-) {
-  const elements = new Map<
-    string,
-    {
-      id: string | null;
-      tag: string | null;
-      url: string | null;
-      samples: number;
-      role: "content" | "banner" | "other" | "unavailable";
-      size: number | null;
-    }
-  >();
+): LcpAttributionSummary {
+  const elements = new Map<string, LcpAttributionSummary["elements"][number]>();
   let missing = 0;
   for (const sample of samples) {
     if (metricEligibility(sample, "page.lcp", context).length > 0) {
@@ -60,9 +50,10 @@ export function summarizeLcpAttribution(
       continue;
     }
     const key = JSON.stringify(element);
-    const group = elements.get(key) ?? { ...element, samples: 0 };
-    group.samples += 1;
-    elements.set(key, group);
+    elements.set(key, {
+      ...element,
+      samples: (elements.get(key)?.samples ?? 0) + 1,
+    });
   }
   return {
     elements: [...elements.values()].toSorted(

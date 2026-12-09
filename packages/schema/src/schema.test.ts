@@ -173,12 +173,16 @@ describe("explicit fixture readiness", () => {
   });
 });
 
-const family = (comparisons: number) => ({
+const family = (
+  comparisons: number,
+  intervals: number,
+  intervalLevel: number
+) => ({
   comparisons,
   family: "compare-invocation",
   familyLevel: 0.95,
-  intervalLevel: 1 - 0.05 / (comparisons * 2),
-  intervals: comparisons * 2,
+  intervalLevel,
+  intervals,
   method: "bonferroni",
 });
 const interval = (level: number) => ({
@@ -250,18 +254,27 @@ describe("analysis records", () => {
     confidenceInterval: interval(level),
     p75Delta: { confidenceInterval: interval(level), estimate: -1 },
   });
+  const currentSummary = (input: object) => ({
+    ...input,
+    available: 40,
+    censoring: null,
+    eligibilityReasons: [],
+    excluded: 0,
+    includedIncomplete: 0,
+  });
   const current = (
     paired: object,
     overrides: object = {},
-    multiplicity: object = family(1)
+    multiplicity: object = family(1, 2, 0.975)
   ) => ({
     ...historical,
     analysisVersion: ANALYSIS_VERSION,
     comparisons: [
       {
         ...comparison,
-        baseline: { ...comparison.baseline, censoring: null },
-        candidate: { ...comparison.candidate, censoring: null },
+        baseline: currentSummary(comparison.baseline),
+        candidate: currentSummary(comparison.candidate),
+        deployment: { baseline: null, candidate: null },
         paired,
         ...overrides,
       },
@@ -269,44 +282,59 @@ describe("analysis records", () => {
     multiplicity,
   });
   const eligible = { eligibilityReasons: [], eligible: true };
+  const ineligibleVerdict = /directional conclusion must follow/u;
   it("rejects a current analysis that publishes a verdict for an ineligible comparison", () => {
-    expect(() => decodeAnalysis(current(verdict(0.975)))).toThrow();
+    expect(() => decodeAnalysis(current(verdict(0.975)))).toThrow(
+      ineligibleVerdict
+    );
     expect(() => decodeAnalysis(current(descriptive))).not.toThrow();
     expect(() =>
       decodeAnalysis(current(verdict(0.975), eligible))
     ).not.toThrow();
     expect(() =>
       decodeAnalysis(current(verdict(0.975), { eligibilityReasons: [] }))
-    ).toThrow();
+    ).toThrow(ineligibleVerdict);
   });
   it("requires every current interval to use the declared family's adjusted level", () => {
     expect(() =>
-      decodeAnalysis(current(verdict(0.975), eligible, family(90)))
-    ).toThrow();
-    expect(() =>
-      decodeAnalysis(current(verdict(1 - 0.05 / 180), eligible, family(90)))
-    ).not.toThrow();
+      decodeAnalysis(
+        current(verdict(0.975), eligible, family(90, 180, 0.999_722_222_222_222_2))
+      )
+    ).toThrow(/Every interval must use the family's adjusted level/u);
     expect(() =>
       decodeAnalysis(
-        current(verdict(0.975), eligible, {
-          ...family(90),
-          intervalLevel: 0.975,
-        })
+        current(
+          verdict(0.999_722_222_222_222_2),
+          eligible,
+          family(90, 180, 0.999_722_222_222_222_2)
+        )
       )
-    ).toThrow();
+    ).not.toThrow();
+    expect(() =>
+      decodeAnalysis(current(verdict(0.975), eligible, family(90, 180, 0.975)))
+    ).toThrow(/Bonferroni-adjusted level/u);
+    expect(() =>
+      decodeAnalysis(
+        current(verdict(0.975), eligible, family(90, 90, 0.975))
+      )
+    ).toThrow(/Bonferroni-adjusted level/u);
   });
   it("names the within-pair quantile separately from the p75 delta in current analyses", () => {
     expect(() =>
       decodeAnalysis(current({ ...descriptive, p75Difference: -1 }))
-    ).toThrow();
+    ).toThrow(/p75Difference/u);
     const { p75Delta: _omitted, ...withoutDelta } = descriptive;
-    expect(() => decodeAnalysis(current(withoutDelta))).toThrow();
+    expect(() => decodeAnalysis(current(withoutDelta))).toThrow(/p75Delta/u);
   });
   it("requires statistics beyond the observation window to be withheld", () => {
     const censoring = { censored: 1, exceedsWindow: ["p75"], windowMs: 1500 };
     const action = (candidate: object) =>
-      current(descriptive, { candidate: { ...candidate, censoring } });
-    expect(() => decodeAnalysis(action(comparison.candidate))).toThrow();
+      current(descriptive, {
+        candidate: { ...currentSummary(candidate), censoring },
+      });
+    expect(() => decodeAnalysis(action(comparison.candidate))).toThrow(
+      /exceed the observation window must be null/u
+    );
     expect(() =>
       decodeAnalysis(
         action({ ...comparison.candidate, max: null, mean: null, p75: null })

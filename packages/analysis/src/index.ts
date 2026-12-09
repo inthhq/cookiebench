@@ -1,17 +1,28 @@
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 
-import { ANALYSIS_VERSION, decodeResult } from "@cookiebench/schema";
+import {
+  ANALYSIS_VERSION,
+  bonferroniIntervalLevel,
+  decodeResult,
+  FAMILY_LEVEL,
+  INTERVALS_PER_COMPARISON,
+} from "@cookiebench/schema";
 import type {
+  CensoredStatistic,
+  Comparison,
+  ConfidenceInterval,
+  CurrentAnalysis,
   FixtureConfig,
-  MetricUnit,
+  MetricSummary,
+  Multiplicity,
+  PairedSummary,
   ResultEnvelope,
   Sample,
   ScenarioConfig,
 } from "@cookiebench/schema";
 
 import { artifactEligibility } from "./artifacts.ts";
-import type { summarizeLcpAttribution } from "./lcp.ts";
 import { lcpComparison } from "./lcp.ts";
 import type { MetricContext } from "./validity.ts";
 import {
@@ -29,106 +40,14 @@ export { measurementValidity, metricEligibility } from "./validity.ts";
 
 export { ANALYSIS_VERSION } from "@cookiebench/schema";
 
-export type CensoredStatistic = "max" | "mean" | "median" | "p75";
-export interface MetricSummary {
-  attempts: number;
-  available: number;
-  /**
-   * Present for action completion endpoints, which the runner stops observing
-   * at input + observationMs. `censored` counts included visits that completed
-   * only after that window; `measured` counts exact values.
-   */
-  censoring: {
-    censored: number;
-    exceedsWindow: CensoredStatistic[];
-    windowMs: number;
-  } | null;
-  excluded: number;
-  includedIncomplete: number;
-  eligibilityReasons: string[];
-  passed: number;
-  failed: number;
-  incomplete: number;
-  missing: number;
-  measured: number;
-  mean: number | null;
-  median: number | null;
-  p75: number | null;
-  min: number | null;
-  max: number | null;
-}
-export interface ConfidenceInterval {
-  low: number;
-  high: number;
-  /** Per-interval level after the family-wise adjustment in Analysis.multiplicity. */
-  level: number;
-  method: "paired-percentile-bootstrap";
-  resamples: number;
-}
-export interface PairedSummary {
-  count: number;
-  /** Median of within-pair candidate-minus-baseline differences. */
-  medianDifference: number | null;
-  /** 75th percentile of within-pair differences. This is not a change in p75. */
-  pairDifferenceP75: number | null;
-  /** p75(candidate) - p75(baseline) over the paired observations. */
-  p75Delta: {
-    estimate: number | null;
-    confidenceInterval: ConfidenceInterval | null;
-  };
-  /** Interval for medianDifference; the conclusion follows from it alone. */
-  confidenceInterval: ConfidenceInterval | null;
-  conclusion: "candidate-lower" | "candidate-higher" | "inconclusive";
-}
-export interface Comparison {
-  baselineFixtureId: string;
-  candidateFixtureId: string;
-  deployment: {
-    baseline: FixtureConfig["deployment"] | null;
-    candidate: FixtureConfig["deployment"] | null;
-  };
-  scenarioId: string;
-  unit: MetricUnit | null;
-  baseline: MetricSummary;
-  candidate: MetricSummary;
-  paired: PairedSummary;
-  eligible: boolean;
-  eligibilityReasons: string[];
-  lcpAttribution?: {
-    baseline: ReturnType<typeof summarizeLcpAttribution>;
-    candidate: ReturnType<typeof summarizeLcpAttribution>;
-  };
-}
-/**
- * Bonferroni control over a declared family of paired comparisons. Each interval
- * uses `intervalLevel`, so all intervals in the family hold jointly with
- * probability of at least `familyLevel`.
- */
-export interface Multiplicity {
-  method: "bonferroni";
-  family: string;
-  comparisons: number;
-  /** Each comparison contributes its median-difference and p75-delta intervals. */
-  intervals: number;
-  familyLevel: 0.95;
-  intervalLevel: number;
-}
 export interface ComparisonFamily {
   /** Stable label for the family, for example a batch plan hash. */
   id: string;
   /** Every paired comparison the family declares, regardless of outcome. */
   comparisons: number;
 }
-export interface Analysis {
-  analysisVersion: string;
-  metricKey: string;
-  multiplicity: Multiplicity;
-  sourceRunIds: string[];
-  comparisons: Comparison[];
-}
+export type Analysis = CurrentAnalysis;
 
-const FAMILY_LEVEL = 0.95;
-const INTERVALS_PER_COMPARISON = 2;
 /** Fewest eligible pairs that support an interval and an eligible comparison. */
 export const MINIMUM_PAIRS = 15;
 
@@ -588,9 +507,8 @@ function coverageReasons(
   return reasons;
 }
 
-/** Computes each eligible interval at the family's Bonferroni-adjusted level. */
 function adjustIntervals(
-  comparisons: Comparison[],
+  comparisons: readonly Comparison[],
   inferential: readonly {
     index: number;
     pairs: readonly PairedValue[];
@@ -598,7 +516,7 @@ function adjustIntervals(
   }[],
   family: ComparisonFamily,
   declarable: number
-): Multiplicity {
+): { comparisons: Comparison[]; multiplicity: Multiplicity } {
   if (
     !Number.isSafeInteger(family.comparisons) ||
     family.comparisons < declarable
@@ -608,23 +526,26 @@ function adjustIntervals(
     );
   }
   const intervals = family.comparisons * INTERVALS_PER_COMPARISON;
-  const intervalLevel = 1 - (1 - FAMILY_LEVEL) / Math.max(1, intervals);
-  for (const { pairs, index, seed } of inferential) {
-    const comparison = comparisons[index];
-    if (comparison) {
-      comparison.paired = summarizePairs(pairs, {
-        level: intervalLevel,
-        seed,
-      });
-    }
-  }
+  const intervalLevel = bonferroniIntervalLevel(intervals);
+  const adjusted = new Map(
+    inferential.map(({ index, pairs, seed }) => [
+      index,
+      summarizePairs(pairs, { level: intervalLevel, seed }),
+    ])
+  );
   return {
-    comparisons: family.comparisons,
-    family: family.id,
-    familyLevel: FAMILY_LEVEL,
-    intervalLevel,
-    intervals,
-    method: "bonferroni",
+    comparisons: comparisons.map((comparison, index) => {
+      const paired = adjusted.get(index);
+      return paired ? { ...comparison, paired } : comparison;
+    }),
+    multiplicity: {
+      comparisons: family.comparisons,
+      family: family.id,
+      familyLevel: FAMILY_LEVEL,
+      intervalLevel,
+      intervals,
+      method: "bonferroni",
+    },
   };
 }
 
@@ -770,14 +691,14 @@ export function compareResults(
         deployment: deployments(control, fixture),
         eligibilityReasons,
         eligible,
-        // An ineligible comparison stays descriptive: no interval or verdict.
+        // Descriptive only; adjustIntervals adds the interval and verdict when eligible.
         paired: summarizePairs(pairs),
         scenarioId: scenario.id,
         unit: metrics[0]?.unit ?? null,
       });
     }
   }
-  const multiplicity = adjustIntervals(
+  const adjusted = adjustIntervals(
     comparisons,
     inferential,
     options.family ?? { comparisons: declarable, id: "compare-invocation" },
@@ -785,9 +706,9 @@ export function compareResults(
   );
   return {
     analysisVersion: ANALYSIS_VERSION,
-    comparisons,
+    comparisons: adjusted.comparisons,
     metricKey,
-    multiplicity,
+    multiplicity: adjusted.multiplicity,
     sourceRunIds: [...new Set([baseline.manifest.id, candidate.manifest.id])],
   };
 }
