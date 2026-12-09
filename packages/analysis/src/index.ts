@@ -4,6 +4,7 @@ import { isDeepStrictEqual } from "node:util";
 import {
   ANALYSIS_VERSION,
   bonferroniIntervalLevel,
+  COMPARED_LOAD_METRICS,
   decodeResult,
   FAMILY_LEVEL,
   INTERVALS_PER_COMPARISON,
@@ -254,8 +255,26 @@ function compatibleFixture(baseline: FixtureConfig, candidate: FixtureConfig) {
   );
 }
 
-function hasComparableLoadWindow(scenario: ScenarioConfig): boolean {
+/** The scenarios whose candidate and baseline samples pair: fresh-visitor loads. */
+export function isPairedLoad(scenario: ScenarioConfig): boolean {
   return scenario.action === "load" && scenario.visitor === "fresh";
+}
+
+/**
+ * Comparisons a run configuration declares across the published load
+ * metrics: each candidate on each paired-load scenario, per metric. A
+ * comparison family that publishes several runs together sums these.
+ */
+export function declaredComparisons(config: {
+  readonly fixtures: readonly Pick<FixtureConfig, "baseline">[];
+  readonly scenarios: readonly ScenarioConfig[];
+}): number {
+  const candidates = config.fixtures.filter((fixture) => !fixture.baseline);
+  return (
+    candidates.length *
+    config.scenarios.filter(isPairedLoad).length *
+    COMPARED_LOAD_METRICS.length
+  );
 }
 
 function coverageReasons(
@@ -399,7 +418,7 @@ export function compareResults(
         metricKey,
         contexts.candidate
       );
-      const comparableWindow = hasComparableLoadWindow(scenario);
+      const comparableWindow = isPairedLoad(scenario);
       if (comparableWindow) {
         declarable += 1;
       }

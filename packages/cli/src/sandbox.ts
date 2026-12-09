@@ -10,9 +10,10 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
 
 import { buildOutputs } from "@cookiebench/fixture-support/build-outputs";
-import { workspaceRoot } from "@cookiebench/matrix";
+import { buildArgs, workspaceRoot } from "@cookiebench/matrix";
 import type { App } from "@cookiebench/matrix";
 
+import { runExitError } from "./cells.ts";
 import type { Executor } from "./cells.ts";
 
 const run = promisify(execFile);
@@ -122,6 +123,7 @@ async function bundle() {
     "czf",
     file,
     ...[
+      ".git",
       "node_modules",
       ".turbo",
       "artifacts",
@@ -164,7 +166,7 @@ export async function prepareSnapshot(
         "CI=true pnpm install --frozen-lockfile",
         'sudo env PATH="$PATH" pnpm exec playwright install-deps chromium > /tmp/playwright-deps.log 2>&1',
         "pnpm exec playwright install chromium",
-        `pnpm exec turbo run build ${apps.map((app) => `--filter=./${app.directory}`).join(" ")}`,
+        ["pnpm", ...buildArgs(apps)].join(" "),
       ].join("\n"),
       60 * 60_000
     );
@@ -224,6 +226,7 @@ export function sandboxExecutor(
         `cd ${ROOT} && nohup bash -c 'pnpm -s cookiebench run --config cell.json --output envelope.json > run.log 2>&1; echo $? > exit-code' > /dev/null 2>&1 &`
       );
       let failedPolls = 0;
+      let exitCode: number | null = null;
       for (;;) {
         // oxlint-disable-next-line no-await-in-loop -- Poll one remote file.
         await sleep(pollMs);
@@ -235,6 +238,7 @@ export function sandboxExecutor(
           );
           failedPolls = 0;
           if (code !== "") {
+            exitCode = Number(code);
             break;
           }
         } catch (error) {
@@ -252,7 +256,7 @@ export function sandboxExecutor(
             options.log(`[${cell.id}] no ${file}: ${String(error)}`)
           );
       }
-      return cpu;
+      return { cpu, exitCode };
     } finally {
       await vercel.remove(name);
     }
@@ -266,9 +270,13 @@ export function sandboxExecutor(
       for (let attempt = 1; attempt <= options.retries + 1; attempt += 1) {
         try {
           // oxlint-disable-next-line no-await-in-loop -- Retries run in turn.
-          const cpu = await measure(cell, `${base}-${attempt}`);
+          const { cpu, exitCode } = await measure(cell, `${base}-${attempt}`);
           options.log(`[${cell.id}] measured on ${cpu}`);
-          return { attempts: attempt, host: { cpu } };
+          return {
+            attempts: attempt,
+            host: { cpu },
+            ...runExitError(exitCode),
+          };
         } catch (error) {
           lastError = error instanceof Error ? error.message : String(error);
           options.log(`[${cell.id}] attempt ${attempt} failed: ${lastError}`);

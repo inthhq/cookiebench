@@ -16,7 +16,8 @@ import {
 } from "node:fs";
 import path from "node:path";
 
-import type { Cell, cellConfig } from "@cookiebench/matrix";
+import { declaredComparisons } from "@cookiebench/analysis";
+import type { Cell, cellConfig, ProfileName } from "@cookiebench/matrix";
 
 export type CellStatus = "passed" | "failed" | "incomplete" | "error";
 
@@ -27,6 +28,7 @@ export interface CellOutcome {
   readonly finishedAt: string;
   readonly host?: { readonly cpu: string };
   readonly id: string;
+  readonly profile: ProfileName;
   readonly status: CellStatus;
 }
 
@@ -54,6 +56,16 @@ const readJson = <T>(file: string): T =>
   JSON.parse(readFileSync(file, "utf-8")) as T;
 const writeJson = (file: string, value: unknown) =>
   writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
+
+/**
+ * Why a `cookiebench run` exit left no result: 0 passed and 2 measured a
+ * failure, and both wrote an envelope; anything else did not.
+ */
+export function runExitError(code: number | null) {
+  return code === 0 || code === 2
+    ? {}
+    : { error: `cookiebench run exited ${code}` };
+}
 
 /** A cell's status is its envelope's; a cell without one is an error. */
 function cellStatus(directory: string): CellStatus {
@@ -85,17 +97,17 @@ export async function runCells(
     config: configFor(cell),
     directory: path.join(options.out, "cells", cell.id),
     id: cell.id,
+    profile: cell.profile,
   }));
   const plan = {
     cells: runs.map((run) => ({
       /** Comparisons the cell declares; the merge sizes each family from them. */
-      candidates: run.config.fixtures.filter((fixture) => !fixture.baseline)
-        .length,
+      comparisons: declaredComparisons(run.config),
       configHash: createHash("sha256")
         .update(JSON.stringify(run.config))
         .digest("hex"),
       id: run.id,
-      profile: run.config.profile.isMobile ? "mobile" : "desktop",
+      profile: run.profile,
     })),
   };
   mkdirSync(options.out, { recursive: true });
@@ -135,6 +147,7 @@ export async function runCells(
         ...result,
         finishedAt: new Date().toISOString(),
         id: run.id,
+        profile: run.profile,
         status: cellStatus(run.directory),
       };
       writeJson(path.join(run.directory, "outcome.json"), outcome);
@@ -143,7 +156,7 @@ export async function runCells(
     }
   };
   await Promise.all(
-    Array.from({ length: Math.max(1, options.executor.concurrency) }, worker)
+    Array.from({ length: options.executor.concurrency }, worker)
   );
   return outcomes;
 }

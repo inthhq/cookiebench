@@ -1,4 +1,4 @@
-export { installedArtifact, loadApps } from "./apps.ts";
+export { buildArgs, installedArtifact, loadApps } from "./apps.ts";
 export type { App, Artifact } from "./apps.ts";
 export { armName, cellConfig, TLS_PORT_OFFSET } from "./config.ts";
 export type { Arm, CellSpec } from "./config.ts";

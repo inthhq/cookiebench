@@ -4,10 +4,17 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
-import { cellConfig, loadApps, planMatrix } from "@cookiebench/matrix";
+import {
+  buildArgs,
+  cellConfig,
+  loadApps,
+  planMatrix,
+  workspaceRoot,
+} from "@cookiebench/matrix";
 import type { Cell, ProfileName } from "@cookiebench/matrix";
 
 import { runCells } from "./cells.ts";
+import { integer } from "./integer.ts";
 import { localExecutor } from "./local.ts";
 import { mergeCells } from "./merge.ts";
 import { prepareSnapshot, sandboxExecutor } from "./sandbox.ts";
@@ -99,9 +106,9 @@ export async function matrixCommand(
     options: {
       arms: { type: "string" },
       "arms-per-cell": { type: "string" },
-      concurrency: { default: "40", type: "string" },
+      concurrency: { type: "string" },
       configs: { type: "string" },
-      "cpu-attempts": { default: "5", type: "string" },
+      "cpu-attempts": { type: "string" },
       "cpu-model": { type: "string" },
       into: { type: "string" },
       iterations: { type: "string" },
@@ -112,12 +119,12 @@ export async function matrixCommand(
       project: { type: "string" },
       region: { default: "lhr1", type: "string" },
       "rerun-failed": { default: false, type: "boolean" },
-      retries: { default: "2", type: "string" },
+      retries: { type: "string" },
       scenario: { multiple: true, type: "string" },
       scope: { type: "string" },
       snapshot: { type: "string" },
       timeout: { default: "45m", type: "string" },
-      vcpus: { default: "4", type: "string" },
+      vcpus: { type: "string" },
       vercel: { default: "vercel", type: "string" },
       warmups: { type: "string" },
     },
@@ -132,9 +139,7 @@ export async function matrixCommand(
   }
   const cells = planMatrix({
     arms: list(values.arms),
-    armsPerCell: values["arms-per-cell"]
-      ? Number(values["arms-per-cell"])
-      : undefined,
+    armsPerCell: integer(values["arms-per-cell"], 1, 1, "--arms-per-cell"),
     only: list(values.only),
     profiles: values.profile as ProfileName[] | undefined,
   });
@@ -143,8 +148,12 @@ export async function matrixCommand(
       ...cell,
       prebuilt,
       ...(values.scenario ? { scenarios: values.scenario } : {}),
-      ...(values.iterations ? { iterations: Number(values.iterations) } : {}),
-      ...(values.warmups ? { warmups: Number(values.warmups) } : {}),
+      ...(values.iterations
+        ? { iterations: integer(values.iterations, 0, 1, "--iterations") }
+        : {}),
+      ...(values.warmups
+        ? { warmups: integer(values.warmups, 0, 0, "--warmups") }
+        : {}),
     });
   if (subcommand === "plan") {
     if (values.configs) {
@@ -164,11 +173,19 @@ export async function matrixCommand(
     return 1;
   }
   const out = path.resolve(values.out);
+  const apps = loadApps().filter((app) =>
+    cells.some((cell) => cell.app.directory === app.directory)
+  );
   let executor = localExecutor;
-  if (!values.local) {
+  if (values.local) {
+    execFileSync("pnpm", buildArgs(apps), {
+      cwd: workspaceRoot,
+      stdio: ["ignore", "inherit", "inherit"],
+    });
+  } else {
     const options = {
-      concurrency: Number(values.concurrency),
-      cpuAttempts: Number(values["cpu-attempts"]),
+      concurrency: integer(values.concurrency, 40, 1, "--concurrency"),
+      cpuAttempts: integer(values["cpu-attempts"], 5, 1, "--cpu-attempts"),
       ...(values["cpu-model"]
         ? {
             cpuModel: new RegExp(
@@ -180,28 +197,21 @@ export async function matrixCommand(
       log,
       ...(values.project ? { project: values.project } : {}),
       region: values.region,
-      retries: Number(values.retries),
+      retries: integer(values.retries, 2, 0, "--retries"),
       ...(values.scope ? { scope: values.scope } : {}),
       timeout: values.timeout,
-      vcpus: Number(values.vcpus),
+      vcpus: integer(values.vcpus, 4, 1, "--vcpus"),
       vercel: values.vercel.split(" "),
     };
-    const apps = loadApps().filter((app) =>
-      cells.some((cell) => cell.app.directory === app.directory)
-    );
     const snapshot = values.snapshot ?? (await prepareSnapshot(apps, options));
     executor = sandboxExecutor(snapshot, options);
   }
-  const outcomes = await runCells(
-    cells,
-    (cell) => configFor(cell, !values.local),
-    {
-      executor,
-      onOutcome: (outcome) => log(`[${outcome.id}] ${outcome.status}`),
-      out,
-      rerunFailed: values["rerun-failed"],
-    }
-  );
+  const outcomes = await runCells(cells, (cell) => configFor(cell, true), {
+    executor,
+    onOutcome: (outcome) => log(`[${outcome.id}] ${outcome.status}`),
+    out,
+    rerunFailed: values["rerun-failed"],
+  });
   const counts = Object.groupBy(outcomes, (outcome) => outcome.status);
   print({
     out,

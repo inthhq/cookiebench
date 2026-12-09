@@ -158,3 +158,14 @@ export function installedArtifact(
     version: manifest.version,
   };
 }
+
+/** The turbo build of these apps, run once before their cells skip their own builds. */
+export function buildArgs(apps: readonly Pick<App, "directory">[]): string[] {
+  return [
+    "exec",
+    "turbo",
+    "run",
+    "build",
+    ...apps.map((app) => `--filter=./${app.directory}`),
+  ];
+}

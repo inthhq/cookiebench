@@ -26,6 +26,7 @@ import {
 import type { ResultEnvelope } from "@cookiebench/schema";
 import { Effect } from "effect";
 
+import { integer } from "./integer.ts";
 import { MATRIX_HELP, matrixCommand } from "./matrix-command.ts";
 
 const HELP = `CookieBench v3 · reproducible consent measurements
@@ -117,21 +118,6 @@ const required = (value: string | undefined, label: string): string => {
     throw new Error(`${label} is required.`);
   }
   return value;
-};
-const integer = (
-  value: string | undefined,
-  fallback: number,
-  min: number,
-  name: string
-): number => {
-  if (value === undefined) {
-    return fallback;
-  }
-  const number = Number(value);
-  if (!/^\d+$/u.test(value) || !Number.isSafeInteger(number) || number < min) {
-    throw new Error(`${name} must be an integer of at least ${min}.`);
-  }
-  return number;
 };
 export function applyRunOverrides(
   config: RunConfig,

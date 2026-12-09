@@ -28,6 +28,11 @@ export interface PlanOptions {
 }
 
 function chunk<T>(items: readonly T[], size: number): T[][] {
+  if (!Number.isSafeInteger(size) || size < 1) {
+    throw new Error(
+      `Arms per cell must be a whole number of at least 1, not ${size}.`
+    );
+  }
   const groups: T[][] = [];
   for (let index = 0; index < items.length; index += size) {
     groups.push(items.slice(index, index + size));

@@ -6,6 +6,7 @@ import path from "node:path";
 import { workspaceRoot } from "@cookiebench/matrix";
 import { hostConditions } from "@cookiebench/runner";
 
+import { runExitError } from "./cells.ts";
 import type { Executor } from "./cells.ts";
 
 const cli = path.join(import.meta.dirname, "index.ts");
@@ -36,9 +37,7 @@ export const localExecutor: Executor = {
     log.end();
     return {
       attempts: 1,
-      ...(code === 0 || code === 2
-        ? {}
-        : { error: `cookiebench run exited ${code}` }),
+      ...runExitError(code),
       host: { cpu: hostConditions().cpu },
     };
   },

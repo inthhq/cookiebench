@@ -8,9 +8,11 @@ import path from "node:path";
 import {
   cellStatus,
   compareResults,
+  isPairedLoad,
   summarizeCells,
 } from "@cookiebench/analysis";
 import type { CellSummary } from "@cookiebench/analysis";
+import type { ProfileName } from "@cookiebench/matrix";
 import { COMPARED_LOAD_METRICS, decodeResult } from "@cookiebench/schema";
 import type { ResultEnvelope } from "@cookiebench/schema";
 
@@ -31,8 +33,6 @@ const LOAD_METRICS = [
   "page.primary-content-paint",
   "page.ttfb",
 ] as const;
-
-type Profile = "desktop" | "mobile";
 
 interface Cell {
   readonly envelope: ResultEnvelope;
@@ -56,8 +56,16 @@ function readCells(out: string): Cell[] {
     }));
 }
 
-const profileOf = (envelope: ResultEnvelope): Profile =>
-  envelope.manifest.profile.isMobile ? "mobile" : "desktop";
+/** The scenario whose baseline and candidate samples pair, which rows report as `load`. */
+function pairedLoadScenario(envelope: ResultEnvelope) {
+  const [scenario, ...others] = envelope.scenarios.filter(isPairedLoad);
+  if (!scenario || others.length > 0) {
+    throw new Error(
+      `A summary row reports one paired load; cell ${envelope.manifest.id} has ${others.length + (scenario ? 1 : 0)}.`
+    );
+  }
+  return scenario.id;
+}
 
 /** One value every cell of a profile must share, or the merge stops. */
 function shared<T>(
@@ -94,8 +102,9 @@ function lcpRoles(cell: CellSummary | undefined) {
 function rows(cell: Cell, family: { comparisons: number; id: string }) {
   const { envelope } = cell;
   const summaries = summarizeCells(envelope);
+  const loadId = pairedLoadScenario(envelope);
   const baseline = summaries.find(
-    (entry) => entry.baseline && entry.scenarioId === "load"
+    (entry) => entry.baseline && entry.scenarioId === loadId
   );
   const analyses = COMPARED_LOAD_METRICS.map(
     (metric) => [metric, compareResults(envelope, metric, { family })] as const
@@ -104,7 +113,7 @@ function rows(cell: Cell, family: { comparisons: number; id: string }) {
     .filter((fixture) => !fixture.baseline)
     .map((fixture) => {
       const own = summaries.filter((entry) => entry.fixtureId === fixture.id);
-      const load = own.find((entry) => entry.scenarioId === "load");
+      const load = own.find((entry) => entry.scenarioId === loadId);
       return {
         cell: cell.outcome.id,
         fixture: fixture.id,
@@ -129,7 +138,7 @@ function rows(cell: Cell, family: { comparisons: number; id: string }) {
           ])
         ),
         framework: fixture.framework,
-        host: cell.outcome.host ?? null,
+        host: { cpu: envelope.manifest.environment.cpu ?? "unavailable" },
         load: {
           baseline: Object.fromEntries(
             LOAD_METRICS.map((key) => [key, median(baseline, key)])
@@ -139,7 +148,7 @@ function rows(cell: Cell, family: { comparisons: number; id: string }) {
             analyses.map(([key, analysis]) => {
               const found = analysis.comparisons.find(
                 (entry) =>
-                  entry.scenarioId === "load" &&
+                  entry.scenarioId === loadId &&
                   entry.candidateFixtureId === fixture.id
               );
               const interval = found?.eligible
@@ -170,7 +179,7 @@ function rows(cell: Cell, family: { comparisons: number; id: string }) {
           ),
         },
         product: fixture.product,
-        profile: profileOf(envelope),
+        profile: cell.outcome.profile,
       };
     });
 }
@@ -183,18 +192,15 @@ export function mergeCells(out: string, label: string) {
   // The family counts every planned comparison, measured or not, so a cell
   // that failed can't narrow the others' intervals.
   const plan = readJson<{
-    cells: { candidates: number; profile: Profile }[];
+    cells: { comparisons: number; profile: ProfileName }[];
   }>(path.join(out, "plan.json"));
-  const byProfile = Map.groupBy(readCells(out), (cell) =>
-    profileOf(cell.envelope)
-  );
+  const byProfile = Map.groupBy(readCells(out), (cell) => cell.outcome.profile);
   return Object.fromEntries(
     [...byProfile].map(([profile, cells]) => {
-      const candidates = plan.cells
-        .filter((entry) => entry.profile === profile)
-        .reduce((count, entry) => count + entry.candidates, 0);
       const family = {
-        comparisons: candidates * COMPARED_LOAD_METRICS.length,
+        comparisons: plan.cells
+          .filter((entry) => entry.profile === profile)
+          .reduce((count, entry) => count + entry.comparisons, 0),
         id: `${label}-${profile}`,
       };
       const hosts = Object.entries(
