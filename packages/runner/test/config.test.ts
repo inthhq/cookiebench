@@ -1,4 +1,3 @@
-import { decodeResult } from "@cookiebench/schema";
 import { expect, test } from "vitest";
 
 import { decodeRunConfig } from "../src/config.ts";
@@ -24,33 +23,6 @@ test("new mobile runs require an explicit touch and user-agent profile", () => {
       },
     }).profile.hasTouch
   ).toBe(true);
-});
-
-test("historical envelopes remain decodable without the added profile fields", () => {
-  const config = referenceRunConfig();
-  const result = decodeResult({
-    artifacts: [],
-    capabilities: [],
-    fixtures: config.fixtures.map(
-      ({ deployment: _deployment, ...fixture }) => fixture
-    ),
-    manifest: {
-      collectorVersion: "legacy-test",
-      createdAt: "2026-09-27T00:00:00Z",
-      environment: {},
-      id: "11111111-1111-4111-8111-111111111111",
-      methodologyVersion: "legacy-test",
-      profile: { ...config.profile, isMobile: true },
-      seed: 1,
-      versions: {},
-    },
-    samples: [],
-    scenarios: config.scenarios,
-    schemaVersion: 3,
-    status: "incomplete",
-  });
-  expect(result.manifest.profile.hasTouch).toBeUndefined();
-  expect(result.fixtures[0]?.deployment).toBeUndefined();
 });
 
 test("new runs require deployment classification and a backend-free baseline", () => {

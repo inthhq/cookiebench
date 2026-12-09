@@ -286,10 +286,16 @@ test("stop captures timestamped markers after the last frame without importing l
 });
 
 test("diagnostic vitals do not install in child documents or without the main observer", () => {
-  vi.stubGlobal("window", { top: {} });
-  expect(() => installVitals()).not.toThrow();
-  const main = { top: undefined as unknown };
+  const onLCP = vi.fn();
+  vi.stubGlobal("window", { top: {}, webVitals: { onLCP } });
+  installVitals();
+  const main = { top: undefined as unknown, webVitals: { onLCP } };
   main.top = main;
   vi.stubGlobal("window", main);
-  expect(() => installVitals()).not.toThrow();
+  installVitals();
+  expect(onLCP).not.toHaveBeenCalled();
+  vi.stubGlobal("window", { ...main, __bench: {}, top: undefined });
+  Reflect.set(window, "top", window);
+  installVitals();
+  expect(onLCP).toHaveBeenCalledOnce();
 });
