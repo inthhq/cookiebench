@@ -9,13 +9,18 @@ import { isDeepStrictEqual } from "node:util";
 
 import {
   MINIMUM_PAIRS,
+  cellStatus,
   compareResults,
-  summarize,
+  summarizeCells,
   summarizeCorrectness,
-  summarizeLcpAttribution,
-  measurementValidity,
 } from "@cookiebench/analysis";
-import { decodeResult } from "@cookiebench/schema";
+import type { CellSummary } from "@cookiebench/analysis";
+import {
+  COMPARED_AUDIT_METRICS,
+  COMPARED_LOAD_METRICS,
+  decodeAnalysis,
+  decodeResult,
+} from "@cookiebench/schema";
 import type {
   FixtureConfig,
   ResultEnvelope,
@@ -48,21 +53,6 @@ function optionalText(value: unknown) {
   );
 }
 
-const loadMetrics = [
-  "page.lcp",
-  "page.primary-content-paint",
-  "page.cls",
-  "initial.transfer",
-  "initial.encoded-body",
-  "initial.decoded-body",
-];
-const auditMetrics = [
-  "custom.audit.task-duration",
-  "custom.audit.script-duration",
-  "custom.audit.layout-duration",
-  "custom.audit.lcp",
-  "custom.audit.observed-window",
-];
 const digest = (bytes: string | Buffer) =>
   createHash("sha256").update(bytes).digest("hex");
 const FlowIterations = Schema.Number.check(
@@ -102,7 +92,9 @@ async function comparisonFamily(plan: BatchPlan, planSha256: string) {
       }
     }
     comparisons +=
-      candidates * (entry.kind === "load" ? loadMetrics : auditMetrics).length;
+      candidates *
+      (entry.kind === "load" ? COMPARED_LOAD_METRICS : COMPARED_AUDIT_METRICS)
+        .length;
   }
   return { comparisons, id: `batch:${planSha256}` };
 }
@@ -111,77 +103,18 @@ function iterationsFor(entry: BatchEntry) {
   return entry.kind === "flows" ? (entry.iterations ?? 1) : MINIMUM_PAIRS;
 }
 
-function passed(selected: { attempts: number; passed: number }[]) {
+function passed(selected: readonly CellSummary[]) {
   return (
     selected.length > 0 &&
-    selected.every((cell) => cell.attempts > 0 && cell.passed === cell.attempts)
+    selected.every((cell) => cellStatus(cell) === "verified")
   );
 }
 
 export function summarizeEnvelope(result: ResultEnvelope) {
-  const cells = result.fixtures.flatMap((fixture) =>
-    result.scenarios.map((scenario) => {
-      const samples = result.samples.filter(
-        (sample) =>
-          sample.fixtureId === fixture.id && sample.scenarioId === scenario.id
-      );
-      return {
-        attempts: samples.length,
-        baseline: fixture.baseline,
-        correctness: summarizeCorrectness(samples),
-        diagnostic: scenario.id === "save-page-probe-100ms",
-        failed: samples.filter((sample) => sample.status === "failed").length,
-        failures: samples.flatMap((sample) =>
-          sample.failures.map((failure) => ({
-            sampleId: sample.id,
-            ...failure,
-          }))
-        ),
-        fixtureId: fixture.id,
-        followupProbes: samples.filter(
-          (sample) => sample.diagnostics?.followupProbe !== undefined
-        ).length,
-        incomplete: samples.filter((sample) => sample.status === "incomplete")
-          .length,
-        lcpAttribution: summarizeLcpAttribution(samples, {
-          fixture,
-          manifest: result.manifest,
-          scenario,
-        }),
-        metrics: Object.fromEntries(
-          [
-            ...new Set(
-              samples.flatMap((sample) => sample.measurements.map((m) => m.key))
-            ),
-          ]
-            .toSorted()
-            .map((key) => [
-              key,
-              {
-                ...summarize(samples, key, {
-                  fixture,
-                  manifest: result.manifest,
-                  scenario,
-                }),
-                unit:
-                  samples
-                    .flatMap((sample) => sample.measurements)
-                    .find((measurement) => measurement.key === key)?.unit ??
-                  null,
-                validityWarnings: measurementValidity(
-                  result.manifest,
-                  fixture,
-                  key,
-                  scenario
-                ),
-              },
-            ])
-        ),
-        passed: samples.filter((sample) => sample.status === "passed").length,
-        scenarioId: scenario.id,
-      };
-    })
-  );
+  const cells = summarizeCells(result).map((cell) => ({
+    ...cell,
+    diagnostic: cell.scenarioId === "save-page-probe-100ms",
+  }));
   const required = cells.filter((cell) => !cell.baseline && !cell.diagnostic);
   const diagnostics = cells.filter((cell) => !cell.baseline && cell.diagnostic);
   return {
@@ -466,6 +399,8 @@ function batchArguments(entry: BatchEntry, seed: number, envelopeFile: string) {
 const decodeSavedEntry = Schema.decodeUnknownSync(
   Schema.Struct({
     blockedReason: Schema.optionalKey(Schema.String),
+    comparisonsFile: Schema.optionalKey(Schema.String),
+    comparisonsSha256: Schema.optionalKey(Schema.NullOr(Schema.String)),
     config: Schema.optionalKey(Schema.String),
     configSha256: Schema.optionalKey(Schema.NullOr(Schema.String)),
     details: Schema.optionalKey(
@@ -491,6 +426,18 @@ const decodeSavedEntry = Schema.decodeUnknownSync(
     status: Schema.String,
   })
 );
+
+async function comparisonsUnchanged(
+  saved: ReturnType<typeof decodeSavedEntry>,
+  attemptDirectory: string
+) {
+  return (
+    saved.comparisonsFile === undefined ||
+    (saved.comparisonsFile ===
+      path.join(attemptDirectory, "comparisons.json") &&
+      (await fileHash(saved.comparisonsFile)) === saved.comparisonsSha256)
+  );
+}
 
 async function verifySavedEvidence(
   entry: BatchEntry,
@@ -544,6 +491,9 @@ async function verifySavedEvidence(
   }
   if ((await fileHash(saved.envelopeFile)) !== saved.envelopeSha256) {
     throw new Error(`Cannot resume after envelope hash changed: ${entry.id}`);
+  }
+  if (!(await comparisonsUnchanged(saved, attemptDirectory))) {
+    throw new Error(`Cannot resume after comparisons changed: ${entry.id}`);
   }
   for (const [name, hash] of [
     ["stdout.json", saved.execution.stdoutSha256],
@@ -787,7 +737,9 @@ async function executeBatch(
     const envelopeSha256 = await fileHash(envelopeFile);
     let details: unknown;
     let decodeError: string | undefined;
-    const analyses = [];
+    let comparisons:
+      | { comparisonsFile: string; comparisonsSha256: string | null }
+      | undefined;
     let envelope: ResultEnvelope | undefined;
     try {
       envelope = envelopeSha256 ? await readEnvelope(envelopeFile) : undefined;
@@ -800,43 +752,24 @@ async function executeBatch(
     }
     try {
       if (envelope) {
-        const summary = summarizeEnvelope(envelope);
-        details = summary;
-        if (!state.interruptionExitCode) {
-          await trackedCommand(state, path.join(directory, "report"), [
-            "report",
-            "--file",
-            envelopeFile,
-          ]);
-        }
-        const metrics = { audit: auditMetrics, flows: [], load: loadMetrics }[
-          entry.kind
-        ];
-        for (const metric of metrics) {
-          if (state.interruptionExitCode) {
-            break;
-          }
-          const comparison = await trackedCommand(
-            state,
-            path.join(directory, `compare-${metric}`),
-            [
-              "compare",
-              "--baseline",
-              envelopeFile,
-              "--candidate",
-              envelopeFile,
-              "--metric",
-              metric,
-              "--family",
-              family.id,
-              "--family-size",
-              String(family.comparisons),
-            ]
-          );
-          analyses.push({
-            ...compareResults(envelope, envelope, metric, { family }),
-            execution: comparison,
+        details = summarizeEnvelope(envelope);
+        const metrics = {
+          audit: COMPARED_AUDIT_METRICS,
+          flows: [],
+          load: COMPARED_LOAD_METRICS,
+        }[entry.kind];
+        if (metrics.length > 0 && !state.interruptionExitCode) {
+          const analyses = metrics.map((metric) => {
+            const analysis = compareResults(envelope, metric, { family });
+            decodeAnalysis(analysis);
+            return analysis;
           });
+          const comparisonsFile = path.join(directory, "comparisons.json");
+          await save(comparisonsFile, analyses);
+          comparisons = {
+            comparisonsFile,
+            comparisonsSha256: await fileHash(comparisonsFile),
+          };
         }
       }
     } catch (error) {
@@ -851,7 +784,7 @@ async function executeBatch(
     }
     const record = {
       ...entry,
-      analyses,
+      ...comparisons,
       configSha256,
       details,
       envelopeFile,

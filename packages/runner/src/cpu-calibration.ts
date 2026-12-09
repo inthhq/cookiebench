@@ -3,6 +3,8 @@ import { realpath } from "node:fs/promises";
 import { arch, cpus, hostname, platform, release, totalmem } from "node:os";
 
 import {
+  CHROME_CALIBRATION_REVISION,
+  CHROME_CALIBRATION_SOURCE_SHA256,
   decodeCpuCalibrationArtifact,
   DeviceProfile,
 } from "@cookiebench/schema";
@@ -15,7 +17,6 @@ import type { Browser } from "playwright";
 
 import {
   CALIBRATION_DURATION_MS,
-  CHROME_CALIBRATION_REVISION,
   runChromeCalibration,
   validateChromeCalibration,
 } from "./chrome-calibration.ts";
@@ -195,8 +196,7 @@ const calibrateCpu = Effect.fn("calibration.run")(function* calibrate(
         samples,
         schemaVersion: 1,
         sourceRevision: CHROME_CALIBRATION_REVISION,
-        sourceSha256:
-          "f3835db080555d9850e2d058f8792eb6b74586d91545fbc88eefad0439cb7836",
+        sourceSha256: CHROME_CALIBRATION_SOURCE_SHA256,
         validation,
       });
     } finally {

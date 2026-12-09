@@ -1,44 +1,12 @@
-import type { Sample } from "@cookiebench/schema";
-import { Option, Schema } from "effect";
+import { decodeLcpObservations } from "@cookiebench/schema";
+import type { LcpAttributionSummary, Sample } from "@cookiebench/schema";
+import { Option } from "effect";
 
 import type { MetricContext } from "./validity.ts";
 import { metricEligibility } from "./validity.ts";
 
-const decodeLcp = Schema.decodeUnknownOption(
-  Schema.Struct({
-    observations: Schema.Struct({
-      lcpAttribution: Schema.optionalKey(
-        Schema.Struct({
-          id: Schema.optionalKey(Schema.String),
-          role: Schema.Literals(["content", "banner", "other", "unavailable"]),
-          size: Schema.Number,
-          tag: Schema.optionalKey(Schema.String),
-          url: Schema.optionalKey(Schema.String),
-        })
-      ),
-      vitals: Schema.Struct({
-        LCP: Schema.Struct({
-          entries: Schema.Array(
-            Schema.Struct({
-              element: Schema.optionalKey(
-                Schema.Struct({
-                  id: Schema.optionalKey(Schema.String),
-                  tag: Schema.optionalKey(Schema.String),
-                })
-              ),
-              id: Schema.optionalKey(Schema.String),
-              size: Schema.optionalKey(Schema.Number),
-              url: Schema.optionalKey(Schema.String),
-            })
-          ),
-        }),
-      }),
-    }),
-  })
-);
-
 function lcpElement(sample: Sample) {
-  const decoded = decodeLcp(sample.diagnostics);
+  const decoded = decodeLcpObservations(sample.diagnostics);
   if (Option.isNone(decoded)) {
     return;
   }
@@ -68,19 +36,9 @@ function lcpElement(sample: Sample) {
 /** Attribution uses the same eligible observations as the absolute LCP summary. */
 export function summarizeLcpAttribution(
   samples: readonly Sample[],
-  context?: MetricContext
-) {
-  const elements = new Map<
-    string,
-    {
-      id: string | null;
-      tag: string | null;
-      url: string | null;
-      samples: number;
-      role: "content" | "banner" | "other" | "unavailable";
-      size: number | null;
-    }
-  >();
+  context: MetricContext
+): LcpAttributionSummary {
+  const elements = new Map<string, LcpAttributionSummary["elements"][number]>();
   let missing = 0;
   for (const sample of samples) {
     if (metricEligibility(sample, "page.lcp", context).length > 0) {
@@ -92,9 +50,10 @@ export function summarizeLcpAttribution(
       continue;
     }
     const key = JSON.stringify(element);
-    const group = elements.get(key) ?? { ...element, samples: 0 };
-    group.samples += 1;
-    elements.set(key, group);
+    elements.set(key, {
+      ...element,
+      samples: (elements.get(key)?.samples ?? 0) + 1,
+    });
   }
   return {
     elements: [...elements.values()].toSorted(
@@ -110,13 +69,13 @@ export function lcpComparison(
   metricKey: string,
   baseline: readonly Sample[],
   candidate: readonly Sample[],
-  contexts?: { baseline: MetricContext; candidate: MetricContext }
+  contexts: { baseline: MetricContext; candidate: MetricContext }
 ) {
   return metricKey === "page.lcp"
     ? {
         lcpAttribution: {
-          baseline: summarizeLcpAttribution(baseline, contexts?.baseline),
-          candidate: summarizeLcpAttribution(candidate, contexts?.candidate),
+          baseline: summarizeLcpAttribution(baseline, contexts.baseline),
+          candidate: summarizeLcpAttribution(candidate, contexts.candidate),
         },
       }
     : {};

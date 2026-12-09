@@ -1,34 +1,10 @@
+import {
+  decodeCorrectnessEvidence,
+  failureClass,
+  unprefixedFailureCode,
+} from "@cookiebench/schema";
 import type { Sample } from "@cookiebench/schema";
-import { Option, Schema } from "effect";
-
-const assertionFailures = new Set([
-  "backend-persistence-failed",
-  "banner-missing",
-  "choice-lost-on-reload",
-  "consent-mismatch",
-  "controls-not-ready",
-  "duplicate-script-execution",
-  "first-input-failed",
-  "forbidden-frame-load",
-  "forbidden-script-execution",
-  "forbidden-server-egress",
-  "forbidden-storage-write",
-  "incorrect-permissions",
-  "missing-script-execution",
-  "page-unresponsive",
-  "unexpected-banner",
-]);
-const completed = Schema.Struct({
-  correctnessChecksCompleted: Schema.optionalKey(Schema.Boolean),
-});
-const decodeCompletion = Schema.decodeUnknownOption(
-  Schema.Struct({
-    ...completed.fields,
-    followupProbe: Schema.optionalKey(
-      Schema.Struct({ diagnostics: Schema.optionalKey(completed) })
-    ),
-  })
-);
+import { Option } from "effect";
 
 export interface CorrectnessSummary {
   attempts: number;
@@ -44,10 +20,10 @@ export function sampleCorrectness(sample: Sample): {
 } {
   const failures = sample.failures.map((failure) => ({
     ...failure,
-    unprefixedCode: failure.code.replace(/^followup:/u, ""),
+    unprefixedCode: unprefixedFailureCode(failure.code),
   }));
-  const assertions = failures.filter((failure) =>
-    assertionFailures.has(failure.unprefixedCode)
+  const assertions = failures.filter(
+    (failure) => failureClass(failure.code) === "assertion"
   );
   if (assertions.length > 0) {
     return {
@@ -62,7 +38,7 @@ export function sampleCorrectness(sample: Sample): {
       (failure) => failure.unprefixedCode !== "required-measurement-unavailable"
     )
     .map((failure) => `${failure.code}: ${failure.message}`);
-  const evidence = decodeCompletion(sample.diagnostics);
+  const evidence = decodeCorrectnessEvidence(sample.diagnostics);
   if (
     Option.isNone(evidence) ||
     evidence.value.correctnessChecksCompleted !== true

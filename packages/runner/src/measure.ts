@@ -1,6 +1,8 @@
 import type {
+  CustomMetricKey,
   FixtureConfig,
   Measurement,
+  MetricKey,
   MetricUnit,
   ScenarioConfig,
 } from "@cookiebench/schema";
@@ -47,7 +49,7 @@ export function missingRequiredMeasurements(
 }
 
 export function measured(
-  key: string,
+  key: MetricKey | CustomMetricKey,
   unit: MetricUnit,
   value: number | undefined,
   method: string,
@@ -166,7 +168,7 @@ export function measurementsFor(
       ? endpoint - input
       : undefined;
   const add = (
-    key: string,
+    key: MetricKey,
     unit: MetricUnit,
     value: number | undefined,
     method = observed,

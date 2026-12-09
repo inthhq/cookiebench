@@ -121,14 +121,14 @@ Published cross-CMP results are not like-for-like and are not a ranking:
 Baseline deltas describe each fixture's own setup. A difference between two CMPs mixes product cost with backend location and script placement. The [September 30 report](docs/cmp-comparison-2026-09-30-details.md) labels each row with both.
 
 ```sh
-pnpm cookiebench compare --baseline artifacts/paired-run.json --candidate artifacts/paired-run.json --metric page.lcp
+pnpm cookiebench compare --file artifacts/paired-run.json --metric page.lcp
 ```
 
 For a page-impact comparison, select only the load scenario and collect the paired baseline/CMP samples in one run:
 
 ```sh
 pnpm cookiebench run --config benchmarks/with-c15t-react/run.json --scenario load --iterations 15 --warmups 3 --output artifacts/paired-run.json
-pnpm cookiebench compare --baseline artifacts/paired-run.json --candidate artifacts/paired-run.json --metric page.lcp
+pnpm cookiebench compare --file artifacts/paired-run.json --metric page.lcp
 ```
 
 The full flow configuration provides absolute action timings. Its action scenarios cannot supply matched baseline page-impact comparisons while the baseline remains load-only.

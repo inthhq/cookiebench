@@ -1,11 +1,13 @@
 import { createHash } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 
+import type { NetworkCoverage } from "@cookiebench/schema";
 import type { CDPSession, Page } from "playwright";
 
 import { attachChildTargets } from "./targets.ts";
 import type { ChildTarget, ProtocolSession } from "./targets.ts";
 
+export type { NetworkCoverage } from "@cookiebench/schema";
 export interface NetworkRequest {
   id: string;
   url: string;
@@ -48,13 +50,6 @@ export interface NetworkRequest {
   // The page cancelled the exchange after its response began. Byte fields count
   // only what arrived before the cancel, so they are lower bounds.
   cancelledAfterResponse?: boolean;
-}
-
-export interface NetworkCoverage {
-  // page-tree: the page target plus auto-attached frame and worker targets.
-  scope: "page-target" | "page-tree";
-  complete: boolean;
-  reasons: string[];
 }
 
 function hasNoBody(row: NetworkRequest): boolean {
