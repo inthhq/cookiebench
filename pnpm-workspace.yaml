@@ -2,6 +2,10 @@ packages:
   - benchmarks/*
   - packages/*
 
+# Turbopack only compiles files inside its root, so packages stay under
+# node_modules/.pnpm instead of a store in the home folder.
+enableGlobalVirtualStore: false
+
 catalog:
   "@clack/prompts": "1.7.0"
   "@effect/platform-node": "4.0.0-rc.117"
