@@ -15,6 +15,7 @@ import {
   negotiateEncoding,
   upstreamValidators,
 } from "./compression.ts";
+import { geoCountryHeaders } from "./geo-country.ts";
 import { pageAssetResponse } from "./page-assets.ts";
 import { forwardResponse } from "./proxy-response.ts";
 import { createStaticResponder } from "./static-response.ts";
@@ -27,6 +28,7 @@ const { values, positionals } = parseArgs({
     "baseline-entry": { type: "string" },
     "baseline-upstream-port": { type: "string" },
     competitor: { type: "string" },
+    "geo-country": { type: "string" },
     port: { type: "string" },
     static: { type: "string" },
     "tls-port": { type: "string" },
@@ -35,6 +37,7 @@ const { values, positionals } = parseArgs({
 });
 const backendDelayMs = parseBackendDelay(values["backend-delay-ms"]);
 const port = Number(values.port);
+const geoHeaders = geoCountryHeaders(values["geo-country"]);
 const bootstrap = competitorBootstrap(values.competitor);
 // The baseline document with ?cmp=<vendor> carries that vendor's bootstrap, so
 // every CMP runs on one page, build and server per framework. Vendors named
@@ -223,6 +226,7 @@ function proxyHeaders(incoming: IncomingMessage) {
     ...(ifNoneMatch === undefined ? {} : { "if-none-match": ifNoneMatch }),
     "x-forwarded-host": incoming.headers.host ?? `127.0.0.1:${port}`,
     "x-forwarded-proto": "encrypted" in incoming.socket ? "https" : "http",
+    ...geoHeaders,
   };
 }
 async function handle(incoming: IncomingMessage, outgoing: ServerResponse) {

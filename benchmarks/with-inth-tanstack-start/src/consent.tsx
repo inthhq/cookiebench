@@ -91,7 +91,6 @@ export function ConsentPage({ state }: { state: InthProviderProps["state"] }) {
   return (
     <InthProvider
       options={{ consentCategories: ["necessary", "analytics", "marketing"] }}
-      projectUrl="https://benchmarks-inth.inth.app"
       state={state}
     >
       <Page />

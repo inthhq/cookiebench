@@ -20,7 +20,7 @@
         "withdraw": "[data-testid=\"consent-widget-reject-button\"]"
       },
       "baseline": true,
-      "configurationHash": "701d0680c88d88d9a60a8b9174c3188912934f703b88e6438cac9961981e3ee3",
+      "configurationHash": "e3f73c131fab51764bf6df63b790f38a546af54208ad6bb9c3485ff594c27ec7",
       "deployment": {
         "assets": "local",
         "backend": "none"
@@ -33,7 +33,7 @@
       "product": "baseline",
       "provenance": {
         "artifactIntegrity": "fixture-source-only",
-        "lockfileHash": "4dd22729409c9fa90854eba4efde21472ef5112b47fcd2cbafaa902ebb0b4118",
+        "lockfileHash": "2b33f14a342089b19ad973976ff54632a03acaf7fe2798cfa2b598e4c8f5d03f",
         "sourceUrl": "https://github.com/inthhq/cookiebench"
       },
       "revision": "3.3.1-article-v1-inth-build-manifest-server-banner-live-backend-gb",
@@ -78,7 +78,7 @@
         ]
       },
       "baseline": false,
-      "configurationHash": "40cb668027ece4dc73f7db18fe89b91b2bad9e2c680187d989c26c15175368ee",
+      "configurationHash": "508bf59450f656acd428256a802bcda9c83e29a87e31b7065288fd29f5db05bc",
       "deployment": {
         "assets": "local",
         "backend": "remote-service"
@@ -90,11 +90,11 @@
       "presentation": "default",
       "product": "inth",
       "provenance": {
-        "artifactIntegrity": "npm:@inth/1.0.1",
-        "lockfileHash": "4dd22729409c9fa90854eba4efde21472ef5112b47fcd2cbafaa902ebb0b4118",
+        "artifactIntegrity": "npm:@inth/1.0.2",
+        "lockfileHash": "2b33f14a342089b19ad973976ff54632a03acaf7fe2798cfa2b598e4c8f5d03f",
         "sourceUrl": "https://github.com/inthhq/inth"
       },
-      "revision": "inth-1.0.1-article-v1-live-backend-gb",
+      "revision": "inth-1.0.2-article-v1-live-backend-gb",
       "schemaVersion": 3,
       "server": {
         "build": {
@@ -110,7 +110,7 @@
         }
       },
       "url": "http://127.0.0.1:4323/",
-      "version": "1.0.1"
+      "version": "1.0.2"
     }
   ],
   "iterations": 1,
