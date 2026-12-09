@@ -5,8 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "nuxt build && COOKIEBENCH_BASELINE=1 nuxt build",
-    "typecheck": "nuxt typecheck",
-    "start": "node ../../packages/fixture-support/src/serve.ts --port 4324 --upstream-port 4424 --baseline-upstream-port 4524 --geo-country GB --baseline-entry .output-baseline/server/index.mjs -- node .output/server/index.mjs"
+    "typecheck": "nuxt typecheck"
   },
   "dependencies": {
     "@cookiebench/fixture-support": "workspace:*",

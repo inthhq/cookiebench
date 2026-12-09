@@ -14,6 +14,9 @@
         ".output/**",
         ".output-baseline/**",
         ".astro/**",
+        ".svelte-kit/**",
+        ".tanstack/**",
+        "build/**",
         "dist/**",
         "dist-baseline/**"
       ]
@@ -24,14 +27,6 @@
     "test": {
       "dependsOn": ["^build"],
       "cache": false
-    },
-    "benchmark": {
-      "dependsOn": ["^build"],
-      "cache": false
-    },
-    "dev": {
-      "cache": false,
-      "persistent": true
     }
   }
 }

@@ -5,7 +5,6 @@ import path from "node:path";
 import type { FixtureConfig, ScenarioConfig } from "@cookiebench/schema";
 import { afterEach, expect, it } from "vitest";
 
-import { createFixture, createScenario } from "./config.ts";
 import { finalizeFixture, sourceHash } from "./provenance.ts";
 
 const finalize = (
@@ -58,13 +57,48 @@ it("ignores generated payloads while retaining authored public assets", () => {
   );
   expect(sourceHash(directory)).not.toBe(before);
 });
+const load = {
+  action: "load",
+  actionDeadlineMs: 5000,
+  cache: "cold",
+  expectedBanner: true,
+  followupOffsetMs: 500,
+  id: "load",
+  input: "pointer",
+  navigationTimeoutMs: 15_000,
+  observationMs: 5000,
+  readiness: "ready",
+  visitor: "fresh",
+  workload: { categories: ["measurement", "marketing"], scriptCount: 2 },
+} as const satisfies ScenarioConfig;
 it("includes adapters and scenario protocol in the configuration hash", () => {
   const directory = fixtureDirectory();
-  const fixture = createFixture("vue", "3.5.43", 4313, false, directory);
-  const scenarios = [createScenario("load")];
-  expect(finalize(fixture, scenarios).configurationHash).toBe(
-    finalize(fixture, scenarios).configurationHash
-  );
+  const fixture = {
+    adapter: {
+      accept: "#accept",
+      banner: "#banner",
+      reject: "#reject",
+      stateGlobal: "__cookiebench",
+    },
+    baseline: false,
+    configurationHash: "",
+    framework: "vue",
+    frameworkVersion: "3.5.43",
+    id: "vue-example",
+    mode: "hosted",
+    product: "example",
+    revision: "test",
+    schemaVersion: 3,
+    server: {
+      cwd: directory,
+      readinessTimeoutMs: 1000,
+      readinessUrl: "http://127.0.0.1:4313/health",
+      start: { args: [], command: "node" },
+    },
+    url: "http://127.0.0.1:4313/",
+    version: "1.0.0",
+  } as const satisfies FixtureConfig;
+  const scenarios = [load];
   expect(
     finalize(
       { ...fixture, adapter: { ...fixture.adapter, accept: "#other" } },
@@ -72,7 +106,6 @@ it("includes adapters and scenario protocol in the configuration hash", () => {
     ).configurationHash
   ).not.toBe(finalize(fixture, scenarios).configurationHash);
   expect(
-    finalize(fixture, [{ ...createScenario("load"), observationMs: 3000 }])
-      .configurationHash
+    finalize(fixture, [{ ...load, observationMs: 3000 }]).configurationHash
   ).not.toBe(finalize(fixture, scenarios).configurationHash);
 });

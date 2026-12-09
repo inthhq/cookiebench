@@ -5,8 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
-    "typecheck": "tsc --noEmit",
-    "start": "node ../../packages/fixture-support/src/serve.ts --port 4326 --upstream-port 4426 --geo-country GB -- node server.mjs"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@cookiebench/fixture-support": "workspace:*",

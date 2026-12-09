@@ -2,17 +2,8 @@
 import { controlledWorkload, initializeBridge } from "./browser.ts";
 import { ketchSnapshot, normalizeCompetitorState } from "./competitor-state.ts";
 import type { CompetitorSnapshot } from "./competitor-state.ts";
+import type { Vendor } from "./products.ts";
 
-export type Competitor =
-  | "cookie-control"
-  | "cookie-yes"
-  | "didomi"
-  | "enzuzo"
-  | "iubenda"
-  | "ketch"
-  | "onetrust"
-  | "osano"
-  | "usercentrics";
 type Callback = () => void;
 interface DidomiApi {
   getUserConsentStatusForPurpose: (purpose: string) => boolean | undefined;
@@ -420,7 +411,7 @@ function usercentrics(runtime: Runtime) {
   });
 }
 function installCompetitor(
-  name: Competitor,
+  name: Vendor,
   install: (runtime: Runtime) => void,
   classify?: (script: HTMLScriptElement, category: string) => void
 ): () => void {

@@ -4,19 +4,14 @@ import { readFileSync } from "node:fs";
 import { createServer, request } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { createServer as createTlsServer } from "node:https";
+import type { AddressInfo } from "node:net";
 import { parseArgs } from "node:util";
 
-import { parseBackendDelay, waitForBackend } from "./backend-delay.ts";
-import { initResponse } from "./backend.ts";
-import { competitorBootstrap, competitors } from "./competitor-bootstrap.ts";
-import {
-  cachedRepresentations,
-  encodingMisses,
-  negotiateEncoding,
-  upstreamValidators,
-} from "./compression.ts";
+import { competitorBootstrap, isVendor } from "./competitor-bootstrap.ts";
+import { encodingMisses, upstreamValidators } from "./compression.ts";
 import { geoCountryHeaders } from "./geo-country.ts";
 import { pageAssetResponse } from "./page-assets.ts";
+import { vendors } from "./products.ts";
 import { forwardResponse } from "./proxy-response.ts";
 import { createStaticResponder } from "./static-response.ts";
 
@@ -24,38 +19,40 @@ const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     "after-hydration": { multiple: true, type: "string" },
-    "backend-delay-ms": { type: "string" },
     "baseline-entry": { type: "string" },
-    "baseline-upstream-port": { type: "string" },
-    competitor: { type: "string" },
     "geo-country": { type: "string" },
     port: { type: "string" },
     static: { type: "string" },
     "tls-port": { type: "string" },
-    "upstream-port": { type: "string" },
+    vendors: { default: false, type: "boolean" },
   },
 });
-const backendDelayMs = parseBackendDelay(values["backend-delay-ms"]);
 const port = Number(values.port);
 const geoHeaders = geoCountryHeaders(values["geo-country"]);
-const bootstrap = competitorBootstrap(values.competitor);
-// The baseline document with ?cmp=<vendor> carries that vendor's bootstrap, so
-// every CMP runs on one page, build and server per framework. Vendors named
-// by --after-hydration install once the page has hydrated.
+// With --vendors, the baseline document with ?cmp=<vendor> carries that
+// vendor's bootstrap, so every CMP runs on one page, build and server per
+// framework. Vendors named by --after-hydration install once the page has
+// hydrated.
 const afterHydration = new Set(values["after-hydration"]);
 for (const name of afterHydration) {
-  if (!competitors.includes(name as never)) {
+  if (!isVendor(name)) {
     throw new Error(`Unknown CMP ${name} in --after-hydration.`);
   }
 }
 const vendorBootstraps = new Map(
-  competitors.map(
-    (name) =>
-      [
-        name,
-        competitorBootstrap(name, { afterHydration: afterHydration.has(name) }),
-      ] as const
-  )
+  values.vendors
+    ? Object.keys(vendors)
+        .filter(isVendor)
+        .map(
+          (name) =>
+            [
+              name,
+              competitorBootstrap(name, {
+                afterHydration: afterHydration.has(name),
+              }),
+            ] as const
+        )
+    : []
 );
 if (!Number.isSafeInteger(port) || port < 1 || port > 65_535) {
   throw new Error("Expected --port between 1 and 65535.");
@@ -82,36 +79,40 @@ const tlsCertificate =
         }
         return { cert: readFileSync(cert), key: readFileSync(key) };
       })();
-const upstreamPort = Number(values["upstream-port"]);
+/** A port nothing listens on yet, for a framework server this process starts. */
+async function freePort() {
+  const probe = createServer();
+  probe.listen(0, "127.0.0.1");
+  await once(probe, "listening");
+  const { port: free } = probe.address() as AddressInfo;
+  probe.close();
+  await once(probe, "close");
+  return free;
+}
+/** Framework production servers read HOST and PORT, as on a hosting platform. */
+const startUpstream = (
+  upstreamCommand: string,
+  upstreamArgs: string[],
+  upstreamPort: number
+) =>
+  spawn(upstreamCommand, upstreamArgs, {
+    env: { ...process.env, HOST: "127.0.0.1", PORT: String(upstreamPort) },
+    stdio: "inherit",
+  });
 const [command, ...args] = positionals;
-const child = command
-  ? spawn(command, args, {
-      env: {
-        ...process.env,
-        HOST: "127.0.0.1",
-        NITRO_HOST: "127.0.0.1",
-        NITRO_PORT: String(upstreamPort),
-        PORT: String(upstreamPort),
-      },
-      stdio: "inherit",
-    })
-  : undefined;
 if (!command && !values.static) {
   throw new Error("Expected --static directory or -- production command.");
 }
-const baselinePort = Number(values["baseline-upstream-port"]);
-const baselineChild = values["baseline-entry"]
-  ? spawn(process.execPath, [values["baseline-entry"]], {
-      env: {
-        ...process.env,
-        HOST: "127.0.0.1",
-        NITRO_HOST: "127.0.0.1",
-        NITRO_PORT: String(baselinePort),
-        PORT: String(baselinePort),
-      },
-      stdio: "inherit",
-    })
-  : undefined;
+const upstreamPort = command ? await freePort() : undefined;
+const child =
+  command && upstreamPort !== undefined
+    ? startUpstream(command, args, upstreamPort)
+    : undefined;
+const baselinePort = values["baseline-entry"] ? await freePort() : undefined;
+const baselineChild =
+  values["baseline-entry"] && baselinePort !== undefined
+    ? startUpstream(process.execPath, [values["baseline-entry"]], baselinePort)
+    : undefined;
 const events: {
   token: string;
   category: string;
@@ -120,7 +121,6 @@ const events: {
   type: string;
   url: string;
 }[] = [];
-const subjectResponse = { ok: true, subjectId: "cookiebench-subject" };
 const serveStatic = values.static
   ? createStaticResponder(values.static)
   : undefined;
@@ -141,45 +141,25 @@ function servePageAsset(
   }
   return false;
 }
-// The controlled consent backend follows the same compression policy as assets.
-async function sendConsentJson(
-  incoming: IncomingMessage,
-  outgoing: ServerResponse,
-  value: unknown
-) {
-  const encoding = negotiateEncoding(incoming.headers["accept-encoding"]);
-  if (!encoding) {
-    outgoing.writeHead(406, { Vary: "Accept-Encoding" });
-    outgoing.end();
-    return;
-  }
-  const representations = await cachedRepresentations(
-    Buffer.from(JSON.stringify(value)),
-    "consent response"
-  );
-  const body = representations[encoding];
-  outgoing.writeHead(200, {
-    "Cache-Control": "no-store",
-    "Content-Length": body.length,
-    "Content-Type": "application/json",
-    Vary: "Accept-Encoding",
-    ...(encoding === "identity" ? {} : { "Content-Encoding": encoding }),
-  });
-  outgoing.end(incoming.method === "HEAD" ? undefined : body);
-}
-async function sendHealth(outgoing: ServerResponse) {
-  if (values.static) {
-    outgoing.end("ready");
-    return;
+async function upstreamReady(upstream: number | undefined, path: string) {
+  if (upstream === undefined) {
+    return true;
   }
   try {
-    const response = await fetch(`http://127.0.0.1:${upstreamPort}/`);
-    outgoing.writeHead(response.ok ? 200 : 503);
-    outgoing.end(response.ok ? "ready" : "starting");
+    const response = await fetch(`http://127.0.0.1:${upstream}${path}`);
+    return response.ok;
   } catch {
-    outgoing.writeHead(503);
-    outgoing.end("starting");
+    return false;
   }
+}
+async function sendHealth(outgoing: ServerResponse) {
+  const upstreams = await Promise.all([
+    upstreamReady(upstreamPort, "/"),
+    upstreamReady(baselinePort, "/baseline/"),
+  ]);
+  const ready = upstreams.every(Boolean);
+  outgoing.writeHead(ready ? 200 : 503);
+  outgoing.end(ready ? "ready" : "starting");
 }
 function sendControlledLog(url: URL, outgoing: ServerResponse) {
   let rows: unknown;
@@ -211,7 +191,7 @@ function vendorInjection(url: URL) {
   if (url.pathname !== "/baseline" && url.pathname !== "/baseline/") {
     return { error: "?cmp applies only to the baseline document" } as const;
   }
-  const injection = vendorBootstraps.get(name as never);
+  const injection = isVendor(name) ? vendorBootstraps.get(name) : undefined;
   return injection
     ? { injection }
     : ({ error: `Unknown CMP ${name}` } as const);
@@ -243,20 +223,6 @@ async function handle(incoming: IncomingMessage, outgoing: ServerResponse) {
   }
   if (url.pathname === "/health") {
     await sendHealth(outgoing);
-    return;
-  }
-  if (url.pathname === "/api/consent/init") {
-    await waitForBackend(backendDelayMs);
-    await sendConsentJson(incoming, outgoing, initResponse);
-    return;
-  }
-  if (url.pathname === "/api/consent/subjects") {
-    await waitForBackend(backendDelayMs);
-    // This acknowledges a controlled backend write; browser timing observes the response separately.
-    incoming.resume();
-    incoming.on("end", () => {
-      void sendConsentJson(incoming, outgoing, subjectResponse);
-    });
     return;
   }
   if (url.pathname === "/controlled/script") {
@@ -306,8 +272,7 @@ async function handle(incoming: IncomingMessage, outgoing: ServerResponse) {
     (response) => {
       forwardResponse(response, outgoing, {
         acceptEncoding: incoming.headers["accept-encoding"],
-        injection:
-          vendor?.injection ?? (url.pathname === "/" ? bootstrap : undefined),
+        injection: vendor?.injection,
         method: incoming.method,
         path: url.pathname,
       });
@@ -340,35 +305,29 @@ const stop = () => {
 };
 process.on("SIGTERM", stop);
 process.on("SIGINT", stop);
-child?.on("error", (error) => {
+const onUpstreamError = (error: Error) => {
   process.stderr.write(`${error.message}\n`);
   process.exitCode = 1;
   stop();
-});
-child?.on("exit", (code) => {
+};
+const onUpstreamExit = (code: number | null) => {
   if (!stopping) {
     process.exitCode = code ?? 1;
     stop();
   }
-});
+};
+for (const upstream of [child, baselineChild]) {
+  upstream?.on("error", onUpstreamError);
+  upstream?.on("exit", onUpstreamExit);
+}
 // Fixed responses and static files are encoded before the server accepts
 // requests; the runner primes proxied framework assets after readiness.
-await Promise.all([
-  cachedRepresentations(
-    Buffer.from(JSON.stringify(initResponse)),
-    "consent init"
-  ),
-  cachedRepresentations(
-    Buffer.from(JSON.stringify(subjectResponse)),
-    "consent subjects"
-  ),
-  serveStatic?.prime(
-    [...vendorBootstraps.values()].map((injection) => ({
-      injection: injection as NonNullable<typeof injection>,
-      pathname: "/baseline",
-    }))
-  ),
-]);
+await serveStatic?.prime(
+  [...vendorBootstraps.values()].map((injection) => ({
+    injection,
+    pathname: "/baseline",
+  }))
+);
 // Readiness polls the plain listener, so it opens only after HTTPS is bound.
 if (tlsServer) {
   tlsServer.listen(tlsPort, "127.0.0.1");

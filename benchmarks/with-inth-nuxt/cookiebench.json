@@ -1,0 +1,13 @@
+{
+  "framework": "nuxt",
+  "product": "inth",
+  "sdk": "@inth/nuxt",
+  "mode": "manifest",
+  "port": 4324,
+  "revision": "nuxt-live-backend",
+  "baselinePath": "/baseline/",
+  "serve": {
+    "command": ["node", ".output/server/index.mjs"],
+    "baselineEntry": ".output-baseline/server/index.mjs"
+  }
+}

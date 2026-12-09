@@ -1,52 +1,24 @@
 import { buildSync } from "esbuild";
 
-import type { Competitor } from "./competitor.ts";
+import { vendors } from "./products.ts";
+import type { Vendor } from "./products.ts";
 
-// CookieYes, Ketch, Osano and Usercentrics load from a client effect in their
-// Next.js fixtures. On other frameworks they use their generic snippet, which
-// each vendor places at the start of <head>. With `afterHydration`, the snippet
-// still sits in the document but installs once the page has hydrated.
-const placements = {
-  "cookie-control": {
-    exported: "installCookieControl",
-    marker: "</body>",
-    side: "before",
-  },
-  "cookie-yes": {
-    exported: "installCookieYes",
-    marker: "<head>",
-    side: "after",
-  },
-  didomi: { exported: "installDidomi", marker: "<head>", side: "after" },
-  enzuzo: { exported: "installEnzuzo", marker: "<head>", side: "after" },
-  iubenda: { exported: "installIubenda", marker: "</head>", side: "before" },
-  ketch: { exported: "installKetch", marker: "<head>", side: "after" },
-  onetrust: { exported: "installOneTrust", marker: "<head>", side: "after" },
-  osano: { exported: "installOsano", marker: "<head>", side: "after" },
-  usercentrics: {
-    exported: "installUsercentrics",
-    marker: "<head>",
-    side: "after",
-  },
-} as const satisfies Record<
-  Competitor,
-  { exported: string; marker: string; side: "before" | "after" }
->;
+export type CompetitorInjection = ReturnType<typeof competitorBootstrap>;
 
-export type CompetitorInjection = NonNullable<
-  ReturnType<typeof competitorBootstrap>
->;
+export function isVendor(name: string): name is Vendor {
+  return Object.hasOwn(vendors, name);
+}
 
-export const competitors = Object.keys(placements) as Competitor[];
-
+/**
+ * The vendor's install code as one inline script, placed where the vendor's
+ * own snippet goes. With `afterHydration`, the script still sits in the
+ * document but installs once the page has hydrated.
+ */
 export function competitorBootstrap(
-  name: string | undefined,
+  name: Vendor,
   { afterHydration = false } = {}
 ) {
-  if (!name || !(name in placements)) {
-    return;
-  }
-  const placement = placements[name as Competitor];
+  const { placement } = vendors[name];
   const result = buildSync({
     bundle: true,
     format: "iife",
@@ -69,8 +41,9 @@ export function competitorBootstrap(
     throw new Error(`Empty ${name} bootstrap`);
   }
   return {
-    ...placement,
     afterHydration,
     html: `<script data-cookiebench-bootstrap="${name}"${afterHydration ? ' data-cookiebench-timing="after-hydration"' : ""}>${source.replaceAll("</script", "<\\/script")}</script>`,
+    marker: placement.marker,
+    side: placement.side,
   };
 }

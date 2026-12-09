@@ -1,0 +1,12 @@
+{
+  "framework": "astro",
+  "product": "inth",
+  "sdk": "@inth/astro",
+  "mode": "hosted",
+  "port": 4329,
+  "revision": "astro-static-live-backend",
+  "baselinePath": "/baseline",
+  "serve": {
+    "static": "dist"
+  }
+}

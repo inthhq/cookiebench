@@ -1,0 +1,13 @@
+{
+  "framework": "script-tag",
+  "product": "c15t",
+  "sdk": "@c15t/browser",
+  "mode": "hosted",
+  "port": 4310,
+  "revision": "3.3.0-article-v1-inth-init",
+  "baselinePath": "/baseline",
+  "serve": {
+    "static": "dist"
+  },
+  "vendors": {}
+}

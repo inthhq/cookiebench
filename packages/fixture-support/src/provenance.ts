@@ -4,19 +4,9 @@ import path from "node:path";
 
 import type { FixtureConfig, ScenarioConfig } from "@cookiebench/schema";
 
-const excluded = new Set([
-  "node_modules",
-  ".next",
-  ".nuxt",
-  ".nuxt-baseline",
-  ".output",
-  ".output-baseline",
-  ".astro",
-  "dist",
-  "dist-baseline",
-  ".turbo",
-  ".tanstack",
-]);
+import { buildOutputs } from "./build-outputs.ts";
+
+const excluded = new Set<string>(["node_modules", ".turbo", ...buildOutputs]);
 export function sourceHash(directory: string): string {
   const hash = createHash("sha256");
   const visit = (current: string) => {
@@ -26,8 +16,6 @@ export function sourceHash(directory: string): string {
       if (
         (path.basename(current) === "public" && entry.name === "vendor") ||
         excluded.has(entry.name) ||
-        (entry.name.startsWith("run") && entry.name.endsWith(".json")) ||
-        entry.name === "config.json" ||
         entry.name.endsWith(".tsbuildinfo")
       ) {
         continue;

@@ -5,8 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
-    "typecheck": "tsc --noEmit",
-    "start": "node ../../packages/fixture-support/src/serve.ts --port 4316 --upstream-port 4416 -- node server.mjs"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@c15t/react": "3.0.0",

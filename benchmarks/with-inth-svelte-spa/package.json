@@ -5,7 +5,6 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
-    "start": "node ../../packages/fixture-support/src/serve.ts --port 4333 --static dist",
     "typecheck": "svelte-check --tsconfig ./tsconfig.json"
   },
   "dependencies": {

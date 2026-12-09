@@ -5,8 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "astro build && COOKIEBENCH_BASELINE=1 astro build",
-    "typecheck": "astro check",
-    "start": "node ../../packages/fixture-support/src/serve.ts --port 4329 --static dist"
+    "typecheck": "astro check"
   },
   "dependencies": {
     "@cookiebench/fixture-support": "workspace:*",

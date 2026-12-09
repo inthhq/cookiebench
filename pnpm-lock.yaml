@@ -276,118 +276,6 @@ importers:
         specifier: 8.3.1
         version: 8.3.1(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1)
 
-  benchmarks/with-cookie-control:
-    dependencies:
-      '@cookiebench/fixture-support':
-        specifier: workspace:*
-        version: link:../../packages/fixture-support
-      next:
-        specifier: 16.0.7
-        version: 16.0.7(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@playwright/test@1.63.0)(react-dom@19.2.1(react@19.2.1))(react@19.2.1)
-      react:
-        specifier: 19.2.1
-        version: 19.2.1
-      react-dom:
-        specifier: 19.2.1
-        version: 19.2.1(react@19.2.1)
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 24.13.3
-      '@types/react':
-        specifier: 19.2.7
-        version: 19.2.7
-      '@types/react-dom':
-        specifier: 19.2.3
-        version: 19.2.3(@types/react@19.2.7)
-      typescript:
-        specifier: 'catalog:'
-        version: 6.0.3
-
-  benchmarks/with-cookie-yes:
-    dependencies:
-      '@cookiebench/fixture-support':
-        specifier: workspace:*
-        version: link:../../packages/fixture-support
-      next:
-        specifier: 16.0.7
-        version: 16.0.7(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@playwright/test@1.63.0)(react-dom@19.2.1(react@19.2.1))(react@19.2.1)
-      react:
-        specifier: 19.2.1
-        version: 19.2.1
-      react-dom:
-        specifier: 19.2.1
-        version: 19.2.1(react@19.2.1)
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 24.13.3
-      '@types/react':
-        specifier: 19.2.7
-        version: 19.2.7
-      '@types/react-dom':
-        specifier: 19.2.3
-        version: 19.2.3(@types/react@19.2.7)
-      typescript:
-        specifier: 'catalog:'
-        version: 6.0.3
-
-  benchmarks/with-didomi:
-    dependencies:
-      '@cookiebench/fixture-support':
-        specifier: workspace:*
-        version: link:../../packages/fixture-support
-      next:
-        specifier: 16.0.7
-        version: 16.0.7(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@playwright/test@1.63.0)(react-dom@19.2.1(react@19.2.1))(react@19.2.1)
-      react:
-        specifier: 19.2.1
-        version: 19.2.1
-      react-dom:
-        specifier: 19.2.1
-        version: 19.2.1(react@19.2.1)
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 24.13.3
-      '@types/react':
-        specifier: 19.2.7
-        version: 19.2.7
-      '@types/react-dom':
-        specifier: 19.2.3
-        version: 19.2.3(@types/react@19.2.7)
-      typescript:
-        specifier: 'catalog:'
-        version: 6.0.3
-
-  benchmarks/with-enzuzo:
-    dependencies:
-      '@cookiebench/fixture-support':
-        specifier: workspace:*
-        version: link:../../packages/fixture-support
-      next:
-        specifier: 16.0.7
-        version: 16.0.7(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@playwright/test@1.63.0)(react-dom@19.2.1(react@19.2.1))(react@19.2.1)
-      react:
-        specifier: 19.2.1
-        version: 19.2.1
-      react-dom:
-        specifier: 19.2.1
-        version: 19.2.1(react@19.2.1)
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 24.13.3
-      '@types/react':
-        specifier: 19.2.7
-        version: 19.2.7
-      '@types/react-dom':
-        specifier: 19.2.3
-        version: 19.2.3(@types/react@19.2.7)
-      typescript:
-        specifier: 'catalog:'
-        version: 6.0.3
-
   benchmarks/with-inth-astro:
     dependencies:
       '@astrojs/node':
@@ -673,146 +561,6 @@ importers:
         specifier: 3.3.3
         version: 3.3.3(typescript@6.0.3)
 
-  benchmarks/with-iubenda:
-    dependencies:
-      '@cookiebench/fixture-support':
-        specifier: workspace:*
-        version: link:../../packages/fixture-support
-      next:
-        specifier: 16.0.7
-        version: 16.0.7(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@playwright/test@1.63.0)(react-dom@19.2.1(react@19.2.1))(react@19.2.1)
-      react:
-        specifier: 19.2.1
-        version: 19.2.1
-      react-dom:
-        specifier: 19.2.1
-        version: 19.2.1(react@19.2.1)
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 24.13.3
-      '@types/react':
-        specifier: 19.2.7
-        version: 19.2.7
-      '@types/react-dom':
-        specifier: 19.2.3
-        version: 19.2.3(@types/react@19.2.7)
-      typescript:
-        specifier: 'catalog:'
-        version: 6.0.3
-
-  benchmarks/with-ketch:
-    dependencies:
-      '@cookiebench/fixture-support':
-        specifier: workspace:*
-        version: link:../../packages/fixture-support
-      next:
-        specifier: 16.0.7
-        version: 16.0.7(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@playwright/test@1.63.0)(react-dom@19.2.1(react@19.2.1))(react@19.2.1)
-      react:
-        specifier: 19.2.1
-        version: 19.2.1
-      react-dom:
-        specifier: 19.2.1
-        version: 19.2.1(react@19.2.1)
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 24.13.3
-      '@types/react':
-        specifier: 19.2.7
-        version: 19.2.7
-      '@types/react-dom':
-        specifier: 19.2.3
-        version: 19.2.3(@types/react@19.2.7)
-      typescript:
-        specifier: 'catalog:'
-        version: 6.0.3
-
-  benchmarks/with-onetrust:
-    dependencies:
-      '@cookiebench/fixture-support':
-        specifier: workspace:*
-        version: link:../../packages/fixture-support
-      next:
-        specifier: 16.0.7
-        version: 16.0.7(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@playwright/test@1.63.0)(react-dom@19.2.1(react@19.2.1))(react@19.2.1)
-      react:
-        specifier: 19.2.1
-        version: 19.2.1
-      react-dom:
-        specifier: 19.2.1
-        version: 19.2.1(react@19.2.1)
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 24.13.3
-      '@types/react':
-        specifier: 19.2.7
-        version: 19.2.7
-      '@types/react-dom':
-        specifier: 19.2.3
-        version: 19.2.3(@types/react@19.2.7)
-      typescript:
-        specifier: 'catalog:'
-        version: 6.0.3
-
-  benchmarks/with-osano:
-    dependencies:
-      '@cookiebench/fixture-support':
-        specifier: workspace:*
-        version: link:../../packages/fixture-support
-      next:
-        specifier: 16.0.7
-        version: 16.0.7(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@playwright/test@1.63.0)(react-dom@19.2.1(react@19.2.1))(react@19.2.1)
-      react:
-        specifier: 19.2.1
-        version: 19.2.1
-      react-dom:
-        specifier: 19.2.1
-        version: 19.2.1(react@19.2.1)
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 24.13.3
-      '@types/react':
-        specifier: 19.2.7
-        version: 19.2.7
-      '@types/react-dom':
-        specifier: 19.2.3
-        version: 19.2.3(@types/react@19.2.7)
-      typescript:
-        specifier: 'catalog:'
-        version: 6.0.3
-
-  benchmarks/with-usercentrics:
-    dependencies:
-      '@cookiebench/fixture-support':
-        specifier: workspace:*
-        version: link:../../packages/fixture-support
-      next:
-        specifier: 16.0.7
-        version: 16.0.7(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.0)(@playwright/test@1.63.0)(react-dom@19.2.1(react@19.2.1))(react@19.2.1)
-      react:
-        specifier: 19.2.1
-        version: 19.2.1
-      react-dom:
-        specifier: 19.2.1
-        version: 19.2.1(react@19.2.1)
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 24.13.3
-      '@types/react':
-        specifier: 19.2.7
-        version: 19.2.7
-      '@types/react-dom':
-        specifier: 19.2.3
-        version: 19.2.3(@types/react@19.2.7)
-      typescript:
-        specifier: 'catalog:'
-        version: 6.0.3
-
   packages/analysis:
     dependencies:
       '@cookiebench/schema':
@@ -884,9 +632,6 @@ importers:
 
   packages/fixture-support:
     dependencies:
-      '@c15t/schema':
-        specifier: 3.0.0
-        version: 3.0.0(typescript@6.0.3)
       '@cookiebench/schema':
         specifier: workspace:*
         version: link:../schema
@@ -897,6 +642,31 @@ importers:
         specifier: 0.28.2
         version: 0.28.2
     devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 24.13.3
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 5.0.0(@opentelemetry/api@1.9.0)(@types/node@24.13.3)(vite@8.3.1(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
+
+  packages/matrix:
+    dependencies:
+      '@cookiebench/fixture-support':
+        specifier: workspace:*
+        version: link:../fixture-support
+      '@cookiebench/schema':
+        specifier: workspace:*
+        version: link:../schema
+      effect:
+        specifier: 'catalog:'
+        version: 4.0.0-rc.117
+    devDependencies:
+      '@cookiebench/runner':
+        specifier: workspace:*
+        version: link:../runner
       '@types/node':
         specifier: 'catalog:'
         version: 24.13.3
@@ -947,28 +717,6 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
-
-  packages/source-build:
-    dependencies:
-      '@cookiebench/fixture-support':
-        specifier: workspace:*
-        version: link:../fixture-support
-      '@cookiebench/schema':
-        specifier: workspace:*
-        version: link:../schema
-      effect:
-        specifier: 'catalog:'
-        version: 4.0.0-rc.117
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 24.13.3
-      typescript:
-        specifier: 'catalog:'
-        version: 6.0.3
-      vitest:
-        specifier: 'catalog:'
-        version: 5.0.0(@opentelemetry/api@1.9.0)(@types/node@24.13.3)(vite@8.3.1(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
 
   packages/typescript-config: {}
 

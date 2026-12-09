@@ -5,7 +5,6 @@
   "type": "module",
   "scripts": {
     "build": "next build",
-    "start": "node ../../packages/fixture-support/src/serve.ts --port 4323 --upstream-port 4413 --geo-country GB -- pnpm exec next start --port 4413",
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {

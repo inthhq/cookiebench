@@ -1,0 +1,12 @@
+{
+  "framework": "nextjs",
+  "product": "inth",
+  "sdk": "@inth/nextjs",
+  "mode": "manifest",
+  "port": 4323,
+  "revision": "article-v1-live-backend",
+  "baselinePath": "/baseline",
+  "serve": {
+    "command": ["pnpm", "exec", "next", "start"]
+  }
+}
