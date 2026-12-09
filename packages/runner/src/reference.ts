@@ -7,9 +7,9 @@ import type {
   ScenarioConfig,
 } from "@cookiebench/schema";
 
-import type { RunConfig } from "./index.ts";
+import type { RunConfig } from "./config.ts";
 
-export const REFERENCE_VARIANTS: readonly string[] = [
+const REFERENCE_VARIANTS: readonly string[] = [
   "correct",
   "missing",
   "hidden",

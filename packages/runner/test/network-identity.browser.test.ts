@@ -197,7 +197,7 @@ test("shared-worker fetches cannot leave network coverage marked complete", asyn
   );
   await testInfo.attach("shared-worker-coverage", {
     body: JSON.stringify({
-      collectorObserved: network.requests.some((row) =>
+      collectorObserved: (await network.snapshot()).some((row) =>
         row.url.endsWith("/shared-worker-body.json")
       ),
       coverage: network.coverage(),
@@ -218,8 +218,9 @@ test("text body identity records its encoding separately from original response 
   ).toBe("café");
   await expect
     .poll(
-      () =>
-        network.requests.find((row) => row.url.endsWith("/latin1.js"))?.finished
+      async () =>
+        (await network.snapshot()).find((row) => row.url.endsWith("/latin1.js"))
+          ?.finished
     )
     .toBe(true);
   const snapshot = await network.snapshot();
@@ -428,7 +429,10 @@ for (const compressed of [false, true]) {
       await response.text();
     }, url);
     await expect
-      .poll(() => network.requests.find((row) => row.url === url)?.finished)
+      .poll(
+        async () =>
+          (await network.snapshot()).find((row) => row.url === url)?.finished
+      )
       .toBe(true);
     const snapshot = await network.snapshot();
     const row = snapshot.find((request) => request.url === url);
@@ -477,8 +481,8 @@ test("gzip body bytes stay distinct from headers and bodyless responses remain z
   }, remote);
   await expect
     .poll(
-      () =>
-        network.requests.filter(
+      async () =>
+        (await network.snapshot()).filter(
           (row) => row.url.startsWith(remote) && row.finished
         ).length
     )
@@ -526,8 +530,8 @@ test("preflight and concurrent same-URL responses retain exact CDP body identity
   }, remote);
   await expect
     .poll(
-      () =>
-        network.requests.filter(
+      async () =>
+        (await network.snapshot()).filter(
           (row) =>
             row.url.endsWith("/same.json") &&
             row.resourceType === "Fetch" &&
@@ -566,8 +570,8 @@ test("prefetched bodies no renderer read keep exact or explicitly unknown decode
   }, remote);
   await expect
     .poll(
-      () =>
-        network.requests.filter(
+      async () =>
+        (await network.snapshot()).filter(
           (row) => row.url.includes("/prefetch-") && row.finished
         ).length
     )
@@ -609,8 +613,8 @@ test("a 304 revalidation keeps its small transfer without a received-body claim"
 
   await expect
     .poll(
-      () =>
-        network.requests.filter(
+      async () =>
+        (await network.snapshot()).filter(
           (row) =>
             row.url.endsWith("/revalidate.json") &&
             row.method === "GET" &&

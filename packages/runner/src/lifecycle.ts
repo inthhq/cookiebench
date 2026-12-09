@@ -1,4 +1,4 @@
-/* oxlint-disable no-await-in-loop, promise/avoid-new, max-classes-per-file -- Readiness retries and resource ownership are serial; child-process events require Promise adapters. The error and service define this lifecycle boundary. */
+/* oxlint-disable no-await-in-loop, promise/avoid-new -- Readiness retries and resource ownership are serial; child-process events require Promise adapters. */
 import { execFile, spawn } from "node:child_process";
 import type { ChildProcess } from "node:child_process";
 import { once } from "node:events";
@@ -9,9 +9,8 @@ import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
 
 import type { FixtureConfig } from "@cookiebench/schema";
-import { Context, Data, Effect } from "effect";
+import { Data, Effect } from "effect";
 import { chromium } from "playwright";
-import type { Browser } from "playwright";
 
 export class RunnerError extends Data.TaggedError("RunnerError")<{
   readonly code: string;
@@ -35,10 +34,6 @@ const cleanup = (operation: () => Promise<unknown>) =>
   Effect.promise(operation);
 const run = promisify(execFile);
 
-export class BrowserService extends Context.Service<
-  BrowserService,
-  { browser: Browser }
->()("cookiebench/BrowserService") {}
 export const browserResource = (
   executablePath?: string,
   args: readonly string[] = []

@@ -28,23 +28,22 @@ import {
   measurementLock,
   productionServer,
   RunnerError,
-  BrowserService,
 } from "./lifecycle.ts";
 import { seededOrder } from "./order.ts";
-import { primeFixture, readEncodingMisses } from "./prime.ts";
-import type { EncodingMiss } from "./prime.ts";
+import {
+  guardColdEncoding,
+  primeFixture,
+  readEncodingMisses,
+} from "./prime.ts";
 import { hashCollectorSource } from "./provenance.ts";
 import { runSample } from "./scenario.ts";
 
-export { RunnerError, BrowserService } from "./lifecycle.ts";
 export {
-  REFERENCE_VARIANTS,
   desktopProfile,
   referenceFixture,
   referenceScenario,
   referenceRunConfig,
 } from "./reference.ts";
-export { classifyHostname } from "./network.ts";
 export { runInstrumentationOverhead } from "./overhead.ts";
 export { RunConfig, decodeRunConfig } from "./config.ts";
 export { runCpuCalibration, applyCpuCalibration } from "./cpu-calibration.ts";
@@ -64,36 +63,7 @@ function combinedStatus(
 }
 const COLLECTOR_VERSION = "cookiebench-runner-3.2.4";
 
-/**
- * A server that compressed an asset on demand during a sample did cold work
- * inside the measured visit. Such a sample stays as evidence but is incomplete.
- */
-export function guardColdEncoding(
-  sample: Sample,
-  before: readonly EncodingMiss[] | undefined,
-  after: readonly EncodingMiss[] | undefined
-): Sample {
-  if (before === undefined || after === undefined) {
-    return sample;
-  }
-  const cold = after.slice(before.length);
-  if (!cold.length) {
-    return sample;
-  }
-  return {
-    ...sample,
-    diagnostics: { ...sample.diagnostics, serverColdEncodings: cold },
-    failures: [
-      ...sample.failures,
-      {
-        code: "server-cold-encoding",
-        message: `The fixture server compressed ${cold.length} uncached representation(s) during this sample: ${cold.map((miss) => `${miss.source} (${Math.round(miss.durationMs)} ms)`).join(", ")}`,
-      },
-    ],
-    status: sample.status === "failed" ? "failed" : "incomplete",
-  };
-}
-export const runBenchmark = (input: RunConfig) =>
+const runBenchmark = (input: RunConfig) =>
   Effect.scoped(
     Effect.gen(function* benchmarkScope() {
       const config = yield* Effect.try({
@@ -238,7 +208,6 @@ export const runBenchmark = (input: RunConfig) =>
             status: combinedStatus([primary, followup]),
           });
         }).pipe(
-          Effect.provideService(BrowserService, { browser }),
           // oxlint-disable-next-line promise/prefer-await-to-then, promise/prefer-await-to-callbacks -- Effect.catch handles the typed error channel, not a Promise.
           Effect.catch((error) =>
             Effect.succeed({
@@ -393,5 +362,3 @@ export const runBenchmarkPromise = (
   config: RunConfig,
   options?: { signal?: AbortSignal }
 ) => Effect.runPromise(runBenchmark(config), options);
-export const verifyCapabilities = (config: RunConfig) =>
-  runBenchmark(config).pipe(Effect.map((result) => result.capabilities));

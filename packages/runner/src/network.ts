@@ -735,7 +735,6 @@ export async function collectNetwork(page: Page, pageUrl: string) {
         scope: "page-tree",
       };
     },
-    requests,
     session,
     snapshot,
     targets,

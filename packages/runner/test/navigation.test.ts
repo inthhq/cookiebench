@@ -188,7 +188,7 @@ function captureHarness() {
     // oxlint-disable-next-line promise/prefer-await-to-callbacks -- Scheduler fakes run queued browser callbacks in order.
     vi.stubGlobal(name, (callback: () => void) => queue.push(callback));
   }
-  installNavigationCapture("__cookiebenchCapture");
+  installNavigationCapture("__cookiebenchCapture", "__cookiebench");
   return {
     drain: () => {
       while (queue.length) {

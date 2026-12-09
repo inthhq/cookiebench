@@ -18,7 +18,7 @@ import type {
   ActionInspection,
   BrowserObservations,
 } from "./browser-observer.ts";
-import { attempt, BrowserService } from "./lifecycle.ts";
+import { attempt } from "./lifecycle.ts";
 import { measurementsFor, missingRequiredMeasurements } from "./measure.ts";
 import {
   captureDocuments,
@@ -279,16 +279,11 @@ export async function prime(
       await page.close();
       await clearVisitorStorage(context, new URL(fixture.url).origin);
     } else {
-      if (
-        fixture.adapter.readinessSource === "public-state" ||
-        fixture.adapter.ready
-      ) {
-        await waitForFixtureReady(
-          page,
-          fixture.adapter,
-          scenario.actionDeadlineMs
-        );
-      }
+      await waitForFixtureReady(
+        page,
+        fixture.adapter,
+        scenario.actionDeadlineMs
+      );
       for (const selector of scenario.visitor === "returning-accepted"
         ? (fixture.adapter.acceptPreparation ?? [])
         : (fixture.adapter.rejectPreparation ?? [])) {
@@ -361,8 +356,8 @@ export function runSample(options: {
 }) {
   return Effect.scoped(
     Effect.gen(function* scenarioScope() {
-      const { fixture, profile, runId, iteration, vitalsSource } = options;
-      const { browser } = yield* BrowserService;
+      const { browser, fixture, profile, runId, iteration, vitalsSource } =
+        options;
       const scenario: ScenarioConfig = fixture.baseline
         ? {
             ...options.scenario,
@@ -470,11 +465,7 @@ export function runSample(options: {
         let followup: Promise<void> | undefined;
         let pageActionDispatched = false;
         if (scenario.action !== "load" && available) {
-          if (
-            scenario.readiness === "ready" &&
-            (fixture.adapter.readinessSource === "public-state" ||
-              fixture.adapter.ready)
-          ) {
+          if (scenario.readiness === "ready") {
             try {
               await waitForFixtureReady(
                 page,

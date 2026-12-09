@@ -1,6 +1,6 @@
 import { setTimeout as delay } from "node:timers/promises";
 
-import type { DeviceProfile, FixtureConfig } from "@cookiebench/schema";
+import type { DeviceProfile, FixtureConfig, Sample } from "@cookiebench/schema";
 import type { Browser } from "playwright";
 
 /** Cold server work, as reported by the fixture server's encoding log. */
@@ -152,5 +152,35 @@ export async function primeFixture(
       after === undefined ? undefined : after.length - initial.length,
     primed: true,
     url: fixture.url,
+  };
+}
+
+/**
+ * A server that compressed an asset on demand during a sample did cold work
+ * inside the measured visit. Such a sample stays as evidence but is incomplete.
+ */
+export function guardColdEncoding(
+  sample: Sample,
+  before: readonly EncodingMiss[] | undefined,
+  after: readonly EncodingMiss[] | undefined
+): Sample {
+  if (before === undefined || after === undefined) {
+    return sample;
+  }
+  const cold = after.slice(before.length);
+  if (!cold.length) {
+    return sample;
+  }
+  return {
+    ...sample,
+    diagnostics: { ...sample.diagnostics, serverColdEncodings: cold },
+    failures: [
+      ...sample.failures,
+      {
+        code: "server-cold-encoding",
+        message: `The fixture server compressed ${cold.length} uncached representation(s) during this sample: ${cold.map((miss) => `${miss.source} (${Math.round(miss.durationMs)} ms)`).join(", ")}`,
+      },
+    ],
+    status: sample.status === "failed" ? "failed" : "incomplete",
   };
 }

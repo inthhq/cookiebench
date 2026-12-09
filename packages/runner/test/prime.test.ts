@@ -1,7 +1,7 @@
 import type { Sample } from "@cookiebench/schema";
 import { expect, it } from "vitest";
 
-import { guardColdEncoding } from "../src/index.ts";
+import { guardColdEncoding } from "../src/prime.ts";
 
 const sample: Sample = {
   attempt: 1,

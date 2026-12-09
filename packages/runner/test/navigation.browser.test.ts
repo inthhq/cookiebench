@@ -91,7 +91,7 @@ test("trusted withdrawal input survives a document reload in host evidence", asy
   const session = await page.context().newCDPSession(page);
   const captured = await captureDocuments(session, "captureNavigation");
   await page.addInitScript({
-    content: `(${installObserver.toString()})(${JSON.stringify({ banner: "#banner", categories: ["analytics"], maxDurationMs: 5000, pageAction: "#page-action", stateGlobal: "__cookiebench" })});\n(${installNavigationCapture.toString()})("captureNavigation");`,
+    content: `(${installObserver.toString()})(${JSON.stringify({ banner: "#banner", categories: ["analytics"], maxDurationMs: 5000, pageAction: "#page-action", stateGlobal: "__cookiebench" })});\n(${installNavigationCapture.toString()})("captureNavigation", "__cookiebench");`,
   });
   await page.route("https://navigation.test/", (route) =>
     route.fulfill({
