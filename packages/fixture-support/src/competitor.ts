@@ -1,8 +1,9 @@
 /* oxlint-disable promise/prefer-await-to-callbacks, node/callback-return -- Public CMP SDKs expose event callbacks; the adapter preserves those synchronous notification boundaries. */
-import { controlledWorkload, initializeBridge } from "./browser.ts";
+import { initializeBridge } from "./browser.ts";
 import { ketchSnapshot, normalizeCompetitorState } from "./competitor-state.ts";
 import type { CompetitorSnapshot } from "./competitor-state.ts";
 import type { Vendor } from "./products.ts";
+import { controlledWorkload } from "./workload.ts";
 
 type Callback = () => void;
 interface DidomiApi {

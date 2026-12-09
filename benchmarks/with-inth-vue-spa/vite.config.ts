@@ -1,15 +1,7 @@
-import { pageCSS } from "@cookiebench/fixture-support/page";
+import { pageStyle } from "@cookiebench/fixture-support/vite";
 import { consentManifest } from "@inth/vue/vite";
 import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vite";
-import type { Plugin } from "vite";
-
-const pageStyle = (): Plugin => ({
-  name: "cookiebench-page-style",
-  transformIndexHtml: () => [
-    { children: pageCSS, injectTo: "head", tag: "style" },
-  ],
-});
 
 export default defineConfig({
   build: {

@@ -1,9 +1,6 @@
 import { hosted, init } from "@c15t/browser/headless";
-import {
-  controlledScript,
-  initializeBridge,
-  updateBridge,
-} from "@cookiebench/fixture-support";
+import { initializeBridge, updateBridge } from "@cookiebench/fixture-support";
+import { controlledWorkload } from "@cookiebench/fixture-support/workload";
 
 import { requiredElement } from "./dom.ts";
 import { initializePage } from "./page.ts";
@@ -20,17 +17,7 @@ const feedback = requiredElement<HTMLElement>("#feedback");
 const client = init({
   consentCategories: ["necessary", "measurement", "marketing"],
   mode: hosted({ backendURL: "https://benchmarks-inth.inth.app" }),
-  scripts: Array.from(
-    { length: Number(new URL(location.href).searchParams.get("scripts") ?? 2) },
-    (_, index) => {
-      const category = index % 2 === 0 ? "measurement" : "marketing";
-      return {
-        category,
-        id: `script-${index}`,
-        src: controlledScript(`script-${index}`, category),
-      };
-    }
-  ),
+  scripts: controlledWorkload(),
 });
 let busy = false;
 async function save(action: () => ReturnType<typeof client.acceptAll>) {
