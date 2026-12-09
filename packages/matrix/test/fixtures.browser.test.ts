@@ -25,7 +25,10 @@ for (const app of loadApps()) {
           "reject",
           ...(returning ? ["returning-accepted"] : []),
         ],
-        warmups: 0,
+        // SDKs that load their engine on the first interaction fetch those
+        // chunks during the first accept or reject; a warmup encodes them
+        // before the measured visit, as the published protocol's do.
+        warmups: 1,
       })
     );
     const result = await runBenchmarkPromise(config);
