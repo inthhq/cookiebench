@@ -89,10 +89,14 @@ export async function runCells(
   }));
   const plan = {
     cells: runs.map((run) => ({
+      /** Comparisons the cell declares; the merge sizes each family from them. */
+      candidates: run.config.fixtures.filter((fixture) => !fixture.baseline)
+        .length,
       configHash: createHash("sha256")
         .update(JSON.stringify(run.config))
         .digest("hex"),
       id: run.id,
+      profile: run.config.profile.isMobile ? "mobile" : "desktop",
     })),
   };
   mkdirSync(options.out, { recursive: true });
