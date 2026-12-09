@@ -2,7 +2,6 @@ import path from "node:path";
 
 import { pageSelectors } from "@cookiebench/fixture-support/page";
 import {
-  BRIDGE_GLOBAL,
   productAdapters,
   vendors,
 } from "@cookiebench/fixture-support/products";
@@ -15,6 +14,7 @@ import {
   serveScript,
 } from "@cookiebench/fixture-support/serve-args";
 import { SCHEMA_VERSION } from "@cookiebench/schema";
+import { BRIDGE_GLOBAL, fixtureRoutes } from "@cookiebench/schema/protocol";
 
 import { installedArtifact } from "./apps.ts";
 import type { App } from "./apps.ts";
@@ -66,7 +66,7 @@ function fixtureServer(
     ...(prebuilt ? {} : { build: { args: ["build"], command: "pnpm" } }),
     cwd: app.directory,
     readinessTimeoutMs: BUILD_TIMEOUT_MS,
-    readinessUrl: `http://127.0.0.1:${app.port}/health`,
+    readinessUrl: `http://127.0.0.1:${app.port}${fixtureRoutes.health}`,
     start: {
       args: [
         path.relative(path.join(root, app.directory), serveScript),
@@ -123,7 +123,7 @@ export function cellConfig(spec: CellSpec, root = workspaceRoot) {
   const adapter = (selectors: ProductAdapter) => ({
     ...pageSelectors,
     ...selectors,
-    serverEventsUrl: `${local}/controlled/events`,
+    serverEventsUrl: `${local}${fixtureRoutes.controlledEvents}`,
     stateGlobal: BRIDGE_GLOBAL,
   });
   const productAdapter = adapter({

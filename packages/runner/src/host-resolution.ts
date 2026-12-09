@@ -7,6 +7,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 
 import type { FixtureConfig } from "@cookiebench/schema";
+import { TLS_ENV } from "@cookiebench/schema/protocol";
 import { Effect } from "effect";
 
 import { attempt } from "./lifecycle.ts";
@@ -134,8 +135,8 @@ export function hostResolutionEnv(
 ): Record<string, string> {
   return resolution.tls
     ? {
-        COOKIEBENCH_TLS_CERT: resolution.tls.certPath,
-        COOKIEBENCH_TLS_KEY: resolution.tls.keyPath,
+        [TLS_ENV.cert]: resolution.tls.certPath,
+        [TLS_ENV.key]: resolution.tls.keyPath,
       }
     : {};
 }

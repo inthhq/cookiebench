@@ -1,3 +1,5 @@
+import { fixtureRoutes } from "@cookiebench/schema/protocol";
+
 import type { PublicSnapshot } from "./browser.ts";
 
 // The controlled scripts a consent manager loads once their category is
@@ -17,7 +19,7 @@ export function controlledScript(
 ): string {
   const query = new URLSearchParams({ category, id });
   query.set("token", page.searchParams.get("token") ?? "fixture");
-  return `/controlled/script?${query}`;
+  return `${fixtureRoutes.controlledScript}?${query}`;
 }
 
 /** The `?scripts=` count of controlled scripts, alternating measurement and marketing. */

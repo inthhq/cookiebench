@@ -6,6 +6,12 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { createServer as createTlsServer } from "node:https";
 import type { AddressInfo } from "node:net";
 
+import {
+  BRIDGE_GLOBAL,
+  fixtureRoutes,
+  TLS_ENV,
+} from "@cookiebench/schema/protocol";
+
 import { competitorBootstrap } from "./competitor-bootstrap.ts";
 import { encodingMisses, upstreamValidators } from "./compression.ts";
 import { geoCountryHeaders } from "./geo-country.ts";
@@ -45,11 +51,11 @@ const tlsCertificate =
   tlsPort === undefined
     ? undefined
     : (() => {
-        const cert = process.env.COOKIEBENCH_TLS_CERT;
-        const key = process.env.COOKIEBENCH_TLS_KEY;
+        const cert = process.env[TLS_ENV.cert];
+        const key = process.env[TLS_ENV.key];
         if (!cert || !key) {
           throw new Error(
-            "--tls-port requires COOKIEBENCH_TLS_CERT and COOKIEBENCH_TLS_KEY from the runner."
+            `--tls-port requires ${TLS_ENV.cert} and ${TLS_ENV.key} from the runner.`
           );
         }
         return { cert: readFileSync(cert), key: readFileSync(key) };
@@ -135,13 +141,13 @@ async function sendHealth(outgoing: ServerResponse) {
 }
 function sendControlledLog(url: URL, outgoing: ServerResponse) {
   let rows: unknown;
-  if (url.pathname === "/controlled/events") {
+  if (url.pathname === fixtureRoutes.controlledEvents) {
     rows = events.filter(
       (event) =>
         !url.searchParams.has("token") ||
         event.token === url.searchParams.get("token")
     );
-  } else if (url.pathname === "/controlled/encoding-misses") {
+  } else if (url.pathname === fixtureRoutes.encodingMisses) {
     // Representations built on demand since startup; the runner checks that
     // none happen while a measured visit is open.
     rows = encodingMisses();
@@ -193,11 +199,11 @@ async function handle(incoming: IncomingMessage, outgoing: ServerResponse) {
   if (servePageAsset(url, incoming, outgoing)) {
     return;
   }
-  if (url.pathname === "/health") {
+  if (url.pathname === fixtureRoutes.health) {
     await sendHealth(outgoing);
     return;
   }
-  if (url.pathname === "/controlled/script") {
+  if (url.pathname === fixtureRoutes.controlledScript) {
     const event = {
       category: url.searchParams.get("category") ?? "measurement",
       id: url.searchParams.get("id") ?? "script",
@@ -212,14 +218,11 @@ async function handle(incoming: IncomingMessage, outgoing: ServerResponse) {
       "Content-Type": "text/javascript",
     });
     outgoing.end(
-      `window.__cookiebench ??= {consent:'unset',allowedCategories:[],scripts:[]};window.__cookiebench.scripts.push({id:${JSON.stringify(event.id)},category:${JSON.stringify(event.category)},at:performance.now()});`
+      `window.${BRIDGE_GLOBAL} ??= {consent:'unset',allowedCategories:[],scripts:[]};window.${BRIDGE_GLOBAL}.scripts.push({id:${JSON.stringify(event.id)},category:${JSON.stringify(event.category)},at:performance.now()});`
     );
     return;
   }
-  if (
-    url.pathname.startsWith("/controlled/") &&
-    sendControlledLog(url, outgoing)
-  ) {
+  if (sendControlledLog(url, outgoing)) {
     return;
   }
   const vendor = vendorInjection(url);

@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./test-fixtures": "./test/cpu-calibration-fixture.ts"
+    "./test-fixtures": "./test/cpu-calibration-fixture.ts",
+    "./protocol": "./src/protocol.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

@@ -7,6 +7,7 @@ import type {
   FixtureConfig,
   ScenarioConfig,
 } from "@cookiebench/schema";
+import { BRIDGE_GLOBAL, fixtureRoutes } from "@cookiebench/schema/protocol";
 
 import type { RunConfig } from "./config.ts";
 
@@ -85,7 +86,7 @@ export function referenceFixture(
               new URL("../../../fixtures/reference", import.meta.url)
             ),
             readinessTimeoutMs: 5000,
-            readinessUrl: `http://127.0.0.1:${port}/health`,
+            readinessUrl: `http://127.0.0.1:${port}${fixtureRoutes.health}`,
             start: {
               args: ["server.mjs", String(port)],
               command: process.execPath,
@@ -108,7 +109,7 @@ export function referenceFixture(
       reopen: "#reopen",
       save: "#save",
       serverEventsUrl: `http://127.0.0.1:${port}/events`,
-      stateGlobal: "__cookiebench",
+      stateGlobal: BRIDGE_GLOBAL,
       withdraw: "#withdraw",
     },
   };

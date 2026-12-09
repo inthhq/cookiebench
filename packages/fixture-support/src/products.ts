@@ -4,9 +4,6 @@ import type { pageSelectors } from "./page.ts";
 
 type Adapter = typeof AdapterConfig.Type;
 
-/** The page global every fixture writes its consent state to. */
-export const BRIDGE_GLOBAL = "__cookiebench";
-
 /**
  * An adapter without the parts every run shares: the shared page's
  * selectors, the event URL and the bridge global.

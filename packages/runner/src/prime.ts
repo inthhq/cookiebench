@@ -1,21 +1,15 @@
 import { setTimeout as delay } from "node:timers/promises";
 
 import type { DeviceProfile, FixtureConfig, Sample } from "@cookiebench/schema";
+import { fixtureRoutes } from "@cookiebench/schema/protocol";
+import type { EncodingMiss } from "@cookiebench/schema/protocol";
 import type { Browser } from "playwright";
 
 import { contextOptions, measuredUrl } from "./visit.ts";
 
-/** Cold server work, as reported by the fixture server's encoding log. */
-export interface EncodingMiss {
-  at: number;
-  bytes: number;
-  durationMs: number;
-  source: string;
-}
-
 function missLogUrl(fixture: FixtureConfig): string | undefined {
   const base = fixture.server?.readinessUrl;
-  return base ? new URL("/controlled/encoding-misses", base).href : undefined;
+  return base ? new URL(fixtureRoutes.encodingMisses, base).href : undefined;
 }
 
 /**
