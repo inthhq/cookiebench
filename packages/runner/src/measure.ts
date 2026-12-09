@@ -11,6 +11,7 @@ import {
 } from "./browser-observer.ts";
 import type { BrowserObservations } from "./browser-observer.ts";
 import type { NetworkCoverage, NetworkRequest } from "./network.ts";
+import { expectedPermissions, expectedScriptCount } from "./permissions.ts";
 
 const observed =
   "DOM observation v2; performance.now at inspection, frame-polled; not a paint timestamp";
@@ -364,15 +365,10 @@ export function measurementsFor(
   const allowed = scripts?.filter((script) =>
     data.state?.allowedCategories.includes(script.category)
   );
-  let expected = 0;
-  if (scenario.action === "accept") {
-    expected = scenario.workload.scriptCount;
-  }
-  if (scenario.action === "save") {
-    expected = Math.ceil(
-      scenario.workload.scriptCount / scenario.workload.categories.length
-    );
-  }
+  const expected = expectedScriptCount(
+    scenario.workload,
+    expectedPermissions(scenario).action?.allowedCategories ?? []
+  );
   add(
     "action.scripts-complete",
     "ms",

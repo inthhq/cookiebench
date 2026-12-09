@@ -24,6 +24,11 @@ import {
 } from "./navigation.ts";
 import type { PublicStateEvidence } from "./navigation.ts";
 import { collectNetwork, partitionNetwork } from "./network.ts";
+import {
+  expectedPermissions,
+  expectedScriptCount,
+  REJECTED,
+} from "./permissions.ts";
 import { readServerEvidence } from "./server-evidence.ts";
 import { emulateProfile } from "./targets.ts";
 import {
@@ -33,21 +38,8 @@ import {
   measuredUrl,
 } from "./visit.ts";
 
-function expectedChoice(scenario: ScenarioConfig) {
-  if (scenario.action === "accept") {
-    return {
-      allowedCategories: scenario.workload.categories,
-      consent: "accepted",
-    };
-  }
-  if (scenario.action === "save") {
-    return {
-      allowedCategories: scenario.workload.categories.slice(0, 1),
-      consent: "custom",
-    };
-  }
-  return { allowedCategories: [], consent: "rejected" };
-}
+const expectedChoice = (scenario: ScenarioConfig) =>
+  expectedPermissions(scenario).action ?? REJECTED;
 interface Failure {
   code: string;
   message: string;
@@ -290,14 +282,7 @@ export async function prime(
         false,
         scenario.actionDeadlineMs
       );
-      const expected = {
-        allowedCategories:
-          scenario.visitor === "returning-accepted"
-            ? scenario.workload.categories
-            : [],
-        consent:
-          scenario.visitor === "returning-accepted" ? "accepted" : "rejected",
-      };
+      const expected = expectedPermissions(scenario).preparation;
       const prepared = await waitForPublicState(
         page,
         fixture.adapter,
@@ -708,13 +693,8 @@ export function runSample(options: {
                   ...window.__bench.inspectAction(),
                   deadlineAt: window.__bench.observations.deadlineAt,
                 }));
-                let expectedCategories: readonly string[] = [];
-                if (scenario.action === "accept") {
-                  expectedCategories = scenario.workload.categories;
-                }
-                if (scenario.action === "save") {
-                  expectedCategories = scenario.workload.categories.slice(0, 1);
-                }
+                const expectedCategories =
+                  expectedChoice(scenario).allowedCategories;
                 const consentComplete =
                   inspection.consent !== undefined &&
                   inspection.consent !== "unset" &&
@@ -913,20 +893,8 @@ export function runSample(options: {
           });
         }
         if (state) {
-          const initialAllowed =
-            scenario.visitor === "returning-accepted"
-              ? scenario.workload.categories
-              : [];
-          let finalAllowed: readonly string[] = initialAllowed;
-          if (scenario.action === "accept") {
-            finalAllowed = scenario.workload.categories;
-          }
-          if (scenario.action === "save") {
-            finalAllowed = scenario.workload.categories.slice(0, 1);
-          }
-          if (scenario.action === "reject" || scenario.action === "withdraw") {
-            finalAllowed = [];
-          }
+          const { final: finalAllowed, initial: initialAllowed } =
+            expectedPermissions(scenario);
           const permitted = (at: number) =>
             data.input && at >= data.input.at ? finalAllowed : initialAllowed;
           for (const write of state.storageWrites ?? []) {
@@ -968,13 +936,10 @@ export function runSample(options: {
               message: `${duplicates} repeated controlled script executions`,
             });
           }
-          const expectedCount = Array.from(
-            { length: scenario.workload.scriptCount },
-            (_, i) =>
-              scenario.workload.categories[
-                i % scenario.workload.categories.length
-              ]
-          ).filter((category) => finalAllowed.includes(category)).length;
+          const expectedCount = expectedScriptCount(
+            scenario.workload,
+            finalAllowed
+          );
           if (
             !actionNavigated &&
             (actionStarted || scenario.visitor === "returning-accepted") &&
@@ -1052,10 +1017,7 @@ export function runSample(options: {
               }
               const beforeInput =
                 !data.input || event.timestamp < timeOrigin + data.input.at;
-              let allowed: readonly string[] =
-                scenario.visitor === "returning-accepted"
-                  ? scenario.workload.categories
-                  : [];
+              let allowed = expectedPermissions(scenario).initial;
               if (!beforeInput) {
                 allowed =
                   actionNavigation?.state?.allowedCategories ??
