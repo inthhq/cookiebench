@@ -1,6 +1,8 @@
 import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
 
+import storedAnalysis from "../test/analysis-v3.4.0.json" with { type: "json" };
+
 import {
   ANALYSIS_VERSION,
   AdapterConfig,
@@ -239,6 +241,12 @@ describe("analysis records", () => {
   };
   it("keeps historical analyses decodable as recorded", () => {
     expect(decodeAnalysis(historical)).toEqual(historical);
+    expect(() =>
+      decodeAnalysis({ ...historical, analysisVersion: "unreleased" })
+    ).toThrow(/analysisVersion/u);
+  });
+  it("decodes an analysis a published batch stored under v3.4.0", () => {
+    expect(decodeAnalysis(storedAnalysis)).toEqual(storedAnalysis);
   });
   const descriptive = {
     conclusion: "inconclusive",

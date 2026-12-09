@@ -503,8 +503,33 @@ export const LcpAttributionSummary = Schema.Struct({
 });
 export type LcpAttributionSummary = typeof LcpAttributionSummary.Type;
 
-/** Analyses written by this version must satisfy the current invariants below. */
-export const ANALYSIS_VERSION = "cookiebench-analysis-v3.4.0";
+type Last<T extends readonly unknown[]> = T extends readonly [
+  ...unknown[],
+  infer L,
+]
+  ? L
+  : never;
+/**
+ * Versions whose analyses have the current shape, oldest first. The last one
+ * is the version compareResults writes. A change that keeps the shape bumps it
+ * by appending; one that changes the shape adds a new schema, and these
+ * versions keep decoding with this one.
+ */
+const ADJUSTED_ANALYSIS_VERSIONS = [
+  "cookiebench-analysis-v3.3.0",
+  "cookiebench-analysis-v3.4.0",
+] as const;
+export const ANALYSIS_VERSION = ADJUSTED_ANALYSIS_VERSIONS.at(-1) as Last<
+  typeof ADJUSTED_ANALYSIS_VERSIONS
+>;
+/**
+ * Versions written before multiplicity control. v3.3.0 appears in both lists:
+ * its first analyses had no multiplicity record.
+ */
+const UNADJUSTED_ANALYSIS_VERSIONS = [
+  "cookiebench-analysis-v3.2.0",
+  "cookiebench-analysis-v3.3.0",
+] as const;
 const HistoricalPairedSummary = Schema.Struct({
   conclusion: Schema.Literals([
     "candidate-lower",
@@ -689,7 +714,7 @@ export const Comparison = Schema.Struct({
 );
 export type Comparison = typeof Comparison.Type;
 export const CurrentAnalysis = Schema.Struct({
-  analysisVersion: Schema.Literal(ANALYSIS_VERSION),
+  analysisVersion: Schema.Literals(ADJUSTED_ANALYSIS_VERSIONS),
   comparisons: Schema.Array(Comparison),
   metricKey: Text,
   multiplicity: Multiplicity,
@@ -724,9 +749,7 @@ export type CurrentAnalysis = typeof CurrentAnalysis.Type;
  * and shared one bootstrap seed across comparisons.
  */
 const HistoricalAnalysis = Schema.Struct({
-  analysisVersion: Text.check(
-    Schema.makeFilter((version) => version !== ANALYSIS_VERSION)
-  ),
+  analysisVersion: Schema.Literals(UNADJUSTED_ANALYSIS_VERSIONS),
   comparisons: Schema.Array(Schema.Struct(HistoricalComparisonFields)),
   metricKey: Text,
   sourceRunIds: Schema.Array(UUID),
