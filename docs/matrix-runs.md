@@ -34,7 +34,9 @@ Each cell writes `artifacts/<run>/cells/<id>/`: `config.json`, `envelope.json`, 
 
 ## Running locally
 
-`--local` runs the same cells on this machine, one at a time, building each app first. Keep other benchmarks, builds and browser tests off the machine while it measures.
+`--local` runs the same cells on this machine, one at a time, after building each of the plan's apps once. Keep other benchmarks, builds and browser tests off the machine while it measures.
+
+The profiles say the visitor is in the UK, and the fixture server tells server-rendered apps so. Static, single-page and script-tag apps, and every vendor, ask their backend from the browser, which places the visitor by the machine's IP. Sandbox runs default to London (`lhr1`); a local run elsewhere can see another region's policy without failing.
 
 ```sh
 pnpm cookiebench matrix run --local --only with-inth-sveltekit --profile desktop --out artifacts/sveltekit

@@ -14,7 +14,7 @@ Each fixture app serves its own baseline and one SDK. On each framework, one app
 
 The fixture server (`packages/fixture-support/src/serve.ts`) answers `?cmp=<vendor>` on the baseline document by inserting the vendor's bootstrap. It refuses an unknown vendor, or `?cmp` on any other page, so a typo can't measure the baseline as a CMP. Static frameworks get every vendor's document encoded before the server listens, so no visit pays for compression.
 
-Every arm is measured against its own app's baseline page, from the same build and server code, in the same cell. CookieYes gets its own cell with its baseline on the registered host; see [Host and profile](#host-and-profile).
+Every arm is measured against its own app's baseline page, served by the same fixture server in the same cell. Apps whose framework needs it, such as Nuxt, Astro's server output and SvelteKit, build the baseline separately so it loads no SDK code. CookieYes gets its own cell with its baseline on the registered host; see [Host and profile](#host-and-profile).
 
 ## Vendor placement
 
@@ -45,7 +45,7 @@ Every cell runs load, accept, reject and save, 15 measured visits each after 3 w
 ## Known gaps
 
 - **Osano byte totals.** Osano starts a Web Worker. The collector can't prove it saw every worker request, so it withholds request and byte totals for Osano visits. Earlier Osano runs show the same gap. Osano's paint and banner timings are still measured.
-- **CookieYes and Cookie Control save.** Neither adapter has a granular save flow, so their save scenarios report `unsupported-action`, as in their standalone fixtures.
+- **CookieYes and Cookie Control save.** Neither adapter has a granular save flow, so their save scenarios report `unsupported-action`.
 
 ## What the matrix doesn't say
 
