@@ -12,8 +12,10 @@ export const buildOutputs = [
   ".output",
   ".output-baseline",
   ".svelte-kit",
+  ".svelte-kit-baseline",
   ".tanstack",
   "build",
+  "build-baseline",
   "dist",
   "dist-baseline",
 ] as const;
