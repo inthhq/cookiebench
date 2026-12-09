@@ -13,7 +13,8 @@
     "./build-outputs": "./src/build-outputs.ts",
     "./vite": "./src/vite.ts",
     "./workload": "./src/workload.ts",
-    "./backend": "./src/backend.ts"
+    "./backend": "./src/backend.ts",
+    "./serve-args": "./src/serve-args.ts"
   },
   "scripts": {
     "build": "tsc --noEmit",

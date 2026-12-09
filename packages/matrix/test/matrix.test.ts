@@ -11,6 +11,7 @@ import {
   loadApps,
   planMatrix,
   profileNames,
+  TLS_PORT_OFFSET,
   workspaceRoot,
 } from "../src/index.ts";
 
@@ -18,7 +19,7 @@ const apps = loadApps();
 
 describe("fixture apps", () => {
   it("each listen on their own ports", () => {
-    const ports = apps.flatMap((app) => [app.port, app.port + 300]);
+    const ports = apps.flatMap((app) => [app.port, app.port + TLS_PORT_OFFSET]);
     expect(new Set(ports).size).toBe(ports.length);
   });
 

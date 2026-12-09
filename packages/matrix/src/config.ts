@@ -11,6 +11,10 @@ import type {
   Vendor,
 } from "@cookiebench/fixture-support/products";
 import { finalizeFixture } from "@cookiebench/fixture-support/provenance";
+import {
+  serveArgs,
+  serveScript,
+} from "@cookiebench/fixture-support/serve-args";
 import type { FixtureConfig, ScenarioConfig } from "@cookiebench/schema";
 
 import { installedArtifact } from "./apps.ts";
@@ -47,13 +51,8 @@ export interface CellSpec {
 }
 
 /** Registered-host HTTPS listens this far above the app's plain port. */
-const TLS_PORT_OFFSET = 300;
+export const TLS_PORT_OFFSET = 300;
 const BUILD_TIMEOUT_MS = 120_000;
-const serveScript = path.join(
-  workspaceRoot,
-  "packages/fixture-support/src/serve.ts"
-);
-
 export function armName(arm: Arm) {
   return "vendor" in arm ? arm.vendor : arm.product;
 }
@@ -82,38 +81,28 @@ function fixtureServer(
   prebuilt: boolean,
   root: string
 ) {
-  const local = `http://127.0.0.1:${app.port}`;
-  const afterHydration = app.vendors?.afterHydration ?? [];
-  const serve =
-    "static" in app.serve
-      ? ["--static", app.serve.static]
-      : [
-          ...(app.serve.baselineEntry
-            ? ["--baseline-entry", app.serve.baselineEntry]
-            : []),
-          "--",
-          ...app.serve.command,
-        ];
   return {
     ...(prebuilt ? {} : { build: { args: ["build"], command: "pnpm" } }),
     cwd: app.directory,
     readinessTimeoutMs: BUILD_TIMEOUT_MS,
-    readinessUrl: `${local}/health`,
+    readinessUrl: `http://127.0.0.1:${app.port}/health`,
     start: {
       args: [
         path.relative(path.join(root, app.directory), serveScript),
-        "--port",
-        String(app.port),
-        "--geo-country",
-        region,
-        ...(tlsPort === undefined ? [] : ["--tls-port", String(tlsPort)]),
-        ...(app.vendors
-          ? [
-              "--vendors",
-              ...afterHydration.flatMap((name) => ["--after-hydration", name]),
-            ]
-          : []),
-        ...serve,
+        ...serveArgs({
+          baselinePath: app.baselinePath,
+          geoCountry: region,
+          port: app.port,
+          serve: app.serve,
+          ...(tlsPort === undefined ? {} : { tlsPort }),
+          ...(app.vendors
+            ? {
+                vendors: {
+                  afterHydration: app.vendors.afterHydration ?? [],
+                },
+              }
+            : {}),
+        }),
       ],
       command: "node",
     },

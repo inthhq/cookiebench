@@ -5,7 +5,6 @@ import { createServer, request } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { createServer as createTlsServer } from "node:https";
 import type { AddressInfo } from "node:net";
-import { parseArgs } from "node:util";
 
 import { competitorBootstrap } from "./competitor-bootstrap.ts";
 import { encodingMisses, upstreamValidators } from "./compression.ts";
@@ -13,34 +12,21 @@ import { geoCountryHeaders } from "./geo-country.ts";
 import { pageAssetResponse } from "./page-assets.ts";
 import { isVendor, vendors } from "./products.ts";
 import { forwardResponse } from "./proxy-response.ts";
+import { parseServeArgs } from "./serve-args.ts";
 import { createStaticResponder } from "./static-response.ts";
 
-const { values, positionals } = parseArgs({
-  allowPositionals: true,
-  options: {
-    "after-hydration": { multiple: true, type: "string" },
-    "baseline-entry": { type: "string" },
-    "geo-country": { type: "string" },
-    port: { type: "string" },
-    static: { type: "string" },
-    "tls-port": { type: "string" },
-    vendors: { default: false, type: "boolean" },
-  },
-});
-const port = Number(values.port);
-const geoHeaders = geoCountryHeaders(values["geo-country"]);
+const options = parseServeArgs(process.argv.slice(2));
+const { baselinePath, port, serve, tlsPort } = options;
+/** The baseline page's routes, with or without the trailing slash. */
+const baselineRoot = baselinePath.replace(/\/$/u, "");
+const geoHeaders = geoCountryHeaders(options.geoCountry);
 // With --vendors, the baseline document with ?cmp=<vendor> carries that
 // vendor's bootstrap, so every CMP runs on one page, build and server per
 // framework. Vendors named by --after-hydration install once the page has
 // hydrated.
-const afterHydration = new Set(values["after-hydration"]);
-for (const name of afterHydration) {
-  if (!isVendor(name)) {
-    throw new Error(`Unknown CMP ${name} in --after-hydration.`);
-  }
-}
+const afterHydration = new Set(options.vendors?.afterHydration);
 const vendorBootstraps = new Map(
-  values.vendors
+  options.vendors
     ? Object.keys(vendors)
         .filter(isVendor)
         .map(
@@ -54,17 +40,6 @@ const vendorBootstraps = new Map(
         )
     : []
 );
-if (!Number.isSafeInteger(port) || port < 1 || port > 65_535) {
-  throw new Error("Expected --port between 1 and 65535.");
-}
-const tlsPort =
-  values["tls-port"] === undefined ? undefined : Number(values["tls-port"]);
-if (
-  tlsPort !== undefined &&
-  (!Number.isSafeInteger(tlsPort) || tlsPort < 1 || tlsPort > 65_535)
-) {
-  throw new Error("Expected --tls-port between 1 and 65535.");
-}
 // The runner creates a run-scoped certificate for hosts it maps to this server.
 const tlsCertificate =
   tlsPort === undefined
@@ -99,19 +74,17 @@ const startUpstream = (
     env: { ...process.env, HOST: "127.0.0.1", PORT: String(upstreamPort) },
     stdio: "inherit",
   });
-const [command, ...args] = positionals;
-if (!command && !values.static) {
-  throw new Error("Expected --static directory or -- production command.");
-}
+const [command, ...args] = "command" in serve ? serve.command : [];
+const baselineEntry = "command" in serve ? serve.baselineEntry : undefined;
 const upstreamPort = command ? await freePort() : undefined;
 const child =
   command && upstreamPort !== undefined
     ? startUpstream(command, args, upstreamPort)
     : undefined;
-const baselinePort = values["baseline-entry"] ? await freePort() : undefined;
+const baselinePort = baselineEntry ? await freePort() : undefined;
 const baselineChild =
-  values["baseline-entry"] && baselinePort !== undefined
-    ? startUpstream(process.execPath, [values["baseline-entry"]], baselinePort)
+  baselineEntry && baselinePort !== undefined
+    ? startUpstream(process.execPath, [baselineEntry], baselinePort)
     : undefined;
 const events: {
   token: string;
@@ -121,9 +94,8 @@ const events: {
   type: string;
   url: string;
 }[] = [];
-const serveStatic = values.static
-  ? createStaticResponder(values.static)
-  : undefined;
+const serveStatic =
+  "static" in serve ? createStaticResponder(serve.static) : undefined;
 function servePageAsset(
   url: URL,
   incoming: IncomingMessage,
@@ -155,7 +127,7 @@ async function upstreamReady(upstream: number | undefined, path: string) {
 async function sendHealth(outgoing: ServerResponse) {
   const upstreams = await Promise.all([
     upstreamReady(upstreamPort, "/"),
-    upstreamReady(baselinePort, "/baseline/"),
+    upstreamReady(baselinePort, baselinePath),
   ]);
   const ready = upstreams.every(Boolean);
   outgoing.writeHead(ready ? 200 : 503);
@@ -188,7 +160,7 @@ function vendorInjection(url: URL) {
   if (name === null) {
     return;
   }
-  if (url.pathname !== "/baseline" && url.pathname !== "/baseline/") {
+  if (url.pathname.replace(/\/$/u, "") !== baselineRoot) {
     return { error: "?cmp applies only to the baseline document" } as const;
   }
   const injection = isVendor(name) ? vendorBootstraps.get(name) : undefined;
@@ -260,7 +232,7 @@ async function handle(incoming: IncomingMessage, outgoing: ServerResponse) {
     await serveStatic(url, incoming, outgoing, vendor?.injection);
     return;
   }
-  const isBaseline = baselineChild && url.pathname.startsWith("/baseline");
+  const isBaseline = baselineChild && url.pathname.startsWith(baselineRoot);
   const proxy = request(
     {
       headers: proxyHeaders(incoming),
@@ -325,7 +297,7 @@ for (const upstream of [child, baselineChild]) {
 await serveStatic?.prime(
   [...vendorBootstraps.values()].map((injection) => ({
     injection,
-    pathname: "/baseline",
+    pathname: baselinePath,
   }))
 );
 // Readiness polls the plain listener, so it opens only after HTTPS is bound.

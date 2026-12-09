@@ -46,6 +46,8 @@ async function start(args: string[]) {
     fileURLToPath(new URL("serve.ts", import.meta.url)),
     "--port",
     String(port),
+    "--baseline-path",
+    "/baseline",
     "--vendors",
     ...args,
   ]);

@@ -3,10 +3,10 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 import {
-  isVendor,
   productAdapters,
+  vendors,
 } from "@cookiebench/fixture-support/products";
-import type { Product } from "@cookiebench/fixture-support/products";
+import type { Product, Vendor } from "@cookiebench/fixture-support/products";
 import { DeploymentMode, Framework } from "@cookiebench/schema";
 import { Schema } from "effect";
 
@@ -45,7 +45,7 @@ const AppManifest = Schema.Struct({
   vendors: Schema.optionalKey(
     Schema.Struct({
       afterHydration: Schema.optionalKey(
-        Schema.Array(Text.check(Schema.makeFilter((name) => isVendor(name))))
+        Schema.Array(Schema.Literals(Object.keys(vendors) as Vendor[]))
       ),
     })
   ),
