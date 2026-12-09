@@ -1,3 +1,4 @@
+import { backendUrl } from "@cookiebench/fixture-support/backend";
 import {
   baselineWithoutPrefetch,
   pageStyle,
@@ -15,7 +16,7 @@ export default defineConfig({
   plugins: [
     vue(),
     pageStyle(),
-    consentManifest({ projectUrl: "https://benchmarks-inth.inth.app" }),
+    consentManifest({ projectUrl: backendUrl }),
     baselineWithoutPrefetch(),
   ],
 });

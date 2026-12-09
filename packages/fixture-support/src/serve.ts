@@ -7,11 +7,11 @@ import { createServer as createTlsServer } from "node:https";
 import type { AddressInfo } from "node:net";
 import { parseArgs } from "node:util";
 
-import { competitorBootstrap, isVendor } from "./competitor-bootstrap.ts";
+import { competitorBootstrap } from "./competitor-bootstrap.ts";
 import { encodingMisses, upstreamValidators } from "./compression.ts";
 import { geoCountryHeaders } from "./geo-country.ts";
 import { pageAssetResponse } from "./page-assets.ts";
-import { vendors } from "./products.ts";
+import { isVendor, vendors } from "./products.ts";
 import { forwardResponse } from "./proxy-response.ts";
 import { createStaticResponder } from "./static-response.ts";
 

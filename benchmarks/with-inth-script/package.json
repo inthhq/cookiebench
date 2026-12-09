@@ -1,6 +1,5 @@
 {
   "name": "with-inth-script",
-  "version": "1.0.2",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,11 +8,11 @@
   },
   "dependencies": {
     "@cookiebench/fixture-support": "workspace:*",
-    "@inth/sdk": "1.0.2"
+    "@inth/sdk": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",
     "typescript": "catalog:",
-    "vite": "8.3.1"
+    "vite": "catalog:"
   }
 }

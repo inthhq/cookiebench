@@ -1,5 +1,6 @@
 import { hosted, init } from "@c15t/browser/headless";
 import { initializeBridge, updateBridge } from "@cookiebench/fixture-support";
+import { backendUrl } from "@cookiebench/fixture-support/backend";
 import { controlledWorkload } from "@cookiebench/fixture-support/workload";
 
 import { requiredElement } from "./dom.ts";
@@ -16,7 +17,7 @@ const choices = requiredElement<HTMLFormElement>("#choices");
 const feedback = requiredElement<HTMLElement>("#feedback");
 const client = init({
   consentCategories: ["necessary", "measurement", "marketing"],
-  mode: hosted({ backendURL: "https://benchmarks-inth.inth.app" }),
+  mode: hosted({ backendURL: backendUrl }),
   scripts: controlledWorkload(),
 });
 let busy = false;

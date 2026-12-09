@@ -1,5 +1,6 @@
 import path from "node:path";
 
+import { pageSelectors } from "@cookiebench/fixture-support/page";
 import {
   BRIDGE_GLOBAL,
   productAdapters,
@@ -150,6 +151,7 @@ export function cellConfig(spec: CellSpec, root = workspaceRoot) {
     ...(spec.registeredHost ? { resolveHost: "127.0.0.1" as const } : {}),
   };
   const adapter = (selectors: ProductAdapter) => ({
+    ...pageSelectors,
     ...selectors,
     serverEventsUrl: `${local}/controlled/events`,
     stateGlobal: BRIDGE_GLOBAL,

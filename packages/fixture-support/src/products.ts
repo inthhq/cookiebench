@@ -1,12 +1,20 @@
 import type { AdapterConfig } from "@cookiebench/schema";
 
+import type { pageSelectors } from "./page.ts";
+
 type Adapter = typeof AdapterConfig.Type;
 
 /** The page global every fixture writes its consent state to. */
 export const BRIDGE_GLOBAL = "__cookiebench";
 
-/** An adapter without the parts a run fills in: the event URL and the bridge global. */
-export type ProductAdapter = Omit<Adapter, "serverEventsUrl" | "stateGlobal">;
+/**
+ * An adapter without the parts every run shares: the shared page's
+ * selectors, the event URL and the bridge global.
+ */
+export type ProductAdapter = Omit<
+  Adapter,
+  keyof typeof pageSelectors | "serverEventsUrl" | "stateGlobal"
+>;
 
 /** Selectors for the SDK each fixture app installs. */
 export const productAdapters = {
@@ -14,16 +22,12 @@ export const productAdapters = {
     accept: '[data-testid="consent-banner-accept-button"]',
     banner: '[data-testid="consent-banner-root"]',
     categoryToggle: '[data-testid="consent-widget-switch-measurement"]',
-    controlledRequestPath: "/controlled/script",
     overlay:
       '[data-testid="consent-dialog-overlay"], [data-testid="consent-banner-overlay"]',
-    pageAction: "#page-action",
     preferences: '[data-testid="consent-banner-customize-button"]',
     preferencesPanel: '[data-testid="consent-dialog-root"]',
-    primaryContent: "#primary-content",
     ready: 'html[data-consent-ready="true"]',
     reject: '[data-testid="consent-banner-reject-button"]',
-    reopen: "#reopen-preferences",
     save: '[data-testid="consent-widget-footer-save-button"]',
     withdraw: '[data-testid="consent-widget-reject-button"]',
   },
@@ -31,14 +35,10 @@ export const productAdapters = {
     accept: "#accept",
     banner: "#banner",
     categoryToggle: "#measurement",
-    controlledRequestPath: "/controlled/script",
-    pageAction: "#page-action",
     preferences: "#preferences",
     preferencesPanel: "#choices",
-    primaryContent: "#primary-content",
     ready: 'html[data-consent-ready="true"]',
     reject: "#reject",
-    reopen: "#reopen-preferences",
     save: "#save",
     withdraw: "#reject",
   },
@@ -46,15 +46,11 @@ export const productAdapters = {
     accept: '[data-testid="consent-banner-accept-button"]',
     banner: '[data-testid="consent-banner-root"]',
     categoryToggle: '[data-testid="consent-banner-category-switch-analytics"]',
-    controlledRequestPath: "/controlled/script",
     overlay: '[data-testid="consent-banner-overlay"]',
-    pageAction: "#page-action",
     preferences: '[data-testid="consent-banner-customize-button"]',
     preferencesPanel: '[data-testid="consent-banner-category-group"]',
-    primaryContent: "#primary-content",
     ready: 'html[data-consent-ready="true"]',
     reject: '[data-testid="consent-banner-reject-button"]',
-    reopen: "#reopen-preferences",
     save: '[data-testid="consent-banner-save-button"]',
     withdraw: '[data-testid="consent-banner-save-button"]',
     withdrawPreparation: [
@@ -76,13 +72,9 @@ export const vendors = {
     adapter: {
       accept: "#ccc-recommended-settings",
       banner: ".ccc-module--slideout",
-      controlledRequestPath: "/controlled/script",
-      pageAction: "#page-action",
       preferencesPanel: ".ccc-module--slideout",
-      primaryContent: "#primary-content",
       ready: 'html[data-consent-ready="true"]',
       reject: "#ccc-reject-settings",
-      reopen: "#reopen-preferences",
       withdraw: "#ccc-reject-settings",
     },
     artifactIntegrity:
@@ -100,14 +92,10 @@ export const vendors = {
     adapter: {
       accept: ".cky-btn-accept",
       banner: ".cky-consent-container",
-      controlledRequestPath: "/controlled/script",
-      pageAction: "#page-action",
       preferences: ".cky-btn-customize",
       preferencesPanel: ".cky-preference-center",
-      primaryContent: "#primary-content",
       ready: 'html[data-consent-ready="true"]',
       reject: ".cky-btn-reject",
-      reopen: "#reopen-preferences",
       withdraw: ".cky-preference-center .cky-btn-reject",
     },
     artifactIntegrity:
@@ -130,14 +118,10 @@ export const vendors = {
     adapter: {
       accept: "#didomi-notice-agree-button",
       banner: ".didomi-popup-notice",
-      controlledRequestPath: "/controlled/script",
-      pageAction: "#page-action",
       preferences: "#didomi-notice-learn-more-button",
       preferencesPanel: ".didomi-consent-popup-preferences",
-      primaryContent: "#primary-content",
       readinessSource: "public-state",
       reject: "#didomi-notice-disagree-button",
-      reopen: "#reopen-preferences",
       save: "#btn-toggle-save",
       savePreparation: [
         'button[aria-describedby="didomi-popup-purposes-all"]:has(span:text-is("Disagree"))',
@@ -159,14 +143,10 @@ export const vendors = {
     adapter: {
       accept: "#ez-cookie-notification__accept",
       banner: "#ez-cookie-notification",
-      controlledRequestPath: "/controlled/script",
-      pageAction: "#page-action",
       preferences: "#notificationManagerLink",
       preferencesPanel: ".enzuzo-cookie-modal",
-      primaryContent: "#primary-content",
       readinessSource: "public-state",
       reject: "#ez-cookie-notification__decline",
-      reopen: "#reopen-preferences",
       save: "#ez-confirm-modal",
       savePreparation: ['label[for="ez-cookie-preferences--analytics"]'],
       withdraw: "#ez-reject-modal",
@@ -183,14 +163,10 @@ export const vendors = {
       accept: ".iubenda-cs-accept-btn",
       banner: "#iubenda-cs-banner",
       categoryToggle: "#purpose-4",
-      controlledRequestPath: "/controlled/script",
-      pageAction: "#page-action",
       preferences: ".iubenda-cs-customize-btn",
       preferencesPanel: "#iubenda-iframe-popup",
-      primaryContent: "#primary-content",
       ready: 'html[data-consent-ready="true"]',
       reject: ".iubenda-cs-reject-btn",
-      reopen: "#reopen-preferences",
       save: "#iubFooterBtn",
       withdraw: "#iubFooterBtn",
       withdrawPreparation: [".iub-btn-reject"],
@@ -210,14 +186,10 @@ export const vendors = {
       accept: 'button[aria-label="Save choices"]',
       acceptPreparation: ['button[aria-label="Accept All"]'],
       banner: "#ketch-purposes-modal",
-      controlledRequestPath: "/controlled/script",
-      pageAction: "#page-action",
       preferencesPanel: "#ketch-preference-panel, #ketch-purposes-modal",
-      primaryContent: "#primary-content",
       ready: 'html[data-consent-ready="true"]',
       reject: 'button[aria-label="Save choices"]',
       rejectPreparation: ['button[aria-label="Reject All"]'],
-      reopen: "#reopen-preferences",
       save: 'button[aria-label="Save choices"]',
       savePreparation: ['label[for="bizsiteanalytics"]'],
       withdraw: 'button[aria-label="Save"]',
@@ -237,14 +209,10 @@ export const vendors = {
     adapter: {
       accept: "#onetrust-accept-btn-handler",
       banner: "#onetrust-banner-sdk",
-      controlledRequestPath: "/controlled/script",
-      pageAction: "#page-action",
       preferences: "#onetrust-pc-btn-handler",
       preferencesPanel: "#onetrust-pc-sdk",
-      primaryContent: "#primary-content",
       ready: 'html[data-consent-ready="true"]',
       reject: "#onetrust-reject-all-handler",
-      reopen: "#reopen-preferences",
       save: ".save-preference-btn-handler",
       savePreparation: ["#ot-header-id-2", 'label[for="ot-group-id-2"]'],
       withdraw: ".ot-pc-refuse-all-handler",
@@ -259,14 +227,10 @@ export const vendors = {
     adapter: {
       accept: ".osano-cm-accept-all",
       banner: ".osano-cm-dialog",
-      controlledRequestPath: "/controlled/script",
-      pageAction: "#page-action",
       preferences: ".osano-cm-link--type_manage",
       preferencesPanel: ".osano-cm-info-dialog",
-      primaryContent: "#primary-content",
       ready: 'html[data-consent-ready="true"]',
       reject: ".osano-cm-denyAll",
-      reopen: "#reopen-preferences",
       save: ".osano-cm-info-dialog .osano-cm-save",
       savePreparation: [
         'label[for="osano-cm-drawer-toggle--category_ANALYTICS"]',
@@ -289,14 +253,10 @@ export const vendors = {
     adapter: {
       accept: ".uc-accept-button",
       banner: "#uc-main-dialog.cmp",
-      controlledRequestPath: "/controlled/script",
-      pageAction: "#page-action",
       preferences: "#uc-more-link",
       preferencesPanel: "#uc-categories-list",
-      primaryContent: "#primary-content",
       ready: 'html[data-consent-ready="true"]',
       reject: ".uc-deny-button",
-      reopen: "#reopen-preferences",
       save: ".uc-save-button",
       savePreparation: [
         "#uc-category-customcategory-a3477a96-6545-4452-b3d7-93e442abd337-toggle",
@@ -326,3 +286,7 @@ export const vendors = {
 >;
 
 export type Vendor = keyof typeof vendors;
+
+export function isVendor(name: string): name is Vendor {
+  return Object.hasOwn(vendors, name);
+}

@@ -1,6 +1,5 @@
 {
   "name": "with-c15t-script",
-  "version": "3.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,12 +7,12 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@c15t/browser": "3.0.0",
+    "@c15t/browser": "catalog:",
     "@cookiebench/fixture-support": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "catalog:",
     "typescript": "catalog:",
-    "vite": "8.3.1"
+    "vite": "catalog:"
   }
 }

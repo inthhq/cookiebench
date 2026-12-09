@@ -2,8 +2,10 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
-import { isVendor } from "@cookiebench/fixture-support/competitor-bootstrap";
-import { productAdapters } from "@cookiebench/fixture-support/products";
+import {
+  isVendor,
+  productAdapters,
+} from "@cookiebench/fixture-support/products";
 import type { Product } from "@cookiebench/fixture-support/products";
 import { DeploymentMode, Framework } from "@cookiebench/schema";
 import { Schema } from "effect";

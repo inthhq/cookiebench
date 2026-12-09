@@ -1,3 +1,4 @@
+import { backendUrl } from "@cookiebench/fixture-support/backend";
 import { baselineWithoutPrefetch } from "@cookiebench/fixture-support/vite";
 import react from "@vitejs/plugin-react";
 import { consentManifest } from "c15t/build";
@@ -13,7 +14,7 @@ export default defineConfig({
     react(),
     // Hands the backend URL to hosted() through c15t/generated and adds the
     // inline /init prefetch to index.html, as the React quickstart does.
-    consentManifest({ backendURL: "https://benchmarks-inth.inth.app" }),
+    consentManifest({ backendURL: backendUrl }),
     baselineWithoutPrefetch(),
   ],
 });

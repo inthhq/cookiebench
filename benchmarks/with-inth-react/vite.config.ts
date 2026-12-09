@@ -1,3 +1,4 @@
+import { backendUrl } from "@cookiebench/fixture-support/backend";
 import { baselineWithoutPrefetch } from "@cookiebench/fixture-support/vite";
 import { consentManifest } from "@inth/react/build";
 import react from "@vitejs/plugin-react";
@@ -11,7 +12,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
-    consentManifest({ projectUrl: "https://benchmarks-inth.inth.app" }),
+    consentManifest({ projectUrl: backendUrl }),
     baselineWithoutPrefetch(),
   ],
 });

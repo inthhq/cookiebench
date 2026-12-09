@@ -1,11 +1,13 @@
 <script lang="ts">
   import { pageCSS } from "@cookiebench/fixture-support/page";
-  import { inthWorkload } from "@cookiebench/fixture-support/workload";
+  import {
+    inthCategories,
+    inthWorkload,
+  } from "@cookiebench/fixture-support/workload";
   import { ConsentBanner } from "@inth/svelte";
   import { InthProvider } from "@inth/svelte/kit";
 
   import { page } from "$app/state";
-  import { consentCategories } from "#lib/inth.ts";
   import Probe from "#lib/probe.svelte";
 
   let { children, data } = $props();
@@ -20,7 +22,7 @@
 </svelte:head>
 
 <InthProvider
-  consentCategories={[...consentCategories]}
+  consentCategories={[...inthCategories]}
   state={data.consent}
   {scripts}
 >

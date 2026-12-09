@@ -1,9 +1,8 @@
 import path from "node:path";
 
+import { backendUrl } from "@cookiebench/fixture-support/backend";
 import { withConsentManifest } from "@inth/nextjs/build";
 import type { NextConfig } from "next";
-
-import { projectUrl } from "./inth.config.ts";
 
 const config: NextConfig = {
   transpilePackages: ["@cookiebench/fixture-support"],
@@ -15,5 +14,5 @@ const config: NextConfig = {
 // stops the build instead of falling back to /init at runtime.
 export default withConsentManifest(config, {
   onBuildError: "fail",
-  projectUrl,
+  projectUrl: backendUrl,
 });

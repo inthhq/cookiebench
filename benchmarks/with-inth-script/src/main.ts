@@ -3,8 +3,10 @@ import {
   installPageInteraction,
   updateBridge,
 } from "@cookiebench/fixture-support";
+import { backendUrl } from "@cookiebench/fixture-support/backend";
 import {
   fromInthSnapshot,
+  inthCategories,
   inthWorkload,
 } from "@cookiebench/fixture-support/workload";
 import type { ConsentClient, ScriptTagClientOptions } from "@inth/sdk";
@@ -22,9 +24,9 @@ function bridgeSnapshot(snapshot: ReturnType<ConsentClient["getSnapshot"]>) {
 installPageInteraction();
 initializeBridge();
 const client = window.inth.init({
-  consentCategories: ["necessary", "analytics", "marketing"],
+  consentCategories: [...inthCategories],
   mode: "hosted",
-  projectUrl: "https://benchmarks-inth.inth.app",
+  projectUrl: backendUrl,
   scripts: inthWorkload(),
 });
 client.subscribe(bridgeSnapshot);

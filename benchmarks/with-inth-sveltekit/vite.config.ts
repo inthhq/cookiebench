@@ -1,9 +1,8 @@
+import { backendUrl } from "@cookiebench/fixture-support/backend";
 import { consentManifest } from "@inth/svelte/vite";
 import adapter from "@sveltejs/adapter-node";
 import { sveltekit } from "@sveltejs/kit/vite";
 import { defineConfig } from "vite";
-
-import { projectUrl } from "./src/lib/inth.ts";
 
 // The baseline is a second build of the same page without Inth. In one build
 // consentManifest puts Inth's first-load code in the chunk every page loads.
@@ -24,7 +23,7 @@ export default defineConfig({
         // it resolves each visitor without a runtime manifest or /init
         // request. A failed fetch stops the build instead of falling back to
         // /init at runtime.
-        consentManifest({ onBuildError: "fail", projectUrl }),
+        consentManifest({ onBuildError: "fail", projectUrl: backendUrl }),
         sveltekit({ adapter: adapter() }),
       ],
 });

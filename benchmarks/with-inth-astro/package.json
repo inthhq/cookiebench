@@ -1,6 +1,5 @@
 {
   "name": "with-inth-astro",
-  "version": "1.0.2",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,14 +7,14 @@
     "typecheck": "astro check"
   },
   "dependencies": {
-    "@astrojs/node": "9.5.5",
+    "@astrojs/node": "catalog:",
     "@cookiebench/fixture-support": "workspace:*",
-    "@inth/astro": "1.0.2",
-    "@inth/sdk": "1.0.2",
-    "astro": "5.18.2"
+    "@inth/astro": "catalog:",
+    "@inth/sdk": "catalog:",
+    "astro": "catalog:"
   },
   "devDependencies": {
-    "@astrojs/check": "0.9.9",
+    "@astrojs/check": "catalog:",
     "@types/node": "catalog:",
     "typescript": "catalog:"
   }

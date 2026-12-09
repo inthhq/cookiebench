@@ -1,8 +1,8 @@
+import { backendUrl } from "@cookiebench/fixture-support/backend";
+import { inthCategories } from "@cookiebench/fixture-support/workload";
 import { inthHandle } from "@inth/svelte/kit";
 
-import { consentCategories, projectUrl } from "#lib/inth.ts";
-
 export const handle = inthHandle({
-  consentCategories: [...consentCategories],
-  projectUrl,
+  consentCategories: [...inthCategories],
+  projectUrl: backendUrl,
 });

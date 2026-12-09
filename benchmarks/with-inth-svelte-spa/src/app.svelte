@@ -1,5 +1,9 @@
 <script lang="ts">
-  import { inthWorkload } from "@cookiebench/fixture-support/workload";
+  import { backendUrl } from "@cookiebench/fixture-support/backend";
+  import {
+    inthCategories,
+    inthWorkload,
+  } from "@cookiebench/fixture-support/workload";
   import { pageHTML } from "@cookiebench/fixture-support/page";
   import { ConsentBanner, InthProvider, hosted } from "@inth/svelte";
 
@@ -9,9 +13,9 @@
 </script>
 
 <InthProvider
-  consentCategories={["necessary", "analytics", "marketing"]}
+  consentCategories={[...inthCategories]}
   mode={hosted()}
-  projectUrl="https://benchmarks-inth.inth.app"
+  projectUrl={backendUrl}
   {scripts}
 >
   <div>{@html pageHTML}</div>

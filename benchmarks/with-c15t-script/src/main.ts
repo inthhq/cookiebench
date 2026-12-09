@@ -1,5 +1,6 @@
 import type { ConsentClient, ScriptTagClientOptions } from "@c15t/browser";
 import { initializeBridge, updateBridge } from "@cookiebench/fixture-support";
+import { backendUrl } from "@cookiebench/fixture-support/backend";
 import { controlledWorkload } from "@cookiebench/fixture-support/workload";
 
 import { requiredElement } from "./dom.ts";
@@ -13,7 +14,7 @@ declare global {
 initializePage();
 initializeBridge();
 const client = window.c15t.init({
-  backendURL: "https://benchmarks-inth.inth.app",
+  backendURL: backendUrl,
   consentCategories: ["necessary", "measurement", "marketing"],
   mode: "hosted",
   scripts: controlledWorkload(),

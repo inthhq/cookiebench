@@ -1,6 +1,7 @@
 import { initializeBridge, updateBridge } from "@cookiebench/fixture-support";
 import {
   fromInthSnapshot,
+  inthCategories,
   inthWorkload,
 } from "@cookiebench/fixture-support/workload";
 import {
@@ -54,7 +55,7 @@ function Probe() {
 export function ConsentPage({ state }: { state: InthProviderProps["state"] }) {
   return (
     <InthProvider
-      options={{ consentCategories: ["necessary", "analytics", "marketing"] }}
+      options={{ consentCategories: [...inthCategories] }}
       state={state}
     >
       <Page />

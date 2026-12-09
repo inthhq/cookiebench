@@ -105,7 +105,7 @@ describe("public consent observation bridge", () => {
   });
   it("builds the workload from a server request's URL", () => {
     const scripts = controlledWorkload(
-      new URL("http://fixture/?scripts=1&cbToken=server-1")
+      new URL("http://fixture/?scripts=1&token=server-1")
     );
     expect(scripts).toHaveLength(1);
     expect(

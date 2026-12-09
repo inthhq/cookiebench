@@ -1,6 +1,8 @@
 import { initializeBridge, updateBridge } from "@cookiebench/fixture-support";
+import { backendUrl } from "@cookiebench/fixture-support/backend";
 import {
   fromInthSnapshot,
+  inthCategories,
   inthWorkload,
 } from "@cookiebench/fixture-support/workload";
 import {
@@ -55,9 +57,9 @@ if (!root) {
 createRoot(root).render(
   <InthProvider
     options={{
-      consentCategories: ["necessary", "analytics", "marketing"],
+      consentCategories: [...inthCategories],
       mode: hosted(),
-      projectUrl: "https://benchmarks-inth.inth.app",
+      projectUrl: backendUrl,
     }}
   >
     <Page />

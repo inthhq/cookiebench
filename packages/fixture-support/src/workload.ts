@@ -16,12 +16,7 @@ export function controlledScript(
   page = currentPage()
 ): string {
   const query = new URLSearchParams({ category, id });
-  query.set(
-    "token",
-    page.searchParams.get("token") ??
-      page.searchParams.get("cbToken") ??
-      "fixture"
-  );
+  query.set("token", page.searchParams.get("token") ?? "fixture");
   return `/controlled/script?${query}`;
 }
 
@@ -44,6 +39,9 @@ export function controlledWorkload(page = currentPage()) {
 // CookieBench's. The bridge leaves out Inth's other categories, such as
 // `functionality` in the test policy, as c15t's `consentCategories` do.
 const toInth = { marketing: "marketing", measurement: "analytics" } as const;
+
+/** The categories every Inth fixture declares, under Inth's names. */
+export const inthCategories = ["necessary", "analytics", "marketing"] as const;
 const fromInth: Readonly<Record<string, string>> = {
   analytics: "measurement",
   marketing: "marketing",

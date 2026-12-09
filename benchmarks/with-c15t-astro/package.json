@@ -1,6 +1,5 @@
 {
   "name": "with-c15t-astro",
-  "version": "3.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,17 +7,17 @@
     "typecheck": "astro check"
   },
   "dependencies": {
-    "@astrojs/node": "9.5.5",
-    "@astrojs/svelte": "7.2.5",
-    "@c15t/astro": "3.0.0",
-    "@c15t/core": "3.0.0",
-    "@c15t/svelte": "3.0.0",
+    "@astrojs/node": "catalog:",
+    "@astrojs/svelte": "catalog:",
+    "@c15t/astro": "catalog:",
+    "@c15t/core": "catalog:",
+    "@c15t/svelte": "catalog:",
     "@cookiebench/fixture-support": "workspace:*",
-    "astro": "5.18.2",
-    "svelte": "5.57.1"
+    "astro": "catalog:",
+    "svelte": "catalog:"
   },
   "devDependencies": {
-    "@astrojs/check": "0.9.9",
+    "@astrojs/check": "catalog:",
     "@types/node": "catalog:",
     "typescript": "catalog:"
   }

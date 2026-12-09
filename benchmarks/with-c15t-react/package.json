@@ -1,6 +1,5 @@
 {
   "name": "with-c15t-react",
-  "version": "3.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,16 +8,16 @@
   },
   "dependencies": {
     "@cookiebench/fixture-support": "workspace:*",
-    "c15t": "3.0.0",
-    "react": "19.2.1",
-    "react-dom": "19.2.1"
+    "c15t": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",
-    "@types/react": "19.2.7",
-    "@types/react-dom": "19.2.3",
-    "@vitejs/plugin-react": "6.1.1",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
     "typescript": "catalog:",
-    "vite": "8.3.1"
+    "vite": "catalog:"
   }
 }

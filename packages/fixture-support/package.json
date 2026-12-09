@@ -12,7 +12,8 @@
     "./products": "./src/products.ts",
     "./build-outputs": "./src/build-outputs.ts",
     "./vite": "./src/vite.ts",
-    "./workload": "./src/workload.ts"
+    "./workload": "./src/workload.ts",
+    "./backend": "./src/backend.ts"
   },
   "scripts": {
     "build": "tsc --noEmit",
@@ -21,7 +22,7 @@
   "dependencies": {
     "@cookiebench/schema": "workspace:*",
     "effect": "catalog:",
-    "esbuild": "0.28.2"
+    "esbuild": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",
