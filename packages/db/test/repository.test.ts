@@ -159,8 +159,10 @@ test("legacy UTF-8 BOM is preserved in the original text and source hash", () =>
       .sourceSha256
   );
 });
-test("canonical hash input ignores object ordering, preserves samples order", () => {
-  expect(canonicalJson({ a: 1, b: 2 })).toBe(canonicalJson({ a: 1, b: 2 }));
+test("canonical hash input ignores object key order and keeps array order", () => {
+  expect(canonicalJson({ b: { d: 2, c: 1 }, a: [1, 2] })).toBe(
+    '{"a":[1,2],"b":{"c":1,"d":2}}'
+  );
   expect(canonicalJson([1, 2])).not.toBe(canonicalJson([2, 1]));
 });
 

@@ -1,7 +1,6 @@
 {
   "$schema": "https://turborepo.com/schema.json",
   "ui": "tui",
-  "globalEnv": ["DATABASE_URL", "MIGRATION_DATABASE_URL"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
