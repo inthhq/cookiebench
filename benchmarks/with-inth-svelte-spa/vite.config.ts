@@ -1,4 +1,7 @@
-import { pageStyle } from "@cookiebench/fixture-support/vite";
+import {
+  baselineWithoutPrefetch,
+  pageStyle,
+} from "@cookiebench/fixture-support/vite";
 import { consentManifest } from "@inth/svelte/vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { defineConfig } from "vite";
@@ -13,5 +16,6 @@ export default defineConfig({
     svelte(),
     pageStyle(),
     ...consentManifest({ projectUrl: "https://benchmarks-inth.inth.app" }),
+    baselineWithoutPrefetch(),
   ],
 });
