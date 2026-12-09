@@ -1,3 +1,4 @@
+import { unprefixedFailureCode } from "@cookiebench/schema";
 import type {
   FixtureConfig,
   RunManifest,
@@ -167,8 +168,8 @@ function sampleExclusions(
   const censorable = censoringWindow(key, context) !== undefined;
   const blockingFailures = sample.failures.filter(
     (failure) =>
-      failure.code !== "required-measurement-unavailable" &&
-      failure.code !== "followup:required-measurement-unavailable" &&
+      unprefixedFailureCode(failure.code) !==
+        "required-measurement-unavailable" &&
       // A late completion censors this endpoint; it does not invalidate it.
       !(censorable && failure.code === "observation-window-exceeded")
   );

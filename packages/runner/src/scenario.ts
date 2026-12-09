@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 
+import { FAILURE_CODES } from "@cookiebench/schema";
 import type {
+  FailureCode,
   FixtureConfig,
   ScenarioConfig,
   Sample,
@@ -48,7 +50,7 @@ function expectedChoice(scenario: ScenarioConfig) {
   return { allowedCategories: [], consent: "rejected" };
 }
 interface Failure {
-  code: string;
+  code: FailureCode;
   message: string;
 }
 /**
@@ -1124,14 +1126,7 @@ export function runSample(options: {
         }
         const outcome = failures.length ? "failed" : "passed";
         const status: Sample["status"] = failures.some(
-          (failure) =>
-            failure.code === "state-unavailable" ||
-            failure.code === "restoration-not-ready" ||
-            failure.code === "server-evidence-unavailable" ||
-            failure.code === "required-measurement-unavailable" ||
-            failure.code === "observation-window-exceeded" ||
-            failure.code === "page-input-unobserved" ||
-            failure.code.startsWith("unsupported")
+          (failure) => FAILURE_CODES[failure.code] === "incomplete"
         )
           ? "incomplete"
           : outcome;

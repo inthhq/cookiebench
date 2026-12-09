@@ -8,6 +8,13 @@ export {
   decodeCpuCalibrationArtifact,
   decodeCpuCalibrationTier,
 } from "./cpu-calibration.ts";
+export {
+  FAILURE_CODES,
+  failureClass,
+  followupFailureCode,
+  unprefixedFailureCode,
+} from "./failures.ts";
+export type { FailureClass, FailureCode } from "./failures.ts";
 
 export const SCHEMA_VERSION = 3;
 export const METHODOLOGY_VERSION = "cookiebench-v3.2.4";

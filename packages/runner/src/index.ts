@@ -4,7 +4,11 @@ import { createRequire } from "node:module";
 import { cpus, platform, release, totalmem } from "node:os";
 import path from "node:path";
 
-import { decodeResult, METHODOLOGY_VERSION } from "@cookiebench/schema";
+import {
+  decodeResult,
+  followupFailureCode,
+  METHODOLOGY_VERSION,
+} from "@cookiebench/schema";
 import type {
   ResultEnvelope,
   Sample,
@@ -212,7 +216,7 @@ export const runBenchmark = (input: RunConfig) =>
           const failures = [
             ...primary.failures,
             ...followup.failures.map((failure) => ({
-              code: `followup:${failure.code}`,
+              code: followupFailureCode(failure.code),
               message: failure.message,
             })),
           ];
