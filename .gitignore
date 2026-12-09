@@ -54,3 +54,6 @@ dist-baseline/
 *.tsbuildinfo
 public/vendor/
 /artifacts/
+
+# SDK tarballs from `pnpm sdk pack`
+/vendor/

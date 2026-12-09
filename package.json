@@ -5,15 +5,16 @@
   "scripts": {
     "build": "turbo run build",
     "check": "pnpm lint && pnpm typecheck && pnpm test:unit && pnpm test",
+    "cookiebench": "node packages/cli/src/index.ts",
+    "db": "node packages/cli/src/index.ts db",
     "format": "ultracite fix .",
     "lint": "ultracite check .",
     "lint:fix": "ultracite fix .",
-    "typecheck": "turbo run typecheck",
-    "test:unit": "vitest run",
+    "sdk": "node packages/matrix/src/sdk.ts",
     "test": "pnpm --filter @cookiebench/runner test",
+    "test:unit": "vitest run",
     "test:watch": "vitest",
-    "db": "node packages/cli/src/index.ts db",
-    "cookiebench": "node packages/cli/src/index.ts"
+    "typecheck": "turbo run typecheck"
   },
   "devDependencies": {
     "@cookiebench/cli": "workspace:*",
