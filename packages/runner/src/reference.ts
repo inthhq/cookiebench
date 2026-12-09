@@ -9,7 +9,7 @@ import type {
 
 import type { RunConfig } from "./config.ts";
 
-const REFERENCE_VARIANTS: readonly string[] = [
+const REFERENCE_VARIANTS: ReadonlySet<string> = new Set([
   "correct",
   "missing",
   "hidden",
@@ -27,7 +27,7 @@ const REFERENCE_VARIANTS: readonly string[] = [
   "delayed-local-persistence",
   "draft-selection",
   "button-category",
-];
+]);
 export const desktopProfile: DeviceProfile = {
   cpuSlowdown: 1,
   deviceScaleFactor: 1,
@@ -51,7 +51,7 @@ export function referenceFixture(
   } = {}
 ): FixtureConfig {
   const variant = options.variant ?? "correct";
-  if (!REFERENCE_VARIANTS.includes(variant)) {
+  if (!REFERENCE_VARIANTS.has(variant)) {
     throw new RangeError(`Unknown reference variant: ${variant}`);
   }
   const port = options.port ?? 4173;

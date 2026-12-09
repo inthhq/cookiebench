@@ -8,6 +8,7 @@ import { chromium, expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 import { collectNetwork } from "../src/network.ts";
+import type { NetworkRequest } from "../src/network.ts";
 
 const body = Buffer.from(
   JSON.stringify({ measurement: true, text: "fixture ".repeat(500) })
@@ -17,6 +18,14 @@ const chunkedBody = Buffer.from("x".repeat(1672));
 const chunkedGzip = gzipSync(chunkedBody);
 const latin1Source = 'window.__latin1Evidence = "café";';
 const latin1Body = Buffer.from(latin1Source, "latin1");
+/** Rows the collector reports finished, for polling until responses land. */
+async function finishedRows(
+  network: Awaited<ReturnType<typeof collectNetwork>>,
+  matches: (row: NetworkRequest) => boolean
+) {
+  const rows = await network.snapshot();
+  return rows.filter((row) => row.finished && matches(row)).length;
+}
 const hash = (value: Buffer) =>
   createHash("sha256").update(value).digest("hex");
 let app: Server;
@@ -195,9 +204,10 @@ test("shared-worker fetches cannot leave network coverage marked complete", asyn
   expect(network.coverage().reasons.join(" ")).toContain(
     "Shared-worker traffic"
   );
+  const rows = await network.snapshot();
   await testInfo.attach("shared-worker-coverage", {
     body: JSON.stringify({
-      collectorObserved: (await network.snapshot()).some((row) =>
+      collectorObserved: rows.some((row) =>
         row.url.endsWith("/shared-worker-body.json")
       ),
       coverage: network.coverage(),
@@ -217,12 +227,8 @@ test("text body identity records its encoding separately from original response 
     await page.evaluate(() => Reflect.get(window, "__latin1Evidence"))
   ).toBe("café");
   await expect
-    .poll(
-      async () =>
-        (await network.snapshot()).find((row) => row.url.endsWith("/latin1.js"))
-          ?.finished
-    )
-    .toBe(true);
+    .poll(() => finishedRows(network, (row) => row.url.endsWith("/latin1.js")))
+    .toBeGreaterThan(0);
   const snapshot = await network.snapshot();
   const row = snapshot.find((request) => request.url.endsWith("/latin1.js"));
   expect(row).toMatchObject({
@@ -429,11 +435,8 @@ for (const compressed of [false, true]) {
       await response.text();
     }, url);
     await expect
-      .poll(
-        async () =>
-          (await network.snapshot()).find((row) => row.url === url)?.finished
-      )
-      .toBe(true);
+      .poll(() => finishedRows(network, (row) => row.url === url))
+      .toBeGreaterThan(0);
     const snapshot = await network.snapshot();
     const row = snapshot.find((request) => request.url === url);
     const protocolId = row?.id.slice(0, row.id.lastIndexOf(":")) ?? "";
@@ -480,12 +483,7 @@ test("gzip body bytes stay distinct from headers and bodyless responses remain z
     await emptyResponse.text();
   }, remote);
   await expect
-    .poll(
-      async () =>
-        (await network.snapshot()).filter(
-          (row) => row.url.startsWith(remote) && row.finished
-        ).length
-    )
+    .poll(() => finishedRows(network, (row) => row.url.startsWith(remote)))
     .toBe(2);
   const rows = await network.snapshot();
   const gzip = rows.find((row) => row.url.endsWith("/gzip.json"));
@@ -529,14 +527,11 @@ test("preflight and concurrent same-URL responses retain exact CDP body identity
     );
   }, remote);
   await expect
-    .poll(
-      async () =>
-        (await network.snapshot()).filter(
-          (row) =>
-            row.url.endsWith("/same.json") &&
-            row.resourceType === "Fetch" &&
-            row.finished
-        ).length
+    .poll(() =>
+      finishedRows(
+        network,
+        (row) => row.url.endsWith("/same.json") && row.resourceType === "Fetch"
+      )
     )
     .toBe(2);
   const snapshot = await network.snapshot();
@@ -569,12 +564,7 @@ test("prefetched bodies no renderer read keep exact or explicitly unknown decode
     }
   }, remote);
   await expect
-    .poll(
-      async () =>
-        (await network.snapshot()).filter(
-          (row) => row.url.includes("/prefetch-") && row.finished
-        ).length
-    )
+    .poll(() => finishedRows(network, (row) => row.url.includes("/prefetch-")))
     .toBe(2);
   const rows = await network.snapshot();
   const identity = rows.find((row) =>
@@ -612,14 +602,11 @@ test("a 304 revalidation keeps its small transfer without a received-body claim"
   }, remote);
 
   await expect
-    .poll(
-      async () =>
-        (await network.snapshot()).filter(
-          (row) =>
-            row.url.endsWith("/revalidate.json") &&
-            row.method === "GET" &&
-            row.finished
-        ).length
+    .poll(() =>
+      finishedRows(
+        network,
+        (row) => row.url.endsWith("/revalidate.json") && row.method === "GET"
+      )
     )
     .toBe(2);
 
