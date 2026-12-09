@@ -298,7 +298,6 @@ export async function collectNetwork(page: Page, pageUrl: string) {
   // on the worker target completed before the worker resumed, so a worker keeps
   // coverage incomplete until its own Resource Timing entries all match rows.
   const workerTargets: ChildTarget[] = [];
-  // Entries each worker's observer reported, once its observer is installed.
   const workerEntries = new Map<ChildTarget, string[]>();
   let playwrightWorkers = page.workers().length;
   let workerVerification: string | undefined =
@@ -349,7 +348,6 @@ export async function collectNetwork(page: Page, pageUrl: string) {
   // The sessions that announced each row, to match a worker's own requests.
   const announcers = new Map<string, Set<ProtocolSession>>();
   const requestIds = new Map<string, string>();
-  // Body reads go to the target that delivered the response.
   const bodySessions = new Map<string, ProtocolSession>();
   const contentLengths = new Map<string, number>();
   // responseReceived encodedDataLength: the bytes received when headers arrived.
@@ -412,7 +410,6 @@ export async function collectNetwork(page: Page, pageUrl: string) {
         !existing.finished &&
         existing.url === event.request.url
       ) {
-        // Another target announced the same request.
         announcers.get(existing.id)?.add(source);
         return;
       }
@@ -730,7 +727,6 @@ export async function collectNetwork(page: Page, pageUrl: string) {
         scope: "page-tree",
       };
     },
-    requests,
     session,
     snapshot,
     targets,

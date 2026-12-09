@@ -1,51 +1,40 @@
-import { createHash, randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
-import { createRequire } from "node:module";
-import { cpus, platform, release } from "node:os";
-import path from "node:path";
+import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 
 import { decodeResult, SCHEMA_VERSION } from "@cookiebench/schema";
 import type {
   FixtureConfig,
-  RunVersionKey,
   ResultEnvelope,
   Sample,
 } from "@cookiebench/schema";
 import { Effect } from "effect";
 import type { Browser } from "playwright";
 
-import {
-  installObserver,
-  installVitals,
-  PAINT_GRACE_MS,
-} from "./browser-observer.ts";
+import { PAINT_GRACE_MS } from "./browser-observer.ts";
 import { decodeRunConfig } from "./config.ts";
 import type { RunConfig } from "./config.ts";
-import { validateCalibrationRuntime } from "./cpu-calibration.ts";
-import {
-  hostResolution,
-  hostResolutionArgs,
-  hostResolutionEnv,
-} from "./host-resolution.ts";
-import {
-  attempt,
-  browserResource,
-  measurementLock,
-  productionServer,
-  RunnerError,
-} from "./lifecycle.ts";
+import { hostConditions } from "./host.ts";
+import { attempt, RunnerError } from "./lifecycle.ts";
 import { measured } from "./measure.ts";
-import { captureDocuments, installNavigationCapture } from "./navigation.ts";
+import { captureDocuments } from "./navigation.ts";
 import { collectNetwork } from "./network.ts";
 import { seededOrder } from "./order.ts";
-import { hashCollectorSource } from "./provenance.ts";
+import {
+  infrastructureSample,
+  prepareRun,
+  runtimeVersions,
+} from "./run-setup.ts";
 import { attachChildTargets, emulateProfile } from "./targets.ts";
+import {
+  CAPTURE_BINDING,
+  collectorInitScript,
+  contextOptions,
+  measuredUrl,
+} from "./visit.ts";
 
-const require = createRequire(import.meta.url);
 const METHODS = {
-  fcp: "native paint entry at navigation-relative deadline; 250 ms presentation grace before drain; identical minimal observer in both audit arms",
-  lcp: "native LCP entry at navigation-relative deadline; 250 ms presentation grace before drain; identical minimal observer in both audit arms",
+  fcp: `native paint entry at navigation-relative deadline; ${PAINT_GRACE_MS} ms presentation grace before drain; identical minimal observer in both audit arms`,
+  lcp: `native LCP entry at navigation-relative deadline; ${PAINT_GRACE_MS} ms presentation grace before drain; identical minimal observer in both audit arms`,
   task: "CDP Performance.TaskDuration delta before navigation to recorded endpoint; threadTicks; seconds converted to ms",
 };
 
@@ -165,14 +154,7 @@ const auditSample = Effect.fn("instrumentation.auditSample")(
     const [scenario] = config.scenarios;
     const context = yield* Effect.acquireRelease(
       attempt("audit-context", () =>
-        browser.newContext({
-          deviceScaleFactor: config.profile.deviceScaleFactor,
-          hasTouch: config.profile.hasTouch,
-          isMobile: config.profile.isMobile,
-          locale: config.profile.locale,
-          userAgent: config.profile.userAgent,
-          viewport: config.profile.viewport,
-        })
+        browser.newContext(contextOptions(config.profile))
       ),
       (resource) => Effect.promise(() => resource.close())
     );
@@ -197,21 +179,29 @@ const auditSample = Effect.fn("instrumentation.auditSample")(
         config.profile
       );
       await session.send("Performance.enable", { timeDomain: "threadTicks" });
-      const url = new URL(fixture.url);
-      url.searchParams.set("scripts", String(scenario.workload.scriptCount));
       // Every trial navigates to exactly the same URL, including within each pair.
+      const url = measuredUrl(fixture.url, scenario.workload.scriptCount);
       const network =
-        arm === "full" ? await collectNetwork(page, url.href) : undefined;
+        arm === "full" ? await collectNetwork(page, url) : undefined;
       const documentEvidence = network
-        ? await captureDocuments(network.session, "__cookiebenchCapture")
+        ? await captureDocuments(network.session, CAPTURE_BINDING)
         : undefined;
       let init = `(${installAuditPaint.toString()})(${scenario.observationMs}, ${PAINT_GRACE_MS});`;
       if (arm === "full") {
-        init += `\n(${installObserver.toString()})(${JSON.stringify({ ...fixture.adapter, categories: scenario.workload.categories, fixedDeadlineMs: scenario.observationMs, maxDurationMs: scenario.observationMs, paintGraceMs: PAINT_GRACE_MS })});\n${vitalsSource}\nwindow.webVitals = webVitals;\n(${installVitals.toString()})();\n(${installNavigationCapture.toString()})("__cookiebenchCapture", ${JSON.stringify(fixture.adapter.stateGlobal)});`;
+        init += `\n${collectorInitScript(
+          {
+            ...fixture.adapter,
+            categories: scenario.workload.categories,
+            fixedDeadlineMs: scenario.observationMs,
+            maxDurationMs: scenario.observationMs,
+            paintGraceMs: PAINT_GRACE_MS,
+          },
+          vitalsSource
+        )}`;
       }
       await page.addInitScript({ content: init });
       const before = await session.send("Performance.getMetrics");
-      await page.goto(url.href, {
+      await page.goto(url, {
         timeout: scenario.navigationTimeoutMs,
         waitUntil: "domcontentloaded",
       });
@@ -343,41 +333,12 @@ export const runInstrumentationOverhead = Effect.fn("instrumentation.audit")(
         }),
       try: () => validateOverheadConfig(input),
     });
-    yield* measurementLock();
+    const { browser, collectorSourceHash, lockfileHash, vitalsSource } =
+      yield* prepareRun(config);
     const [source] = config.fixtures;
-    const resolution = yield* hostResolution([source]);
-    yield* productionServer(source, hostResolutionEnv(resolution));
-    const browser = yield* browserResource(
-      config.executablePath,
-      hostResolutionArgs(resolution)
-    );
-    yield* validateCalibrationRuntime(
-      config.profile,
-      browser,
-      config.executablePath
-    );
-    const vitalsSource = yield* attempt("audit-vitals", () =>
-      readFile(
-        path.join(
-          path.dirname(require.resolve("web-vitals")),
-          "web-vitals.iife.js"
-        ),
-        "utf-8"
-      )
-    );
-    const collectorSourceHash = yield* attempt("audit-source", () =>
-      hashCollectorSource(import.meta.dirname)
-    );
     const fixtureSourceHash =
       source.provenance?.artifactIntegrity ??
       `configuration:${source.configurationHash};revision:${source.revision}`;
-    const lockfileHash = yield* attempt("audit-lockfile", async () =>
-      createHash("sha256")
-        .update(
-          await readFile(new URL("../../../pnpm-lock.yaml", import.meta.url))
-        )
-        .digest("hex")
-    );
     const runId = randomUUID();
     const fixtures = (["minimal", "full"] as const).map((arm) => ({
       ...source,
@@ -406,19 +367,19 @@ export const runInstrumentationOverhead = Effect.fn("instrumentation.audit")(
         ).pipe(
           // oxlint-disable-next-line promise/prefer-await-to-then, promise/prefer-await-to-callbacks -- Typed Effect error recovery preserves failed attempts.
           Effect.catch((error) =>
-            Effect.succeed({
-              attempt: 1,
-              diagnostics: { arm },
-              failures: [{ code: error.code, message: error.message }],
-              fixtureId: fixture.id,
-              id: randomUUID(),
-              iteration: Math.max(0, iteration),
-              measurements: [],
-              pairId: `${config.scenarios[0].id}:${iteration}`,
-              runId,
-              scenarioId: config.scenarios[0].id,
-              status: "incomplete",
-            } satisfies Sample)
+            Effect.succeed(
+              infrastructureSample(
+                error,
+                {
+                  fixtureId: fixture.id,
+                  iteration: Math.max(0, iteration),
+                  pairId: `${config.scenarios[0].id}:${iteration}`,
+                  runId,
+                  scenarioId: config.scenarios[0].id,
+                },
+                { arm }
+              )
+            )
           )
         );
         // Warmup observations remain raw evidence but do not enter comparison cells.
@@ -438,6 +399,7 @@ export const runInstrumentationOverhead = Effect.fn("instrumentation.audit")(
         },
       };
     }
+    const host = hostConditions();
     const result: ResultEnvelope = {
       artifacts: [],
       capabilities: [],
@@ -447,7 +409,7 @@ export const runInstrumentationOverhead = Effect.fn("instrumentation.audit")(
         createdAt: new Date().toISOString(),
         environment: {
           collectorSourceHash,
-          cpu: cpus()[0]?.model ?? "unavailable",
+          cpu: host.cpu,
           cpuWindow:
             "before navigation through first CDP snapshot after observation deadline; raw endpoints retained; no normalization or subtraction",
           fixtureSourceHash,
@@ -456,30 +418,17 @@ export const runInstrumentationOverhead = Effect.fn("instrumentation.audit")(
           inputSnapshotCost:
             "not calibrated: load-only visits do not arm a consent action, dispatch trusted input or serialize input/unload snapshots; no overhead correction is applied",
           lockfileHash,
-          minimalArm:
-            "main-document native paint/LCP observer with timer and snapshot queue drain after a 250 ms presentation grace, shared CDP emulation and Performance domain; no DOM polling, web-vitals or network listeners",
+          minimalArm: `main-document native paint/LCP observer with timer and snapshot queue drain after a ${PAINT_GRACE_MS} ms presentation grace, shared CDP emulation and Performance domain; no DOM polling, web-vitals or network listeners`,
           order: JSON.stringify(orders),
-          platform: platform(),
-          release: release(),
+          platform: host.platform,
+          release: host.release,
           warmups: String(warmups),
         },
         id: runId,
         methodologyVersion: "cookiebench-instrumentation-overhead-v1",
         profile: config.profile,
         seed: config.seed,
-        versions: {
-          browser: browser.version(),
-          effect: require("effect/package.json").version,
-          node: process.version,
-          playwright: require("playwright/package.json").version,
-          "web-vitals": require(
-            path.join(
-              path.dirname(require.resolve("web-vitals")),
-              "..",
-              "package.json"
-            )
-          ).version,
-        } satisfies Record<RunVersionKey, string>,
+        versions: runtimeVersions(browser),
       },
       samples,
       scenarios: config.scenarios,

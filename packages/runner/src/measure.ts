@@ -7,12 +7,16 @@ import type {
   ScenarioConfig,
 } from "@cookiebench/schema";
 
+import {
+  EVENT_TIMING_THRESHOLD_MS,
+  PAINT_GRACE_MS,
+} from "./browser-observer.ts";
 import type { BrowserObservations } from "./browser-observer.ts";
 import type { NetworkCoverage, NetworkRequest } from "./network.ts";
+import { expectedPermissions, expectedScriptCount } from "./permissions.ts";
 
 const observed =
   "DOM observation v2; performance.now at inspection, frame-polled; not a paint timestamp";
-/** Every incomplete exchange in the phase had a response still arriving at the cutoff. */
 export const responsesArrivingAtCutoff =
   "One or more responses were still arriving at the cutoff";
 
@@ -181,7 +185,7 @@ export function measurementsFor(
     "page.primary-content-paint",
     "ms",
     missingActionWindow ? undefined : data.primaryContentPaintAt,
-    "Element Timing v2; native renderTime of primary-content image; bounded foreground observation; 250 ms presentation grace before drain",
+    `Element Timing v2; native renderTime of primary-content image; bounded foreground observation; ${PAINT_GRACE_MS} ms presentation grace before drain`,
     missingActionWindow
   );
   const censoredLcp = lcpCensoring(data, fixture);
@@ -199,10 +203,10 @@ export function measurementsFor(
       unit,
       withheld ? undefined : data.vitals[name]?.value,
       {
-        CLS: "bounded native vitals v3; main-document foreground entry-time cutoff; maximum session window; owned PerformanceObserver queue drain after 250 ms presentation grace",
-        FCP: "bounded native vitals v3; main-document foreground entry-time cutoff; owned PerformanceObserver queue drain after 250 ms presentation grace",
+        CLS: `bounded native vitals v3; main-document foreground entry-time cutoff; maximum session window; owned PerformanceObserver queue drain after ${PAINT_GRACE_MS} ms presentation grace`,
+        FCP: `bounded native vitals v3; main-document foreground entry-time cutoff; owned PerformanceObserver queue drain after ${PAINT_GRACE_MS} ms presentation grace`,
         INP: "INP withheld v2; web-vitals snapshot retained as an unfinalized diagnostic",
-        LCP: "bounded native vitals v3; main-document foreground entry-time cutoff; owned PerformanceObserver queue drain after 250 ms presentation grace; withheld as right-censored when declared primary content is absent, loading or unpainted at cutoff",
+        LCP: `bounded native vitals v3; main-document foreground entry-time cutoff; owned PerformanceObserver queue drain after ${PAINT_GRACE_MS} ms presentation grace; withheld as right-censored when declared primary content is absent, loading or unpainted at cutoff`,
         TTFB: "bounded navigation timing v2; native responseStart at or before cutoff; no foreground restriction",
       }[name],
       name === "INP"
@@ -304,7 +308,7 @@ export function measurementsFor(
     interactionDuration(data),
     "Event Timing attribution v2; trusted related event timestamps, native interactionId maximum duration, 8 ms quantization",
     data.supported.includes("event")
-      ? "No matching reportable entry; values below 16 ms are censored, not zero"
+      ? `No matching reportable entry; values below ${EVENT_TIMING_THRESHOLD_MS} ms are censored, not zero`
       : "Browser does not support Event Timing"
   );
   add(
@@ -312,7 +316,7 @@ export function measurementsFor(
     "ms",
     interactionDuration(data, fixture.adapter.pageAction),
     "Event Timing attribution v2; trusted related event timestamps; page input dispatched no earlier than declared followup offset",
-    "No matching reportable entry; values below 16 ms are censored, not zero"
+    `No matching reportable entry; values below ${EVENT_TIMING_THRESHOLD_MS} ms are censored, not zero`
   );
   add("action.acknowledgement", "ms", elapsed(data.acknowledgedAt));
   add(
@@ -362,15 +366,10 @@ export function measurementsFor(
   const allowed = scripts?.filter((script) =>
     data.state?.allowedCategories.includes(script.category)
   );
-  let expected = 0;
-  if (scenario.action === "accept") {
-    expected = scenario.workload.scriptCount;
-  }
-  if (scenario.action === "save") {
-    expected = Math.ceil(
-      scenario.workload.scriptCount / scenario.workload.categories.length
-    );
-  }
+  const expected = expectedScriptCount(
+    scenario.workload,
+    expectedPermissions(scenario).action?.allowedCategories ?? []
+  );
   add(
     "action.scripts-complete",
     "ms",

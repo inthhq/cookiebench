@@ -1,3 +1,4 @@
+import type { FailureCode } from "@cookiebench/schema";
 import { Schema } from "effect";
 
 const ServerEvent = Schema.Struct({
@@ -15,7 +16,6 @@ const ServerEvent = Schema.Struct({
 );
 const decodeEvents = Schema.decodeUnknownSync(Schema.Array(ServerEvent));
 
-/** A declared evidence endpoint must respond successfully with typed events. */
 export async function readServerEvidence(endpoint: URL, signal: AbortSignal) {
   const response = await fetch(endpoint, {
     signal: AbortSignal.any([signal, AbortSignal.timeout(2000)]),
@@ -27,4 +27,38 @@ export async function readServerEvidence(endpoint: URL, signal: AbortSignal) {
     );
   }
   return decodeEvents(await response.json());
+}
+
+/**
+ * Script events the controlled server confirmed by the window end in a
+ * category the page did not permit then. Before the input the visitor's
+ * starting permissions apply; from the input on, the state the action left.
+ */
+export function forbiddenServerEgress(
+  events: readonly (typeof ServerEvent.Type)[],
+  window: { endEpochMs: number; inputEpochMs: number | undefined },
+  allowedBeforeInput: readonly string[],
+  allowedAfterInput: readonly string[]
+): { code: FailureCode; message: string }[] {
+  const failures: { code: FailureCode; message: string }[] = [];
+  for (const event of events) {
+    if (
+      event.type !== "script" ||
+      !event.category ||
+      event.timestamp > window.endEpochMs
+    ) {
+      continue;
+    }
+    const beforeInput =
+      window.inputEpochMs === undefined ||
+      event.timestamp < window.inputEpochMs;
+    const allowed = beforeInput ? allowedBeforeInput : allowedAfterInput;
+    if (!allowed.includes(event.category)) {
+      failures.push({
+        code: "forbidden-server-egress",
+        message: `Controlled server confirmed ${event.id} in forbidden category ${event.category}`,
+      });
+    }
+  }
+  return failures;
 }

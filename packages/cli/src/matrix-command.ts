@@ -44,19 +44,55 @@ run measures in Vercel Sandboxes by default, one cell per sandbox:
 Rerunning the same command with the same --out resumes: finished cells are
 kept. --rerun-failed also reruns cells that failed or left no result.`;
 
+const log = (line: string) => process.stderr.write(`${line}\n`);
 const list = (value: string | undefined) =>
   value
     ?.split(",")
     .map((entry) => entry.trim())
     .filter(Boolean);
 
+function merge(out: string, into: string, print: (value: unknown) => void) {
+  const name = path.basename(into);
+  const summary = mergeCells(out, name);
+  mkdirSync(into, { recursive: true });
+  writeFileSync(
+    path.join(into, "summary.json"),
+    `${JSON.stringify(summary, null, 2)}\n`
+  );
+  const archive = path.join(out, "raw.tar.zst");
+  execFileSync("tar", [
+    "--zstd",
+    "-cf",
+    archive,
+    "-C",
+    out,
+    "plan.json",
+    "cells",
+  ]);
+  const raw = {
+    archive: "raw.tar.zst",
+    release: `results-${name}`,
+    sha256: createHash("sha256").update(readFileSync(archive)).digest("hex"),
+  };
+  writeFileSync(
+    path.join(into, "raw.json"),
+    `${JSON.stringify(raw, null, 2)}\n`
+  );
+  print({
+    archive,
+    publish: `gh release create ${raw.release} ${archive} --repo inthhq/cookiebench --title "${name} raw data" --notes "Raw evidence for results/${name}. sha256 ${raw.sha256}"`,
+    summary: path.join(into, "summary.json"),
+  });
+  return 0;
+}
+
 export async function matrixCommand(
   args: readonly string[],
   print: (value: unknown) => void
 ): Promise<number> {
   const { positionals, values } = parseArgs({
-    args: [...args],
     allowPositionals: true,
+    args: [...args],
     options: {
       arms: { type: "string" },
       "arms-per-cell": { type: "string" },
@@ -115,7 +151,6 @@ export async function matrixCommand(
     return 1;
   }
   const out = path.resolve(values.out);
-  const log = (line: string) => process.stderr.write(`${line}\n`);
   let executor = localExecutor;
   if (!values.local) {
     const options = {
@@ -166,39 +201,4 @@ export async function matrixCommand(
     ),
   });
   return outcomes.every((outcome) => outcome.status === "passed") ? 0 : 2;
-}
-
-function merge(out: string, into: string, print: (value: unknown) => void) {
-  const name = path.basename(into);
-  const summary = mergeCells(out, name);
-  mkdirSync(into, { recursive: true });
-  writeFileSync(
-    path.join(into, "summary.json"),
-    `${JSON.stringify(summary, null, 2)}\n`
-  );
-  const archive = path.join(out, "raw.tar.zst");
-  execFileSync("tar", [
-    "--zstd",
-    "-cf",
-    archive,
-    "-C",
-    out,
-    "plan.json",
-    "cells",
-  ]);
-  const raw = {
-    archive: "raw.tar.zst",
-    release: `results-${name}`,
-    sha256: createHash("sha256").update(readFileSync(archive)).digest("hex"),
-  };
-  writeFileSync(
-    path.join(into, "raw.json"),
-    `${JSON.stringify(raw, null, 2)}\n`
-  );
-  print({
-    archive,
-    publish: `gh release create ${raw.release} ${archive} --repo inthhq/cookiebench --title "${name} raw data" --notes "Raw evidence for results/${name}. sha256 ${raw.sha256}"`,
-    summary: path.join(into, "summary.json"),
-  });
-  return 0;
 }

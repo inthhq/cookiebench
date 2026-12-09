@@ -170,10 +170,7 @@ export async function captureDocuments(
 
 // Capture input and beforeunload through the native binding. pagehide is best effort because its execution context may already be disappearing.
 // The input snapshot is deferred past the interaction's next paint; beforeunload and pagehide still publish synchronously.
-export function installNavigationCapture(
-  binding: string,
-  stateGlobal = "__cookiebench"
-) {
+export function installNavigationCapture(binding: string, stateGlobal: string) {
   if (window !== window.top) {
     return;
   }

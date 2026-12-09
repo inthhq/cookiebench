@@ -52,8 +52,7 @@ for (const [framework, directory, file] of cells) {
         if (!fixture.server) {
           return fixture;
         }
-        const { build, ...server } = fixture.server;
-        const production = { ...server, cwd: path.resolve(root, server.cwd) };
+        const { build, ...production } = fixture.server;
         return {
           ...fixture,
           server:

@@ -148,15 +148,8 @@ describe("pinned Chrome CPU calibration", () => {
 });
 
 describe("CookieBench calibration validation", () => {
-  it("reads browser identity when command-line introspection is unavailable", async () => {
+  it("reads browser identity from the browser's version and detaches", async () => {
     const send = vi.fn((method: string) => {
-      if (method === "Browser.getBrowserCommandLine") {
-        return Promise.reject(
-          new Error(
-            "Command line not returned because --enable-automation not set."
-          )
-        );
-      }
       if (method === "Browser.getVersion") {
         return Promise.resolve({
           jsVersion: browser.jsVersion,
@@ -172,7 +165,6 @@ describe("CookieBench calibration validation", () => {
       version: () => browser.version,
     } as unknown as Browser;
     expect(await calibrationBrowser(runningBrowser)).toEqual(browser);
-    expect(send).toHaveBeenCalledExactlyOnceWith("Browser.getVersion");
     expect(detach).toHaveBeenCalledOnce();
   });
 

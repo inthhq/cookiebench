@@ -34,6 +34,7 @@ export const FAILURE_CODES = {
   "restoration-not-ready": "incomplete",
   "sample-browser": "infrastructure",
   "server-cold-encoding": "incomplete",
+  "server-encoding-log-unavailable": "incomplete",
   "server-evidence-unavailable": "incomplete",
   "state-unavailable": "incomplete",
   "unexpected-banner": "assertion",

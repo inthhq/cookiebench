@@ -64,7 +64,9 @@ class Vercel {
   async checkVersion() {
     const [command, ...prefix] = this.options.vercel;
     const { stdout } = await run(command as string, [...prefix, "--version"]);
-    const [major = 0, minor = 0] = (/(\d+)\.(\d+)/u.exec(stdout) ?? [])
+    const [major = 0, minor = 0] = (
+      /(?<major>\d+)\.(?<minor>\d+)/u.exec(stdout) ?? []
+    )
       .slice(1)
       .map(Number);
     if (
@@ -102,8 +104,11 @@ class Vercel {
     return this.call(["copy", from, to]);
   }
 
+  /** Removing is cleanup: a sandbox that is already gone only gets a log line. */
   async remove(name: string) {
-    await this.call(["remove", name]).catch(() => undefined);
+    await this.call(["remove", name]).catch((error: unknown) =>
+      this.options.log(`[${name}] not removed: ${String(error)}`)
+    );
   }
 }
 
@@ -235,7 +240,7 @@ export function sandboxExecutor(
         } catch (error) {
           failedPolls += 1;
           if (failedPolls >= lostAfter) {
-            throw new Error(`Lost ${name}: ${String(error)}`);
+            throw new Error(`Lost ${name}`, { cause: error });
           }
         }
       }
@@ -243,7 +248,9 @@ export function sandboxExecutor(
         // oxlint-disable-next-line no-await-in-loop -- Two downloads; a missing envelope is an outcome.
         await vercel
           .copy(`${name}:${ROOT}/${file}`, path.join(cell.directory, file))
-          .catch(() => undefined);
+          .catch((error: unknown) =>
+            options.log(`[${cell.id}] no ${file}: ${String(error)}`)
+          );
       }
       return cpu;
     } finally {

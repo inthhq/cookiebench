@@ -36,17 +36,7 @@ for (const [directory, profile] of [
     const result = await runBenchmarkPromise(
       decodeRunConfig({
         ...config,
-        fixtures: config.fixtures
-          .filter((fixture) => !fixture.baseline)
-          .map((fixture) => ({
-            ...fixture,
-            server: fixture.server
-              ? {
-                  ...fixture.server,
-                  cwd: path.resolve(root, fixture.server.cwd),
-                }
-              : undefined,
-          })),
+        fixtures: config.fixtures.filter((fixture) => !fixture.baseline),
         iterations: 1,
         profile: profileConfig,
         scenarios: config.scenarios.filter((scenario) =>

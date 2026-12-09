@@ -16,8 +16,7 @@ import {
 } from "node:fs";
 import path from "node:path";
 
-import type { Cell } from "@cookiebench/matrix";
-import { cellConfig } from "@cookiebench/matrix";
+import type { Cell, cellConfig } from "@cookiebench/matrix";
 
 export type CellStatus = "passed" | "failed" | "incomplete" | "error";
 
@@ -44,7 +43,7 @@ export interface CellRun {
  */
 export interface Executor {
   readonly concurrency: number;
-  run(cell: CellRun): Promise<{
+  readonly run: (cell: CellRun) => Promise<{
     readonly attempts: number;
     readonly error?: string;
     readonly host?: { readonly cpu: string };

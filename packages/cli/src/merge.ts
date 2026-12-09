@@ -105,7 +105,6 @@ function rows(cell: Cell, family: { comparisons: number; id: string }) {
     .map((fixture) => {
       const own = summaries.filter((entry) => entry.fixtureId === fixture.id);
       const load = own.find((entry) => entry.scenarioId === "load");
-      const metric = (entry: CellSummary, key: string) => entry.metrics[key];
       return {
         cell: cell.outcome.id,
         fixture: fixture.id,
@@ -118,11 +117,11 @@ function rows(cell: Cell, family: { comparisons: number; id: string }) {
                 "action.followup-input-to-next-paint"
               ),
               followupInputToNextPaintExcluded:
-                (metric(entry, "action.followup-input-to-next-paint")
+                (entry.metrics["action.followup-input-to-next-paint"]
                   ?.excluded ?? 0) > 0,
               inputToNextPaint: median(entry, "action.input-to-next-paint"),
               inputToNextPaintExcluded:
-                (metric(entry, "action.input-to-next-paint")?.excluded ?? 0) >
+                (entry.metrics["action.input-to-next-paint"]?.excluded ?? 0) >
                 0,
               reasons: entry.correctness.reasons,
               status: cellStatus(entry),
