@@ -16,6 +16,8 @@ export interface FixtureBridge {
 declare global {
   interface Window {
     __cookiebench: FixtureBridge;
+    /** Data attributes a vendor's bootstrap asks for on the page's own script. */
+    __cookiebenchPageScript?: Readonly<Record<string, string>>;
   }
 }
 
@@ -66,7 +68,7 @@ export function installPageInteraction(): void {
     }
   });
   const workload = document.createElement("script");
-  workload.dataset.osano = "ESSENTIAL";
+  Object.assign(workload.dataset, window.__cookiebenchPageScript);
   workload.type = "module";
   workload.src = "/page-assets/reading-list.js";
   document.head.append(workload);

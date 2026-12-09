@@ -527,11 +527,16 @@ export const installKetch = () => installCompetitor("ketch", ketch);
 
 export const installOneTrust = () => installCompetitor("onetrust", oneTrust);
 
-export const installOsano = () =>
-  installCompetitor("osano", osano, (script, category) => {
+export const installOsano = () => {
+  // Osano blocks scripts it can't classify. The bootstrap runs in <head>,
+  // before the page adds its reading-list script, so that script carries
+  // this attribute before Osano sees it.
+  window.__cookiebenchPageScript = { osano: "ESSENTIAL" };
+  return installCompetitor("osano", osano, (script, category) => {
     script.dataset.osano =
       category === "measurement" ? "ANALYTICS" : "MARKETING";
   });
+};
 
 export const installUsercentrics = () =>
   installCompetitor("usercentrics", usercentrics);

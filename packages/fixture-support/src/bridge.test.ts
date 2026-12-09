@@ -35,7 +35,7 @@ describe("public consent observation bridge", () => {
     expect(addEventListener).toHaveBeenCalledTimes(1);
     expect(append).toHaveBeenCalledTimes(1);
     expect(resource.src).toBe("/page-assets/reading-list.js");
-    expect(resource.dataset).toEqual({ osano: "ESSENTIAL" });
+    expect(resource.dataset).toEqual({});
   });
   it("does not infer a choice or persistence from a resolved policy", () => {
     updateBridge({
