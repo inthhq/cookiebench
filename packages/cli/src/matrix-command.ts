@@ -12,13 +12,16 @@ import { localExecutor } from "./local.ts";
 import { mergeCells } from "./merge.ts";
 import { prepareSnapshot, sandboxExecutor } from "./sandbox.ts";
 
-export const MATRIX_HELP = `cookiebench matrix plan [filters]
+export const MATRIX_HELP = `cookiebench matrix plan [filters] [--configs <dir>]
 cookiebench matrix run --out <dir> [filters] [--local] [--rerun-failed]
 cookiebench matrix merge --out <dir> --into results/<name>
 
 merge writes results/<name>/summary.json from every measured cell, and packs
 the cells' raw evidence into <dir>/raw.tar.zst for the release named in
 results/<name>/raw.json.
+
+plan lists the cells; --configs also writes each cell's run configuration
+to <dir>/<cell>.json for \`cookiebench run --config\`.
 
 Filters:
   --only <names>         Apps (with-inth-react) or frameworks (react), comma-separated
@@ -97,6 +100,7 @@ export async function matrixCommand(
       arms: { type: "string" },
       "arms-per-cell": { type: "string" },
       concurrency: { default: "40", type: "string" },
+      configs: { type: "string" },
       "cpu-attempts": { default: "5", type: "string" },
       "cpu-model": { type: "string" },
       into: { type: "string" },
@@ -143,6 +147,15 @@ export async function matrixCommand(
       ...(values.warmups ? { warmups: Number(values.warmups) } : {}),
     });
   if (subcommand === "plan") {
+    if (values.configs) {
+      mkdirSync(values.configs, { recursive: true });
+      for (const cell of cells) {
+        writeFileSync(
+          path.join(values.configs, `${cell.id}.json`),
+          `${JSON.stringify(configFor(cell, false), null, 2)}\n`
+        );
+      }
+    }
     print({ cells: cells.map((cell) => cell.id), count: cells.length });
     return 0;
   }
