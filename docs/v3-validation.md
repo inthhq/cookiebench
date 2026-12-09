@@ -44,7 +44,7 @@ For comparable page impact, select the load-only scenario and retain both fixtur
 
 ```sh
 pnpm cookiebench run --config benchmarks/with-c15t-react/run.json --scenario load --iterations 30 --warmups 3 --output artifacts/react-load.json
-pnpm cookiebench compare --baseline artifacts/react-load.json --candidate artifacts/react-load.json --metric page.lcp
+pnpm cookiebench compare --file artifacts/react-load.json --metric page.lcp
 ```
 
 Raw envelopes remain immutable, including failed attempts. Database retries deduplicate by run identity and content; a changed fixture creates a new run. Historical JSON imports retain unknown units and cannot enter these comparisons.

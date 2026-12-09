@@ -36,7 +36,7 @@ function lcpElement(sample: Sample) {
 /** Attribution uses the same eligible observations as the absolute LCP summary. */
 export function summarizeLcpAttribution(
   samples: readonly Sample[],
-  context?: MetricContext
+  context: MetricContext
 ): LcpAttributionSummary {
   const elements = new Map<string, LcpAttributionSummary["elements"][number]>();
   let missing = 0;
@@ -69,13 +69,13 @@ export function lcpComparison(
   metricKey: string,
   baseline: readonly Sample[],
   candidate: readonly Sample[],
-  contexts?: { baseline: MetricContext; candidate: MetricContext }
+  contexts: { baseline: MetricContext; candidate: MetricContext }
 ) {
   return metricKey === "page.lcp"
     ? {
         lcpAttribution: {
-          baseline: summarizeLcpAttribution(baseline, contexts?.baseline),
-          candidate: summarizeLcpAttribution(candidate, contexts?.candidate),
+          baseline: summarizeLcpAttribution(baseline, contexts.baseline),
+          candidate: summarizeLcpAttribution(candidate, contexts.candidate),
         },
       }
     : {};

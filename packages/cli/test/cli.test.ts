@@ -147,7 +147,7 @@ test("compare records a declared comparison family and requires both family flag
   const directory = await mkdtemp(nodePath.join(tmpdir(), "cookiebench-cli-"));
   const path = nodePath.join(directory, "paired.json");
   await writeFile(path, JSON.stringify(envelope));
-  const compare = ["compare", "--baseline", path, "--candidate", path];
+  const compare = ["compare", "--file", path];
   const unlabeled = await invoke([...compare, "--family-size", "6"]);
   expect(unlabeled.code).toBe(1);
   expect(unlabeled.stderr).toContain("--family and --family-size");
@@ -163,7 +163,7 @@ test("compare records a declared comparison family and requires both family flag
     comparisons: 6,
     family: "batch:test",
     familyLevel: 0.95,
-    intervalLevel: 1 - 0.05 / 12,
+    intervalLevel: 0.995_833_333_333_333_3,
     intervals: 12,
     method: "bonferroni",
   });

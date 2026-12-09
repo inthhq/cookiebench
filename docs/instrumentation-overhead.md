@@ -4,8 +4,8 @@
 
 ```sh
 pnpm cookiebench instrumentation audit --iterations 30 --warmups 3 --seed 20260927 --output artifacts/overhead-reference.json
-pnpm cookiebench compare --baseline artifacts/overhead-reference.json --candidate artifacts/overhead-reference.json --metric custom.audit.task-duration
-pnpm cookiebench compare --baseline artifacts/overhead-reference.json --candidate artifacts/overhead-reference.json --metric custom.audit.lcp
+pnpm cookiebench compare --file artifacts/overhead-reference.json --metric custom.audit.task-duration
+pnpm cookiebench compare --file artifacts/overhead-reference.json --metric custom.audit.lcp
 ```
 
 For a production framework baseline, pass its normal paired configuration. The CLI selects its unique baseline fixture. Select a single fresh, cold load scenario; the audit does not exercise consent actions.

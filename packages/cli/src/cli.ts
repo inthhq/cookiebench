@@ -35,7 +35,7 @@ Usage: cookiebench <command> [options]
 
   run                      Execute a validated fixture/scenario configuration
   cpu calibrate            Save Chrome's low/mid CPU calibration for this host/browser
-  compare                  Compare compatible baseline and candidate envelopes
+  compare                  Compare each CMP in an envelope with its baseline
   report                   Summarize every attempt, including missing measurements
   capabilities verify      Execute consent checks and save their evidence
   instrumentation audit    Compare minimal and full collectors on the same baseline page
@@ -53,9 +53,7 @@ Options:
   --scenario <id>          Run only one declared scenario, e.g. load
   --seed <integer>          Recorded execution-order seed, default 1
   --output <file>           New local envelope, never overwrite an existing file
-  --file <file>             Result envelope for report/db ingest/import legacy
-  --baseline <file>         Baseline envelope for compare
-  --candidate <file>        Candidate envelope for compare
+  --file <file>             Result envelope for compare/report/db ingest/import legacy
   --metric <key>            Registered metric, default page.lcp
   --family <id>             Comparison family shared by several compare calls
   --family-size <count>     Comparisons declared in --family; sets the adjusted level
@@ -67,7 +65,7 @@ Options:
 Examples:
   pnpm cookiebench run --reference correct --iterations 2 --warmups 0 --output artifacts/smoke.json
   pnpm cookiebench run --config benchmarks/example/run.json --output artifacts/run.json
-  pnpm cookiebench compare --baseline artifacts/baseline.json --candidate artifacts/cmp.json --metric page.lcp
+  pnpm cookiebench compare --file artifacts/run.json --metric page.lcp
   pnpm cookiebench report --file artifacts/run.json
   pnpm cookiebench capabilities verify --reference correct --iterations 1 --warmups 0
   pnpm cookiebench db migrate
@@ -85,8 +83,6 @@ Reference fixtures validate the instrument; they are not vendor performance resu
 `;
 
 const options = {
-  baseline: { type: "string" },
-  candidate: { type: "string" },
   config: { type: "string" },
   "cpu-calibration": { type: "string" },
   "cpu-tier": { type: "string" },
@@ -525,12 +521,7 @@ export async function main(
         return await reportCommand(values, databaseUrl, print);
       }
       case "compare": {
-        const baseline = await readEnvelope(
-          required(values.baseline, "--baseline")
-        );
-        const candidate = await readEnvelope(
-          required(values.candidate, "--candidate")
-        );
+        const envelope = await readEnvelope(required(values.file, "--file"));
         if (
           (values.family === undefined) !==
           (values["family-size"] === undefined)
@@ -538,8 +529,7 @@ export async function main(
           throw new Error("--family and --family-size must be used together.");
         }
         const analysis = compareResults(
-          baseline,
-          candidate,
+          envelope,
           values.metric ?? "page.lcp",
           values.family === undefined
             ? {}
@@ -560,7 +550,7 @@ export async function main(
         const persistence = values.database
           ? await saveAnalysis(
               databaseUrl(),
-              [baseline.manifest.id, candidate.manifest.id],
+              analysis.sourceRunIds,
               ANALYSIS_VERSION,
               analysis
             )

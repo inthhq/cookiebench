@@ -814,9 +814,7 @@ async function executeBatch(
             path.join(directory, `compare-${metric}`),
             [
               "compare",
-              "--baseline",
-              envelopeFile,
-              "--candidate",
+              "--file",
               envelopeFile,
               "--metric",
               metric,
@@ -827,7 +825,7 @@ async function executeBatch(
             ]
           );
           analyses.push({
-            ...compareResults(envelope, envelope, metric, { family }),
+            ...compareResults(envelope, metric, { family }),
             execution: comparison,
           });
         }

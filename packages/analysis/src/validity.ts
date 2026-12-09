@@ -47,7 +47,7 @@ export function measurementValidity(
   manifest: RunManifest,
   fixture: Pick<FixtureConfig, "artifactPolicy">,
   metricKey: string,
-  scenario?: Pick<ScenarioConfig, "action">
+  scenario: Pick<ScenarioConfig, "action">
 ): string[] {
   const hash = manifest.environment.collectorSourceHash;
   const invalidation =
@@ -99,7 +99,7 @@ export function measurementValidity(
       reason =
         "web-vitals callback delivery and unfinished aggregation did not enforce a native entry-time cutoff";
     } else if (
-      scenario?.action !== "load" &&
+      scenario.action !== "load" &&
       ACTION_WINDOW_METRICS.has(metricKey)
     ) {
       reason =
@@ -117,8 +117,7 @@ export function measurementValidity(
 export interface MetricContext {
   manifest: RunManifest;
   fixture: Pick<FixtureConfig, "artifactPolicy">;
-  scenario?: Pick<ScenarioConfig, "action"> &
-    Partial<Pick<ScenarioConfig, "observationMs">>;
+  scenario: Pick<ScenarioConfig, "action" | "observationMs">;
 }
 
 /**
@@ -136,25 +135,21 @@ function censoredEndpoints(action: ScenarioConfig["action"]): string[] {
     : ["action.dismissed", "action.consent-effective"];
 }
 
-function collectorValidity(key: string, context?: MetricContext): string[] {
-  return context
-    ? measurementValidity(
-        context.manifest,
-        context.fixture,
-        key,
-        context.scenario
-      )
-    : [];
+function collectorValidity(key: string, context: MetricContext): string[] {
+  return measurementValidity(
+    context.manifest,
+    context.fixture,
+    key,
+    context.scenario
+  );
 }
 
-/** The observation window for a metric that can be right-censored, if any. */
 export function censoringWindow(
   key: string,
-  context?: MetricContext
+  context: MetricContext
 ): number | undefined {
-  const scenario = context?.scenario;
-  return scenario?.observationMs !== undefined &&
-    censoredEndpoints(scenario.action).includes(key)
+  const { scenario } = context;
+  return censoredEndpoints(scenario.action).includes(key)
     ? scenario.observationMs
     : undefined;
 }
@@ -163,7 +158,7 @@ export function censoringWindow(
 function sampleExclusions(
   sample: Sample,
   key: string,
-  context?: MetricContext
+  context: MetricContext
 ): string[] {
   const reasons: string[] = [];
   const censorable = censoringWindow(key, context) !== undefined;
@@ -193,7 +188,7 @@ function sampleExclusions(
 export function metricEligibility(
   sample: Sample,
   key: string,
-  context?: MetricContext
+  context: MetricContext
 ): string[] {
   const reasons = collectorValidity(key, context);
   const measurement = sample.measurements.find((item) => item.key === key);
@@ -215,7 +210,7 @@ export function metricEligibility(
 export function isRightCensored(
   sample: Sample,
   key: string,
-  context?: MetricContext
+  context: MetricContext
 ): boolean {
   const window = censoringWindow(key, context);
   if (

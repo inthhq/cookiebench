@@ -1,66 +1,92 @@
 import { decodeAnalysis } from "@cookiebench/schema";
 import type {
   FixtureConfig,
+  Measurement,
   ResultEnvelope,
   Sample,
   ScenarioConfig,
 } from "@cookiebench/schema";
 import { describe, expect, it } from "vitest";
 
-import { calibrationArtifact } from "../../schema/test/cpu-calibration-fixture.ts";
-import {
-  compareResults,
-  pairedDifferences,
-  percentile,
-  summarize,
-} from "./index.ts";
-import { INVALIDATED_COLLECTORS } from "./validity.ts";
+import { compareResults } from "./index.ts";
+import { percentile, summarize } from "./summary.ts";
 
 const runId = "11111111-1111-4111-8111-111111111111";
-const sample = (value: number, index = 0): Sample => ({
+const fixtureCodes: Record<string, number> = {
+  baseline: 0,
+  vendor: 1,
+  "vendor-a": 2,
+  "vendor-b": 3,
+};
+const requests = (value: number): Measurement[] => [
+  {
+    key: "initial.requests",
+    method: "passive-v1",
+    status: "measured",
+    unit: "count",
+    value,
+  },
+];
+const lcp = (value: number): Measurement[] => [
+  {
+    key: "page.lcp",
+    method: "native-lcp",
+    status: "measured",
+    unit: "ms",
+    value,
+  },
+];
+const sample = (
+  fixtureId: string,
+  index: number,
+  measurements: Measurement[] = requests(1),
+  overrides: Partial<Sample> = {}
+): Sample => ({
   attempt: 0,
   failures: [],
-  fixtureId: "baseline",
-  id: `22222222-2222-4222-8222-${String(index).padStart(12, "0")}`,
+  fixtureId,
+  id: `22222222-2222-4222-8222-${fixtureCodes[fixtureId]}${String(index).padStart(11, "0")}`,
   iteration: index,
-  measurements: [
-    {
-      key: "initial.requests",
-      method: "passive-v1",
-      status: "measured",
-      unit: "count",
-      value,
-    },
-  ],
+  measurements,
   pairId: `pair-${index}`,
   runId,
   scenarioId: "load",
   status: "passed",
+  ...overrides,
 });
-const fixture: FixtureConfig = {
+const series = (
+  fixtureId: string,
+  values: readonly number[],
+  measurements: (value: number) => Measurement[] = requests
+) =>
+  values.map((value, index) => sample(fixtureId, index, measurements(value)));
+const repeat = (count: number, value: number) =>
+  Array.from({ length: count }, () => value);
+
+const fixture = (id: string, baseline = false): FixtureConfig => ({
   adapter: {
     accept: "#accept",
     banner: "#banner",
     reject: "#reject",
     stateGlobal: "state",
   },
-  baseline: true,
+  baseline,
   configurationHash: "config",
   framework: "react",
   frameworkVersion: "19",
-  id: "baseline",
+  id,
   mode: "hosted",
-  product: "baseline",
+  product: id,
   revision: "1",
   schemaVersion: 3,
   url: "http://localhost:3000",
   version: "1",
-};
+});
 const scenario: ScenarioConfig = {
   action: "load",
   actionDeadlineMs: 1000,
   cache: "cold",
-  expectedBanner: false,
+  expectedBanner: true,
   followupOffsetMs: 100,
   id: "load",
   input: "pointer",
@@ -70,73 +96,106 @@ const scenario: ScenarioConfig = {
   visitor: "fresh",
   workload: { categories: ["analytics"], scriptCount: 1 },
 };
-/** One-fixture envelope with fixture overrides. */
-const served = (
-  input: ResultEnvelope,
-  overrides: Partial<FixtureConfig>
+const manifest: ResultEnvelope["manifest"] = {
+  collectorVersion: "v3",
+  createdAt: "2026-09-27T12:00:00Z",
+  environment: { os: "linux" },
+  id: runId,
+  methodologyVersion: "v3",
+  profile: {
+    cpuSlowdown: 1,
+    deviceScaleFactor: 1,
+    id: "desktop",
+    isMobile: false,
+    locale: "en-US",
+    network: {
+      downloadBytesPerSecond: 100_000,
+      latencyMs: 0,
+      uploadBytesPerSecond: 100_000,
+    },
+    region: "US",
+    viewport: { height: 720, width: 1280 },
+  },
+  seed: 42,
+  versions: { browser: "140.0" },
+};
+/** One run holding the baseline and the CMP fixtures with the given samples. */
+const run = (
+  samples: readonly Sample[],
+  overrides: Partial<ResultEnvelope> = {}
 ): ResultEnvelope => ({
-  ...input,
-  fixtures: [{ ...input.fixtures[0], ...overrides } as FixtureConfig],
-});
-const envelope = (candidate = false): ResultEnvelope => ({
   artifacts: [],
   capabilities: [],
-  fixtures: [
-    { ...fixture, baseline: !candidate, id: candidate ? "vendor" : "baseline" },
-  ],
-  manifest: {
-    collectorVersion: "v3",
-    createdAt: "2026-09-27T12:00:00Z",
-    environment: { os: "linux" },
-    id: runId,
-    methodologyVersion: "v3",
-    profile: {
-      cpuSlowdown: 1,
-      deviceScaleFactor: 1,
-      id: "desktop",
-      isMobile: false,
-      locale: "en-US",
-      network: {
-        downloadBytesPerSecond: 100_000,
-        latencyMs: 0,
-        uploadBytesPerSecond: 100_000,
-      },
-      region: "US",
-      viewport: { height: 720, width: 1280 },
-    },
-    seed: 42,
-    versions: { chromium: "123" },
-  },
-  samples: Array.from({ length: 30 }, (_, index) => ({
-    ...sample(candidate ? 2 : 1, index),
-    fixtureId: candidate ? "vendor" : "baseline",
-  })),
-  scenarios: [{ ...scenario, expectedBanner: candidate }],
+  fixtures: [fixture("baseline", true), fixture("vendor")],
+  manifest,
+  samples: [...samples],
+  scenarios: [scenario],
   schemaVersion: 3,
-  status: "passed",
+  status: "incomplete",
+  ...overrides,
 });
+/** 30 pairs: the baseline records one request and the CMP two. */
+const standard = () =>
+  run([
+    ...series("baseline", repeat(30, 1)),
+    ...series("vendor", repeat(30, 2)),
+  ]);
+const withFixtures = (
+  input: ResultEnvelope,
+  change: (item: FixtureConfig) => FixtureConfig
+): ResultEnvelope => ({ ...input, fixtures: input.fixtures.map(change) });
+const withSamples = (
+  input: ResultEnvelope,
+  fixtureId: string,
+  change: (item: Sample, index: number) => Sample
+): ResultEnvelope => {
+  let index = -1;
+  return {
+    ...input,
+    samples: input.samples.map((item) => {
+      if (item.fixtureId !== fixtureId) {
+        return item;
+      }
+      index += 1;
+      return change(item, index);
+    }),
+  };
+};
+const context = {
+  fixture: fixture("baseline", true),
+  manifest,
+  scenario,
+};
 
 describe("deterministic aggregation", () => {
   it("retains fractional means without creating fabricated resource arrays", () => {
     expect(
-      summarize([sample(1), sample(2, 1)], "initial.requests")
+      summarize(
+        [sample("baseline", 0, requests(1)), sample("baseline", 1, requests(2))],
+        "initial.requests",
+        context
+      )
     ).toMatchObject({ mean: 1.5, median: 1.5, p75: 1.75 });
   });
   it("preserves missing and failed counts without turning missing into zero", () => {
-    const failed: Sample = {
-      ...sample(0, 1),
-      failures: [{ code: "missing-banner", message: "Expected banner absent" }],
-      measurements: [],
+    const failed = sample("baseline", 1, [], {
+      failures: [{ code: "banner-missing", message: "Expected banner absent" }],
       status: "failed",
-    };
-    expect(summarize([sample(2), failed], "initial.requests")).toMatchObject({
+    });
+    expect(
+      summarize(
+        [sample("baseline", 0, requests(2)), failed],
+        "initial.requests",
+        context
+      )
+    ).toMatchObject({
       attempts: 2,
       failed: 1,
       mean: 2,
       measured: 1,
       missing: 1,
     });
-    expect(summarize([failed], "initial.requests")).toMatchObject({
+    expect(summarize([failed], "initial.requests", context)).toMatchObject({
       mean: null,
       median: null,
       p75: null,
@@ -145,64 +204,48 @@ describe("deterministic aggregation", () => {
   it("uses R-7 percentiles and rejects nonfinite data", () => {
     expect(percentile([4, 1, 3, 2], 0.75)).toBe(3.25);
     expect(percentile([], 0.75)).toBeNull();
-    expect(() => percentile([Number.NaN], 0.75)).toThrow();
+    expect(() => percentile([Number.NaN], 0.75)).toThrow(/finite/u);
   });
   it("keeps signed paired differences and withholds small-sample intervals", () => {
-    expect(
-      pairedDifferences([sample(3)], [sample(1)], "initial.requests")
-    ).toMatchObject({
+    const [comparison] = compareResults(
+      run([sample("baseline", 0, requests(3)), sample("vendor", 0, requests(1))]),
+      "initial.requests"
+    ).comparisons;
+    expect(comparison?.paired).toMatchObject({
       conclusion: "inconclusive",
       confidenceInterval: null,
       count: 1,
       medianDifference: -2,
     });
+    const unmatched = run([
+      sample("baseline", 0, requests(3)),
+      sample("vendor", 0, requests(1), { pairId: "different" }),
+    ]);
     expect(
-      pairedDifferences(
-        [sample(3)],
-        [{ ...sample(1), pairId: "different" }],
-        "initial.requests"
-      ).count
+      compareResults(unmatched, "initial.requests").comparisons[0]?.paired.count
     ).toBe(0);
   });
   it("reports the change in p75 separately from the p75 of pair differences", () => {
-    const timing = (fixtureId: string, value: number, index: number) => ({
-      ...sample(0, index),
-      fixtureId,
-      measurements: [
-        {
-          key: "page.lcp",
-          method: "native-lcp",
-          status: "measured" as const,
-          unit: "ms" as const,
-          value,
-        },
-      ],
-    });
-    const paired = pairedDifferences(
-      [100, 200, 100, 100].map((value, index) =>
-        timing("baseline", value, index)
-      ),
-      [200, 100, 100, 100].map((value, index) =>
-        timing("vendor", value, index)
-      ),
+    const analysis = compareResults(
+      run([
+        ...series("baseline", [100, 200, 100, 100], lcp),
+        ...series("vendor", [200, 100, 100, 100], lcp),
+      ]),
       "page.lcp"
     );
     // Both arms have p75 125 ms, but the within-pair differences have p75 25 ms.
-    expect(paired).toMatchObject({
+    expect(analysis.comparisons[0]?.paired).toMatchObject({
       p75Delta: { confidenceInterval: null, estimate: 0 },
       pairDifferenceP75: 25,
     });
-    expect(paired).not.toHaveProperty("p75Difference");
+    expect(decodeAnalysis(analysis)).toEqual(analysis);
   });
   it("compares valid pairs deterministically and never grades the baseline", () => {
-    const result = compareResults(
-      envelope(),
-      envelope(true),
-      "initial.requests"
-    );
+    const result = compareResults(standard(), "initial.requests");
+    expect(compareResults(standard(), "initial.requests")).toEqual(result);
     expect(
-      compareResults(envelope(), envelope(true), "initial.requests")
-    ).toEqual(result);
+      result.comparisons.map((comparison) => comparison.candidateFixtureId)
+    ).toEqual(["vendor"]);
     expect(result.comparisons[0]).toMatchObject({
       eligible: true,
       paired: {
@@ -213,20 +256,14 @@ describe("deterministic aggregation", () => {
         p75Delta: { confidenceInterval: { high: 1, low: 1 }, estimate: 1 },
       },
     });
-    expect(result).not.toHaveProperty("score");
+    expect(result.sourceRunIds).toEqual([runId]);
     expect(decodeAnalysis(result)).toEqual(result);
   });
   it("withholds missing measured remote identity while retaining paired observations", () => {
-    const candidate = envelope(true);
     const result = compareResults(
-      envelope(),
-      {
-        ...candidate,
-        fixtures: candidate.fixtures.map((item) => ({
-          ...item,
-          artifactPolicy: "mutable-network",
-        })),
-      },
+      withFixtures(standard(), (item) =>
+        item.baseline ? item : { ...item, artifactPolicy: "mutable-network" }
+      ),
       "initial.requests"
     );
     expect(result.comparisons[0]).toMatchObject({
@@ -237,22 +274,6 @@ describe("deterministic aggregation", () => {
       "identity is missing"
     );
   });
-  it.each(["methodologyVersion", "collectorVersion"] as const)(
-    "rejects incompatible %s",
-    (field) => {
-      const candidate = envelope(true);
-      expect(() =>
-        compareResults(
-          envelope(),
-          {
-            ...candidate,
-            manifest: { ...candidate.manifest, [field]: "other" },
-          },
-          "initial.requests"
-        )
-      ).toThrow(/Incompatible/u);
-    }
-  );
   it("pairs a CMP in another mode only with a baseline from its own server", () => {
     const server = {
       cwd: "fixture",
@@ -260,176 +281,64 @@ describe("deterministic aggregation", () => {
       readinessUrl: "http://localhost:3000/health",
       start: { args: ["start"], command: "pnpm" },
     };
-    const baseline = envelope();
-    const candidate = envelope(true);
+    const served = (candidate: Partial<FixtureConfig>) =>
+      withFixtures(standard(), (item) =>
+        item.baseline
+          ? { ...item, server }
+          : { ...item, mode: "manifest", server, ...candidate }
+      );
     expect(
-      compareResults(
-        served(baseline, { server }),
-        served(candidate, { mode: "manifest", server }),
-        "initial.requests"
-      ).comparisons
+      compareResults(served({}), "initial.requests").comparisons
     ).toHaveLength(1);
     expect(() =>
       compareResults(
-        served(baseline, { server }),
-        served(candidate, {
-          mode: "manifest",
-          server: { ...server, cwd: "other" },
-        }),
+        served({ server: { ...server, cwd: "other" } }),
         "initial.requests"
       )
     ).toThrow(/compatible baseline/u);
     expect(() =>
       compareResults(
-        baseline,
-        served(candidate, { mode: "manifest" }),
+        withFixtures(standard(), (item) =>
+          item.baseline ? item : { ...item, mode: "manifest" }
+        ),
         "initial.requests"
       )
     ).toThrow(/compatible baseline/u);
   });
-  it("rejects different windows, framework versions, profiles and methods", () => {
-    const candidate = envelope(true);
+  it("rejects other framework versions and mixed collection methods", () => {
     expect(() =>
       compareResults(
-        envelope(),
-        { ...candidate, scenarios: [{ ...scenario, observationMs: 999 }] },
-        "initial.requests"
-      )
-    ).toThrow(/Incompatible scenario/u);
-    expect(() =>
-      compareResults(
-        envelope(),
-        {
-          ...candidate,
-          fixtures: [
-            {
-              ...fixture,
-              baseline: false,
-              frameworkVersion: "20",
-              id: "vendor",
-            },
-          ],
-        },
+        withFixtures(standard(), (item) =>
+          item.baseline ? item : { ...item, frameworkVersion: "20" }
+        ),
         "initial.requests"
       )
     ).toThrow(/compatible baseline/u);
     expect(() =>
       compareResults(
-        envelope(),
-        {
-          ...candidate,
-          manifest: {
-            ...candidate.manifest,
-            profile: { ...candidate.manifest.profile, cpuSlowdown: 4 },
-          },
-        },
-        "initial.requests"
-      )
-    ).toThrow(/profile/u);
-    expect(() =>
-      compareResults(
-        envelope(),
-        {
-          ...candidate,
-          samples: candidate.samples.map((item) => ({
-            ...item,
-            measurements: item.measurements.map((measurement) => ({
-              ...measurement,
-              method: "different",
-            })),
+        withSamples(standard(), "vendor", (item) => ({
+          ...item,
+          measurements: item.measurements.map((measurement) => ({
+            ...measurement,
+            method: "different",
           })),
-        },
+        })),
         "initial.requests"
       )
     ).toThrow(/methods/u);
-  });
-  it("compares one reused calibration and rejects a new calibration with the same numeric rate", () => {
-    const baseline = envelope();
-    const candidate = envelope(true);
-    const profile = {
-      ...baseline.manifest.profile,
-      cpuCalibration: { artifact: calibrationArtifact, tier: "mid" as const },
-      cpuSlowdown: 2,
-    };
-    const calibratedBaseline = {
-      ...baseline,
-      manifest: { ...baseline.manifest, profile },
-    };
-    const calibratedCandidate = {
-      ...candidate,
-      manifest: { ...candidate.manifest, profile },
-    };
-    expect(() =>
-      compareResults(
-        calibratedBaseline,
-        calibratedCandidate,
-        "initial.requests"
-      )
-    ).not.toThrow();
-    expect(() =>
-      compareResults(
-        calibratedBaseline,
-        {
-          ...calibratedCandidate,
-          manifest: {
-            ...calibratedCandidate.manifest,
-            profile: {
-              ...profile,
-              cpuCalibration: {
-                ...profile.cpuCalibration,
-                artifact: {
-                  ...calibrationArtifact,
-                  id: "33333333-3333-4333-8333-333333333333",
-                },
-              },
-            },
-          },
-        },
-        "initial.requests"
-      )
-    ).toThrow(/profile/u);
-    expect(() =>
-      compareResults(calibratedBaseline, candidate, "initial.requests")
-    ).toThrow(/profile/u);
   });
 });
 
 const delta = (index: number) => ((index * 37) % 30) - 10 + index * 0.13;
 
 describe("family-wise interval control", () => {
-  const lcp = (
-    fixtureId: string,
-    value: number,
-    index: number,
-    offset = 0
-  ): Sample => ({
-    ...sample(0, index + offset),
-    fixtureId,
-    measurements: [
-      {
-        key: "page.lcp",
-        method: "native-lcp",
-        status: "measured",
-        unit: "ms",
-        value,
-      },
-    ],
-    pairId: `pair-${index}`,
-  });
   it("records the declared family and widens intervals to its Bonferroni level", () => {
     // Seven of 30 pairs go the other way: clear for one comparison, not across 90.
-    const candidate = envelope(true);
-    const shifted: ResultEnvelope = {
-      ...candidate,
-      samples: candidate.samples.map((item, index) => ({
-        ...item,
-        measurements: item.measurements.map((measurement) => ({
-          ...measurement,
-          value: index < 7 ? 0 : 2,
-        })),
-      })),
-    };
-    const single = compareResults(envelope(), shifted, "initial.requests");
+    const shifted = withSamples(standard(), "vendor", (item, index) => ({
+      ...item,
+      measurements: requests(index < 7 ? 0 : 2),
+    }));
+    const single = compareResults(shifted, "initial.requests");
     expect(single.multiplicity).toEqual({
       comparisons: 1,
       family: "compare-invocation",
@@ -439,49 +348,48 @@ describe("family-wise interval control", () => {
       method: "bonferroni",
     });
     expect(single.comparisons[0]?.paired.conclusion).toBe("candidate-higher");
-    const family = compareResults(envelope(), shifted, "initial.requests", {
+    const family = compareResults(shifted, "initial.requests", {
       family: { comparisons: 90, id: "batch:test" },
     });
     expect(family.multiplicity).toMatchObject({
       comparisons: 90,
       family: "batch:test",
-      intervalLevel: 1 - 0.05 / 180,
+      intervalLevel: 0.999_722_222_222_222_2,
       intervals: 180,
     });
     expect(family.comparisons[0]?.paired).toMatchObject({
       conclusion: "inconclusive",
-      confidenceInterval: { level: 1 - 0.05 / 180 },
-      p75Delta: { confidenceInterval: { level: 1 - 0.05 / 180 } },
+      confidenceInterval: { level: 0.999_722_222_222_222_2 },
+      p75Delta: { confidenceInterval: { level: 0.999_722_222_222_222_2 } },
     });
     expect(decodeAnalysis(family)).toEqual(family);
     expect(() =>
-      compareResults(envelope(), shifted, "initial.requests", {
+      compareResults(shifted, "initial.requests", {
         family: { comparisons: 0, id: "too-small" },
       })
     ).toThrow(/fewer than the 1/u);
   });
   it("draws a separate deterministic bootstrap stream for each comparison", () => {
-    const baseline: ResultEnvelope = {
-      ...envelope(),
-      samples: Array.from({ length: 30 }, (_, index) =>
-        lcp("baseline", 500, index)
-      ),
-    };
-    const original = envelope(true);
-    const candidate: ResultEnvelope = {
-      ...original,
-      fixtures: ["vendor-a", "vendor-b"].map((id) => ({
-        ...fixture,
-        baseline: false,
-        id,
-      })),
-      samples: ["vendor-a", "vendor-b"].flatMap((id, cell) =>
-        Array.from({ length: 30 }, (_, index) =>
-          lcp(id, 500 + delta(index), index, cell * 30)
-        )
-      ),
-    };
-    const analysis = compareResults(baseline, candidate, "page.lcp");
+    const input = run(
+      [
+        ...series("baseline", repeat(30, 500), lcp),
+        ...["vendor-a", "vendor-b"].flatMap((id) =>
+          series(
+            id,
+            repeat(30, 0).map((_, index) => 500 + delta(index)),
+            lcp
+          )
+        ),
+      ],
+      {
+        fixtures: [
+          fixture("baseline", true),
+          fixture("vendor-a"),
+          fixture("vendor-b"),
+        ],
+      }
+    );
+    const analysis = compareResults(input, "page.lcp");
     const [first, second] = analysis.comparisons.map(
       (comparison) => comparison.paired
     );
@@ -489,53 +397,18 @@ describe("family-wise interval control", () => {
     expect(first?.medianDifference).toBe(second?.medianDifference);
     expect(first?.confidenceInterval).not.toBeNull();
     expect(first?.confidenceInterval).not.toEqual(second?.confidenceInterval);
-    expect(compareResults(baseline, candidate, "page.lcp")).toEqual(analysis);
+    expect(compareResults(input, "page.lcp")).toEqual(analysis);
   });
 });
 
 describe("paired comparison boundaries", () => {
-  const otherRunId = "33333333-3333-4333-8333-333333333333";
-  it("never pairs reused pair IDs from separate runs", () => {
-    expect(
-      pairedDifferences(
-        [sample(3)],
-        [{ ...sample(1), runId: otherRunId }],
-        "initial.requests"
-      )
-    ).toMatchObject({
-      confidenceInterval: null,
-      count: 0,
-      medianDifference: null,
-    });
-    const candidate = envelope(true);
-    const independent = {
-      ...candidate,
-      manifest: { ...candidate.manifest, id: otherRunId },
-      samples: candidate.samples.map((item) => ({
-        ...item,
-        runId: otherRunId,
-      })),
-    };
-    const [comparison] = compareResults(
-      envelope(),
-      independent,
-      "initial.requests"
-    ).comparisons;
-    expect(comparison).toMatchObject({ eligible: false, paired: { count: 0 } });
-    expect(comparison?.eligibilityReasons.join(" ")).toContain(
-      "one-to-one pairing"
-    );
-  });
   it("needs 15 pairs for an interval and an eligible comparison", () => {
-    const pairs = (count: number, candidate = false) => {
-      const run = envelope(candidate);
-      return { ...run, samples: run.samples.slice(0, count) };
-    };
-    const [fifteen] = compareResults(
-      pairs(15),
-      pairs(15, true),
-      "initial.requests"
-    ).comparisons;
+    const pairs = (count: number) =>
+      run([
+        ...series("baseline", repeat(count, 1)),
+        ...series("vendor", repeat(count, 2)),
+      ]);
+    const [fifteen] = compareResults(pairs(15), "initial.requests").comparisons;
     expect(fifteen).toMatchObject({
       eligible: true,
       paired: {
@@ -546,7 +419,6 @@ describe("paired comparison boundaries", () => {
     });
     const [fourteen] = compareResults(
       pairs(14),
-      pairs(14, true),
       "initial.requests"
     ).comparisons;
     expect(fourteen).toMatchObject({
@@ -558,14 +430,9 @@ describe("paired comparison boundaries", () => {
     ]);
   });
   it("requires complete successful one-to-one coverage, even with 30 surviving pairs", () => {
-    const baseline = envelope();
-    const extra = {
-      ...baseline,
-      samples: [...baseline.samples, sample(1, 30)],
-    };
+    const extra = standard();
     const [comparison] = compareResults(
-      extra,
-      envelope(true),
+      { ...extra, samples: [...extra.samples, sample("baseline", 30)] },
       "initial.requests"
     ).comparisons;
     expect(comparison).toMatchObject({
@@ -580,53 +447,37 @@ describe("paired comparison boundaries", () => {
     expect(comparison?.eligibilityReasons.join(" ")).toContain(
       "one-to-one pairing"
     );
-    const failed = {
-      ...baseline,
-      samples: baseline.samples.map((item, index) =>
-        index === 0
+    const failed = withSamples(standard(), "baseline", (item, index) =>
+      index === 0
+        ? {
+            ...item,
+            failures: [
+              { code: "page-unresponsive", message: "Control did not respond" },
+            ],
+            status: "failed",
+          }
+        : item
+    );
+    expect(
+      compareResults(failed, "initial.requests").comparisons[0]
+    ).toMatchObject({ eligible: false, paired: { count: 29 } });
+  });
+  it("withholds the interval and verdict when failed candidate visits leave 34 surviving pairs", () => {
+    const input = run([
+      ...series("baseline", repeat(40, 2)),
+      // The six slowest CMP visits fail before recording the metric.
+      ...series("vendor", repeat(40, 1)).map((item, index) =>
+        index >= 34
           ? {
               ...item,
-              failures: [
-                { code: "unresponsive", message: "Control did not respond" },
-              ],
+              failures: [{ code: "page-unresponsive", message: "No LCP" }],
+              measurements: [],
               status: "failed" as const,
             }
           : item
       ),
-      status: "failed" as const,
-    };
-    expect(
-      compareResults(failed, envelope(true), "initial.requests").comparisons[0]
-    ).toMatchObject({ eligible: false, paired: { count: 29 } });
-  });
-  it("withholds the interval and verdict when failed candidate visits leave 34 surviving pairs", () => {
-    const visits = (candidate: boolean): ResultEnvelope => {
-      const original = envelope(candidate);
-      return {
-        ...original,
-        samples: Array.from({ length: 40 }, (_, index) => {
-          const item = {
-            ...sample(candidate ? 1 : 2, index),
-            fixtureId: candidate ? "vendor" : "baseline",
-          };
-          // The six slowest CMP visits fail before recording the metric.
-          return candidate && index >= 34
-            ? {
-                ...item,
-                failures: [{ code: "page-unresponsive", message: "No LCP" }],
-                measurements: [],
-                status: "failed" as const,
-              }
-            : item;
-        }),
-        status: candidate ? "failed" : "passed",
-      };
-    };
-    const analysis = compareResults(
-      visits(false),
-      visits(true),
-      "initial.requests"
-    );
+    ]);
+    const analysis = compareResults(input, "initial.requests");
     expect(analysis.comparisons[0]).toMatchObject({
       baseline: { measured: 40 },
       candidate: { measured: 34 },
@@ -641,20 +492,22 @@ describe("paired comparison boundaries", () => {
     expect(decodeAnalysis(analysis)).toEqual(analysis);
   });
   it("rejects duplicate attempt pairs rather than reusing a control", () => {
+    const duplicate = (fixtureId: string) =>
+      run([
+        sample("baseline", 0),
+        sample("vendor", 0),
+        sample(fixtureId, 1, requests(1), { pairId: "pair-0" }),
+      ]);
     expect(() =>
-      pairedDifferences([sample(1), sample(1)], [sample(2)], "initial.requests")
+      compareResults(duplicate("baseline"), "initial.requests")
     ).toThrow(/Duplicate baseline/u);
     expect(() =>
-      pairedDifferences([sample(1)], [sample(2), sample(2)], "initial.requests")
+      compareResults(duplicate("vendor"), "initial.requests")
     ).toThrow(/Duplicate candidate/u);
   });
   it("withholds action deltas when the baseline ran a load-only window", () => {
-    const baseline = envelope();
-    const candidate = envelope(true);
-    const action = { ...scenario, action: "accept" as const };
     const [comparison] = compareResults(
-      { ...baseline, scenarios: [action] },
-      { ...candidate, scenarios: [action] },
+      { ...standard(), scenarios: [{ ...scenario, action: "accept" }] },
       "initial.requests"
     ).comparisons;
     expect(comparison).toMatchObject({
@@ -663,106 +516,79 @@ describe("paired comparison boundaries", () => {
     });
     expect(comparison?.eligibilityReasons.join(" ")).toContain("load-only");
   });
-});
-
-it("withholds returning-visitor deltas against a baseline without an equivalent released workload", () => {
-  const baseline = envelope();
-  const candidate = envelope(true);
-  const returning = {
-    ...scenario,
-    expectedBanner: false,
-    visitor: "returning-accepted" as const,
-  };
-  const [comparison] = compareResults(
-    { ...baseline, scenarios: [returning] },
-    { ...candidate, scenarios: [returning] },
-    "initial.requests"
-  ).comparisons;
-  expect(comparison).toMatchObject({
-    eligible: false,
-    paired: { count: 0, medianDifference: null },
-  });
-  expect(comparison?.eligibilityReasons.join(" ")).toContain("fresh-visitor");
-});
-
-it.each(Object.keys(INVALIDATED_COLLECTORS))(
-  "never requalifies invalidated encoded body evidence from %s",
-  (hash) => {
-    const historical = (candidate: boolean): ResultEnvelope => {
-      const original = envelope(candidate);
-      return {
-        ...original,
-        manifest: {
-          ...original.manifest,
-          environment: { collectorSourceHash: hash },
-        },
-        samples: original.samples.map((item) => ({
-          ...item,
-          measurements: item.measurements.map((metric) => ({
-            ...metric,
-            key: "initial.encoded-body",
-            unit: "bytes",
-          })),
-        })),
-      };
-    };
-    const baseline = historical(false);
-    const candidate = historical(true);
-    const unchanged = JSON.stringify([baseline, candidate]);
+  it("withholds returning-visitor deltas against a baseline without an equivalent released workload", () => {
     const [comparison] = compareResults(
-      baseline,
-      candidate,
-      "initial.encoded-body"
+      {
+        ...standard(),
+        scenarios: [
+          { ...scenario, expectedBanner: false, visitor: "returning-accepted" },
+        ],
+      },
+      "initial.requests"
     ).comparisons;
     expect(comparison).toMatchObject({
-      baseline: { available: 30, excluded: 30, measured: 0 },
       eligible: false,
       paired: { count: 0, medianDifference: null },
     });
-    expect(comparison?.eligibilityReasons.join(" ")).toContain("invalidated");
-    expect(JSON.stringify([baseline, candidate])).toBe(unchanged);
-  }
-);
+    expect(comparison?.eligibilityReasons.join(" ")).toContain(
+      "fresh-visitor"
+    );
+  });
+});
+
+it.each([
+  "2f50f05bdbdd9eeedd7b341f4e613d0409307e2f9823a80bcfc0a8a9ecb0011e",
+  "7594c4d8eaad24aa17351adec7b62ac64f7a2ce902904b34d3e0c2cde010fb84",
+])("never requalifies invalidated encoded body evidence from %s", (hash) => {
+  const encoded = (value: number): Measurement[] => [
+    {
+      key: "initial.encoded-body",
+      method: "passive-v1",
+      status: "measured",
+      unit: "bytes",
+      value,
+    },
+  ];
+  const input = run(
+    [
+      ...series("baseline", repeat(30, 1), encoded),
+      ...series("vendor", repeat(30, 2), encoded),
+    ],
+    {
+      manifest: { ...manifest, environment: { collectorSourceHash: hash } },
+    }
+  );
+  const unchanged = JSON.stringify(input);
+  const [comparison] = compareResults(
+    input,
+    "initial.encoded-body"
+  ).comparisons;
+  expect(comparison).toMatchObject({
+    baseline: { available: 30, excluded: 30, measured: 0 },
+    eligible: false,
+    paired: { count: 0, medianDifference: null },
+  });
+  expect(comparison?.eligibilityReasons.join(" ")).toContain("invalidated");
+  expect(JSON.stringify(input)).toBe(unchanged);
+});
 
 it("LCP comparisons retain absolute medians and distinguish the recorded elements", () => {
-  const input = (candidate: boolean): ResultEnvelope => {
-    const original = envelope(candidate);
-    return {
-      ...original,
-      samples: original.samples.map((item) => ({
-        ...item,
-        diagnostics: {
-          observations: {
-            vitals: {
-              LCP: {
-                entries: [
-                  {
-                    element: {
-                      id: candidate ? "banner" : "article",
-                      tag: "DIV",
-                    },
-                    url: "",
-                  },
-                ],
-              },
-            },
+  const attributed = (fixtureId: string, element: string, value: number) =>
+    series(fixtureId, repeat(30, value), lcp).map((item) => ({
+      ...item,
+      diagnostics: {
+        observations: {
+          vitals: {
+            LCP: { entries: [{ element: { id: element, tag: "DIV" }, url: "" }] },
           },
         },
-        measurements: [
-          {
-            key: "page.lcp",
-            method: "test-native",
-            status: "measured",
-            unit: "ms",
-            value: candidate ? 600 : 24,
-          },
-        ],
-      })),
-    };
-  };
+      },
+    }));
   const [comparison] = compareResults(
-    input(false),
-    input(true),
+    run([
+      ...attributed("baseline", "article", 24),
+      ...attributed("vendor", "banner", 600),
+    ]),
     "page.lcp"
   ).comparisons;
   expect(comparison).toMatchObject({
@@ -776,11 +602,19 @@ it("LCP comparisons retain absolute medians and distinguish the recorded element
   });
 });
 
-function paintEnvelope(candidate = false): ResultEnvelope {
-  const original = envelope(candidate);
-  return {
-    ...original,
-    samples: original.samples.map((item) => ({
+/** LCP is measured; the network total is unavailable, which leaves each visit incomplete. */
+const paintRun = () => {
+  const paint = (fixtureId: string, value: number) =>
+    series(fixtureId, repeat(30, value), (lcpValue) => [
+      ...lcp(lcpValue),
+      {
+        key: "initial.transfer",
+        method: "cdp",
+        reason: "Network coverage incomplete",
+        status: "unavailable",
+        unit: "bytes",
+      },
+    ]).map((item) => ({
       ...item,
       failures: [
         {
@@ -788,37 +622,15 @@ function paintEnvelope(candidate = false): ResultEnvelope {
           message: "Required observations unavailable: initial.transfer",
         },
       ],
-      measurements: [
-        {
-          key: "page.lcp",
-          method: "native-lcp",
-          status: "measured",
-          unit: "ms",
-          value: candidate ? 60 : 20,
-        },
-        {
-          key: "initial.transfer",
-          method: "cdp",
-          reason: "Network coverage incomplete",
-          status: "unavailable",
-          unit: "bytes",
-        },
-      ],
-      status: "incomplete",
-    })),
-    status: "incomplete",
-  };
-}
+      status: "incomplete" as const,
+    }));
+  return run([...paint("baseline", 20), ...paint("vendor", 60)]);
+};
 
 it("retains native paint summaries and full pairing when only network totals are unavailable", () => {
-  const baseline = paintEnvelope();
-  const candidate = paintEnvelope(true);
-  const retained = JSON.stringify([baseline, candidate]);
-  const [comparison] = compareResults(
-    baseline,
-    candidate,
-    "page.lcp"
-  ).comparisons;
+  const input = paintRun();
+  const retained = JSON.stringify(input);
+  const [comparison] = compareResults(input, "page.lcp").comparisons;
   expect(comparison).toMatchObject({
     baseline: {
       attempts: 30,
@@ -836,9 +648,9 @@ it("retains native paint summaries and full pairing when only network totals are
     lcpAttribution: { baseline: { missing: 30 }, candidate: { missing: 30 } },
     paired: { count: 30, medianDifference: 40 },
   });
-  expect(JSON.stringify([baseline, candidate])).toBe(retained);
+  expect(JSON.stringify(input)).toBe(retained);
   expect(
-    compareResults(baseline, candidate, "initial.transfer").comparisons[0]
+    compareResults(input, "initial.transfer").comparisons[0]
   ).toMatchObject({
     candidate: { measured: 0, median: null, missing: 30 },
     eligible: false,
@@ -847,38 +659,31 @@ it("retains native paint summaries and full pairing when only network totals are
 });
 
 it("does not admit missing paint, true consent failures, unknown incompleteness or unmatched metric pairs", () => {
-  const baseline = paintEnvelope();
-  const original = paintEnvelope(true);
-  const candidate: ResultEnvelope = {
-    ...original,
-    samples: original.samples.map((item, index) => {
-      if (index === 0) {
-        return { ...item, measurements: [] };
-      }
-      if (index === 1) {
-        return {
-          ...item,
-          failures: [
-            ...item.failures,
-            {
-              code: "consent-mismatch",
-              message: "Analytics incorrectly permitted",
-            },
-          ],
-        };
-      }
-      if (index === 2) {
-        return { ...item, failures: [] };
-      }
-      if (index === 3) {
-        return { ...item, pairId: "unmatched" };
-      }
-      return item;
-    }),
-  };
-  expect(
-    compareResults(baseline, candidate, "page.lcp").comparisons[0]
-  ).toMatchObject({
+  const input = withSamples(paintRun(), "vendor", (item, index) => {
+    if (index === 0) {
+      return { ...item, measurements: [] };
+    }
+    if (index === 1) {
+      return {
+        ...item,
+        failures: [
+          ...item.failures,
+          {
+            code: "incorrect-permissions",
+            message: "Analytics incorrectly permitted",
+          },
+        ],
+      };
+    }
+    if (index === 2) {
+      return { ...item, failures: [] };
+    }
+    if (index === 3) {
+      return { ...item, pairId: "unmatched" };
+    }
+    return item;
+  });
+  expect(compareResults(input, "page.lcp").comparisons[0]).toMatchObject({
     candidate: {
       attempts: 30,
       available: 29,
@@ -892,19 +697,10 @@ it("does not admit missing paint, true consent failures, unknown incompleteness 
 });
 
 it("allows independently measured click timing with measurement-only followup gaps but rejects followup consent failures", () => {
-  const [base] = paintEnvelope(true).samples;
-  if (!base) {
-    throw new Error("Expected test sample");
-  }
-  const click: Sample = {
-    ...base,
-    failures: [
-      {
-        code: "followup:required-measurement-unavailable",
-        message: "Required observations unavailable: initial.transfer",
-      },
-    ],
-    measurements: [
+  const click = sample(
+    "vendor",
+    0,
+    [
       {
         key: "action.input-to-next-paint",
         method: "event-timing",
@@ -913,16 +709,25 @@ it("allows independently measured click timing with measurement-only followup ga
         value: 32,
       },
     ],
-  };
+    {
+      failures: [
+        {
+          code: "followup:required-measurement-unavailable",
+          message: "Required observations unavailable: initial.transfer",
+        },
+      ],
+      status: "incomplete",
+    }
+  );
   const invalid: Sample = {
     ...click,
     failures: [
       ...click.failures,
-      { code: "followup:consent-mismatch", message: "Choice lost on followup" },
+      { code: "followup:choice-lost-on-reload", message: "Choice lost" },
     ],
   };
   expect(
-    summarize([click, invalid], "action.input-to-next-paint")
+    summarize([click, invalid], "action.input-to-next-paint", context)
   ).toMatchObject({
     attempts: 2,
     available: 2,
@@ -934,19 +739,11 @@ it("allows independently measured click timing with measurement-only followup ga
 });
 
 it("excludes invalid historical native timings even when only unrelated measurement gaps made the sample incomplete", () => {
-  const historical = (candidate: boolean): ResultEnvelope => {
-    const original = paintEnvelope(candidate);
-    return {
-      ...original,
-      manifest: {
-        ...original.manifest,
-        collectorVersion: "cookiebench-runner-3.0.0",
-      },
-    };
-  };
   const [comparison] = compareResults(
-    historical(false),
-    historical(true),
+    {
+      ...paintRun(),
+      manifest: { ...manifest, collectorVersion: "cookiebench-runner-3.0.0" },
+    },
     "page.lcp"
   ).comparisons;
   expect(comparison).toMatchObject({
@@ -961,25 +758,14 @@ it("excludes invalid historical native timings even when only unrelated measurem
 });
 
 it("records deployment topology without rejecting expected no-CMP baseline differences", () => {
-  const baseline = envelope();
-  const candidate = envelope(true);
-  const localBaseline: ResultEnvelope = {
-    ...baseline,
-    fixtures: baseline.fixtures.map((item) => ({
-      ...item,
-      deployment: { assets: "local", backend: "none" },
-    })),
-  };
-  const remoteCandidate: ResultEnvelope = {
-    ...candidate,
-    fixtures: candidate.fixtures.map((item) => ({
-      ...item,
-      deployment: { assets: "mixed", backend: "remote-service" },
-    })),
-  };
+  const deployed = withFixtures(standard(), (item) => ({
+    ...item,
+    deployment: item.baseline
+      ? { assets: "local", backend: "none" }
+      : { assets: "mixed", backend: "remote-service" },
+  }));
   expect(
-    compareResults(localBaseline, remoteCandidate, "initial.requests")
-      .comparisons[0]
+    compareResults(deployed, "initial.requests").comparisons[0]
   ).toMatchObject({
     deployment: {
       baseline: { assets: "local", backend: "none" },
@@ -988,7 +774,7 @@ it("records deployment topology without rejecting expected no-CMP baseline diffe
     eligible: true,
   });
   expect(
-    compareResults(baseline, candidate, "initial.requests").comparisons[0]
+    compareResults(standard(), "initial.requests").comparisons[0]
   ).toMatchObject({
     deployment: { baseline: null, candidate: null },
     eligible: true,
@@ -996,15 +782,12 @@ it("records deployment topology without rejecting expected no-CMP baseline diffe
 });
 
 it("keeps native paint values descriptive when remote artifact coverage cannot qualify unseen assets", () => {
-  const baseline = paintEnvelope();
-  const original = paintEnvelope(true);
-  const candidate: ResultEnvelope = {
-    ...original,
-    fixtures: original.fixtures.map((item) => ({
-      ...item,
-      artifactPolicy: "mutable-network",
-    })),
-    samples: original.samples.map((item) => ({
+  const input = withSamples(
+    withFixtures(paintRun(), (item) =>
+      item.baseline ? item : { ...item, artifactPolicy: "mutable-network" }
+    ),
+    "vendor",
+    (item) => ({
       ...item,
       diagnostics: {
         networkCoverage: {
@@ -1022,13 +805,9 @@ it("keeps native paint values descriptive when remote artifact coverage cannot q
           },
         ],
       },
-    })),
-  };
-  const [comparison] = compareResults(
-    baseline,
-    candidate,
-    "page.lcp"
-  ).comparisons;
+    })
+  );
+  const [comparison] = compareResults(input, "page.lcp").comparisons;
   expect(comparison).toMatchObject({
     candidate: { available: 30, excluded: 0, measured: 30, median: 60 },
     eligible: false,
@@ -1041,37 +820,36 @@ it("keeps native paint values descriptive when remote artifact coverage cannot q
 
 describe("action timings right-censored at the observation window", () => {
   const accept = {
-    ...scenario,
-    action: "accept" as const,
-    observationMs: 1500,
+    ...context,
+    scenario: { ...scenario, action: "accept" as const, observationMs: 1500 },
   };
-  const context = { fixture, manifest: envelope().manifest, scenario: accept };
   const visit = (
     index: number,
     dismissed: number | undefined,
     failures: Sample["failures"] = []
-  ): Sample => ({
-    ...sample(0, index),
-    failures,
-    measurements: [
-      dismissed === undefined
-        ? {
-            key: "action.dismissed",
-            method: "dom",
-            reason: "No qualifying observation before the declared deadline",
-            status: "unavailable",
-            unit: "ms",
-          }
-        : {
-            key: "action.dismissed",
-            method: "dom",
-            status: "measured",
-            unit: "ms",
-            value: dismissed,
-          },
-    ],
-    status: failures.length ? "incomplete" : "passed",
-  });
+  ): Sample =>
+    sample(
+      "vendor",
+      index,
+      [
+        dismissed === undefined
+          ? {
+              key: "action.dismissed",
+              method: "dom",
+              reason: "No qualifying observation before the declared deadline",
+              status: "unavailable",
+              unit: "ms",
+            }
+          : {
+              key: "action.dismissed",
+              method: "dom",
+              status: "measured",
+              unit: "ms",
+              value: dismissed,
+            },
+      ],
+      { failures, status: failures.length ? "incomplete" : "passed" }
+    );
   const late = [
     {
       code: "observation-window-exceeded",
@@ -1084,7 +862,7 @@ describe("action timings right-censored at the observation window", () => {
     const summary = summarize(
       [visit(0, 100), visit(1, 200), visit(2, 300), visit(3, undefined, late)],
       "action.dismissed",
-      context
+      accept
     );
     expect(summary).toMatchObject({
       censoring: {
@@ -1108,7 +886,7 @@ describe("action timings right-censored at the observation window", () => {
         visit(0, 400, late),
         visit(1, undefined, [
           ...late,
-          { code: "consent-mismatch", message: "Analytics permitted" },
+          { code: "incorrect-permissions", message: "Analytics permitted" },
         ]),
         {
           ...visit(2, undefined, [
@@ -1118,7 +896,7 @@ describe("action timings right-censored at the observation window", () => {
         },
       ],
       "action.dismissed",
-      context
+      accept
     );
     expect(summary).toMatchObject({
       censoring: { censored: 0, exceedsWindow: [] },
@@ -1128,10 +906,7 @@ describe("action timings right-censored at the observation window", () => {
       median: 400,
     });
     expect(
-      summarize([visit(0, 100)], "action.dismissed", {
-        ...context,
-        scenario,
-      }).censoring
+      summarize([visit(0, 100)], "action.dismissed", context).censoring
     ).toBeNull();
   });
 });
