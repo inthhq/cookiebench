@@ -1,44 +1,12 @@
+import { decodeLcpObservations } from "@cookiebench/schema";
 import type { Sample } from "@cookiebench/schema";
-import { Option, Schema } from "effect";
+import { Option } from "effect";
 
 import type { MetricContext } from "./validity.ts";
 import { metricEligibility } from "./validity.ts";
 
-const decodeLcp = Schema.decodeUnknownOption(
-  Schema.Struct({
-    observations: Schema.Struct({
-      lcpAttribution: Schema.optionalKey(
-        Schema.Struct({
-          id: Schema.optionalKey(Schema.String),
-          role: Schema.Literals(["content", "banner", "other", "unavailable"]),
-          size: Schema.Number,
-          tag: Schema.optionalKey(Schema.String),
-          url: Schema.optionalKey(Schema.String),
-        })
-      ),
-      vitals: Schema.Struct({
-        LCP: Schema.Struct({
-          entries: Schema.Array(
-            Schema.Struct({
-              element: Schema.optionalKey(
-                Schema.Struct({
-                  id: Schema.optionalKey(Schema.String),
-                  tag: Schema.optionalKey(Schema.String),
-                })
-              ),
-              id: Schema.optionalKey(Schema.String),
-              size: Schema.optionalKey(Schema.Number),
-              url: Schema.optionalKey(Schema.String),
-            })
-          ),
-        }),
-      }),
-    }),
-  })
-);
-
 function lcpElement(sample: Sample) {
-  const decoded = decodeLcp(sample.diagnostics);
+  const decoded = decodeLcpObservations(sample.diagnostics);
   if (Option.isNone(decoded)) {
     return;
   }

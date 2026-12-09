@@ -1,18 +1,10 @@
-import { failureClass, unprefixedFailureCode } from "@cookiebench/schema";
+import {
+  decodeCorrectnessEvidence,
+  failureClass,
+  unprefixedFailureCode,
+} from "@cookiebench/schema";
 import type { Sample } from "@cookiebench/schema";
-import { Option, Schema } from "effect";
-
-const completed = Schema.Struct({
-  correctnessChecksCompleted: Schema.optionalKey(Schema.Boolean),
-});
-const decodeCompletion = Schema.decodeUnknownOption(
-  Schema.Struct({
-    ...completed.fields,
-    followupProbe: Schema.optionalKey(
-      Schema.Struct({ diagnostics: Schema.optionalKey(completed) })
-    ),
-  })
-);
+import { Option } from "effect";
 
 export interface CorrectnessSummary {
   attempts: number;
@@ -46,7 +38,7 @@ export function sampleCorrectness(sample: Sample): {
       (failure) => failure.unprefixedCode !== "required-measurement-unavailable"
     )
     .map((failure) => `${failure.code}: ${failure.message}`);
-  const evidence = decodeCompletion(sample.diagnostics);
+  const evidence = decodeCorrectnessEvidence(sample.diagnostics);
   if (
     Option.isNone(evidence) ||
     evidence.value.correctnessChecksCompleted !== true

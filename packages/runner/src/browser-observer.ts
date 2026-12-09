@@ -1,4 +1,6 @@
 /* oxlint-disable unicorn/consistent-function-scoping -- Playwright serializes installObserver as one function, including its DOM helpers. */
+import type { LcpAttribution } from "@cookiebench/schema";
+
 export interface FixtureState {
   consent: string;
   allowedCategories: string[];
@@ -18,13 +20,7 @@ export interface BrowserObservations {
   supported: string[];
   vitals: Record<string, { value: number; entries: unknown[] }>;
   webVitalsDiagnostics?: Record<string, { value: number; entries: unknown[] }>;
-  lcpAttribution?: {
-    role: "content" | "banner" | "other" | "unavailable";
-    tag?: string;
-    id?: string;
-    url?: string;
-    size: number;
-  };
+  lcpAttribution?: LcpAttribution;
   firstHiddenAt?: number;
   visibleAt?: number;
   primaryVisibleAt?: number;

@@ -15,6 +15,14 @@ export {
   stableCalibrationScores,
 } from "./cpu-calibration.ts";
 export {
+  decodeCorrectnessEvidence,
+  decodeLcpObservations,
+  decodeNetworkCoverage,
+  decodeNetworkRequests,
+  LcpAttribution,
+  NetworkCoverage,
+} from "./diagnostics.ts";
+export {
   FAILURE_CODES,
   failureClass,
   followupFailureCode,
