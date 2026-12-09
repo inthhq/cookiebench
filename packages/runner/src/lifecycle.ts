@@ -12,6 +12,8 @@ import type { FixtureConfig } from "@cookiebench/schema";
 import { Data, Effect } from "effect";
 import { chromium } from "playwright";
 
+import { workspaceRoot } from "./workspace.ts";
+
 export class RunnerError extends Data.TaggedError("RunnerError")<{
   readonly code: string;
   readonly message: string;
@@ -127,6 +129,7 @@ async function killTree(child: ChildProcess) {
   child.stdout?.destroy();
   child.stderr?.destroy();
 }
+/** A relative `cwd` is resolved against the workspace root, not the process cwd. */
 function processResource(
   command: { command: string; args: readonly string[] },
   cwd: string,
@@ -135,7 +138,7 @@ function processResource(
   return Effect.acquireRelease(
     attempt("server-spawn", async () => {
       const child = spawn(command.command, [...command.args], {
-        cwd,
+        cwd: path.resolve(workspaceRoot(), cwd),
         detached: process.platform !== "win32",
         env: { ...process.env, ...env },
         stdio: ["ignore", "pipe", "pipe"],

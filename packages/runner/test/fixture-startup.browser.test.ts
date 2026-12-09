@@ -44,14 +44,11 @@ test.describe("configured competitor startup", () => {
           `${vendor} must declare a production server and baseline`
         );
       }
-      const server = {
-        ...candidate.server,
-        cwd: path.resolve(root, candidate.server.cwd),
-      };
+      const { server } = candidate;
       await Effect.runPromise(
         Effect.scoped(
           Effect.gen(function* configuredStartup() {
-            yield* productionServer({ ...candidate, server });
+            yield* productionServer(candidate);
             yield* Effect.promise(async () => {
               const candidateResponse = await fetch(candidate.url);
               const candidateHtml = await candidateResponse.text();
