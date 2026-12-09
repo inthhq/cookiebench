@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
+import { SCHEMA_VERSION } from "@cookiebench/schema";
 import type {
   DeviceProfile,
   FixtureConfig,
@@ -59,7 +60,7 @@ export function referenceFixture(
   const url = `http://127.0.0.1:${port}/?${params}`;
   // oxlint-disable-next-line sort-keys -- The optional server spread separates identity from lifecycle configuration.
   return {
-    schemaVersion: 3,
+    schemaVersion: SCHEMA_VERSION,
     id: `reference-${variant}`,
     revision: "3.0.0",
     product: "Controlled reference",

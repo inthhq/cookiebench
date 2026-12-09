@@ -5,9 +5,10 @@ import { cpus, platform, release } from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
-import { decodeResult } from "@cookiebench/schema";
+import { decodeResult, SCHEMA_VERSION } from "@cookiebench/schema";
 import type {
   FixtureConfig,
+  RunVersionKey,
   ResultEnvelope,
   Sample,
 } from "@cookiebench/schema";
@@ -478,11 +479,11 @@ export const runInstrumentationOverhead = Effect.fn("instrumentation.audit")(
               "package.json"
             )
           ).version,
-        },
+        } satisfies Record<RunVersionKey, string>,
       },
       samples,
       scenarios: config.scenarios,
-      schemaVersion: 3,
+      schemaVersion: SCHEMA_VERSION,
       status: samples.every((sample) => sample.status === "passed")
         ? "passed"
         : "incomplete",

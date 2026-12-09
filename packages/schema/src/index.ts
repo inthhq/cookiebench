@@ -3,10 +3,16 @@ import { Schema } from "effect";
 import { ProfileCpuCalibration } from "./cpu-calibration.ts";
 
 export {
+  CALIBRATION_TARGETS,
+  CALIBRATION_VALIDATION_POLICY,
+  calibrationMedian,
+  CHROME_CALIBRATION_REVISION,
+  CHROME_CALIBRATION_SOURCE_SHA256,
   CpuCalibrationArtifact,
   CpuCalibrationTier,
   decodeCpuCalibrationArtifact,
   decodeCpuCalibrationTier,
+  stableCalibrationScores,
 } from "./cpu-calibration.ts";
 export {
   FAILURE_CODES,
@@ -131,7 +137,7 @@ export const FixtureConfig = Schema.Struct({
    */
   resolveHost: Schema.optionalKey(Schema.Literal("127.0.0.1")),
   revision: Text,
-  schemaVersion: Schema.Literal(3),
+  schemaVersion: Schema.Literal(SCHEMA_VERSION),
   server: Schema.optionalKey(ServerConfig),
   url: HttpUrl,
   version: Text,
@@ -347,6 +353,15 @@ export const Sample = Schema.Struct({
   )
 );
 export type Sample = typeof Sample.Type;
+/** The `manifest.versions` keys every runner envelope records. */
+export const RUN_VERSION_KEYS = [
+  "browser",
+  "effect",
+  "node",
+  "playwright",
+  "web-vitals",
+] as const;
+export type RunVersionKey = (typeof RUN_VERSION_KEYS)[number];
 export const RunManifest = Schema.Struct({
   collectorVersion: Text,
   createdAt: Timestamp,
@@ -398,7 +413,7 @@ export const ResultEnvelope = Schema.Struct({
   manifest: RunManifest,
   samples: Schema.Array(Sample),
   scenarios: Schema.Array(ScenarioConfig),
-  schemaVersion: Schema.Literal(3),
+  schemaVersion: Schema.Literal(SCHEMA_VERSION),
   status: Schema.Literals(["passed", "failed", "incomplete"]),
 }).check(
   Schema.makeFilter((result) => {

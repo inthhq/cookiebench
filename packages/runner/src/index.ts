@@ -8,8 +8,10 @@ import {
   decodeResult,
   followupFailureCode,
   METHODOLOGY_VERSION,
+  SCHEMA_VERSION,
 } from "@cookiebench/schema";
 import type {
+  RunVersionKey,
   ResultEnvelope,
   Sample,
   FixtureConfig,
@@ -372,11 +374,11 @@ export const runBenchmark = (input: RunConfig) =>
             node: process.version,
             playwright: version("playwright"),
             "web-vitals": version("web-vitals"),
-          },
+          } satisfies Record<RunVersionKey, string>,
         },
         samples,
         scenarios: config.scenarios,
-        schemaVersion: 3,
+        schemaVersion: SCHEMA_VERSION,
         status: combinedStatus(samples),
       };
       return yield* Effect.try({

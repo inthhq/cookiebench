@@ -1,13 +1,16 @@
 import { randomUUID } from "node:crypto";
 
-import { decodeCpuCalibrationArtifact } from "@cookiebench/schema";
+import {
+  CALIBRATION_TARGETS,
+  CHROME_CALIBRATION_REVISION,
+  CHROME_CALIBRATION_SOURCE_SHA256,
+  decodeCpuCalibrationArtifact,
+} from "@cookiebench/schema";
 import type { CpuCalibrationArtifact } from "@cookiebench/schema";
 import type { Browser } from "playwright";
 import { describe, expect, it, vi } from "vitest";
 
 import {
-  CALIBRATION_TARGETS,
-  CHROME_CALIBRATION_REVISION,
   runChromeCalibration,
   validateChromeCalibration,
 } from "../src/chrome-calibration.ts";
@@ -68,8 +71,7 @@ async function artifactFor(
     samples,
     schemaVersion: 1,
     sourceRevision: CHROME_CALIBRATION_REVISION,
-    sourceSha256:
-      "f3835db080555d9850e2d058f8792eb6b74586d91545fbc88eefad0439cb7836",
+    sourceSha256: CHROME_CALIBRATION_SOURCE_SHA256,
     validation,
   });
 }
