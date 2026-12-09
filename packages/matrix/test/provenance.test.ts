@@ -5,17 +5,19 @@ import path from "node:path";
 import type { FixtureConfig, ScenarioConfig } from "@cookiebench/schema";
 import { afterEach, expect, it } from "vitest";
 
-import { finalizeFixture, sourceHash } from "./provenance.ts";
+import { sourceHash, withProvenance } from "../src/provenance.ts";
+import { workspaceRoot } from "../src/workspace.ts";
 
-const finalize = (
-  fixture: FixtureConfig,
-  scenarios: readonly ScenarioConfig[]
-) =>
-  finalizeFixture(
+type Row = Omit<FixtureConfig, "configurationHash" | "provenance">;
+const finalize = (fixture: Row, scenarios: readonly ScenarioConfig[]) =>
+  withProvenance(
     fixture,
     scenarios,
-    "sha512-test-artifact",
-    "https://registry.npmjs.org/example.tgz"
+    {
+      integrity: "sha512-test-artifact",
+      sourceUrl: "https://registry.npmjs.org/example.tgz",
+    },
+    workspaceRoot
   );
 
 const temporary: string[] = [];
@@ -81,7 +83,6 @@ it("includes adapters and scenario protocol in the configuration hash", () => {
       stateGlobal: "__cookiebench",
     },
     baseline: false,
-    configurationHash: "",
     framework: "vue",
     frameworkVersion: "3.5.43",
     id: "vue-example",
@@ -97,7 +98,7 @@ it("includes adapters and scenario protocol in the configuration hash", () => {
     },
     url: "http://127.0.0.1:4313/",
     version: "1.0.0",
-  } as const satisfies FixtureConfig;
+  } as const satisfies Row;
   const scenarios = [load];
   expect(
     finalize(

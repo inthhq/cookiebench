@@ -10,6 +10,8 @@ import type { Product, Vendor } from "@cookiebench/fixture-support/products";
 import { DeploymentMode, Framework } from "@cookiebench/schema";
 import { Schema } from "effect";
 
+import { COOKIEBENCH_SOURCE_URL } from "./provenance.ts";
+import { installedTarball } from "./tarballs.ts";
 import { workspaceRoot } from "./workspace.ts";
 
 const Text = Schema.String.check(Schema.isMinLength(1));
@@ -96,20 +98,6 @@ export interface Artifact {
 const escapeRegExp = (value: string) =>
   value.replaceAll(/[$()*+.?[\\\]^{|}]/gu, "\\$&");
 
-/** The tarball a tarball install used for `name`, if the workspace has one. */
-function tarballFor(name: string, root: string) {
-  const file = path.join(root, "vendor/tarballs/manifest.json");
-  if (!existsSync(file)) {
-    return;
-  }
-  const tarballs = JSON.parse(readFileSync(file, "utf-8")) as Record<
-    string,
-    string
-  >;
-  const tarball = tarballs[name];
-  return tarball ? path.join(root, "vendor/tarballs", tarball) : undefined;
-}
-
 /**
  * A package the app depends on directly: its version from the installed
  * manifest, and its integrity from the lockfile, or from the tarball the
@@ -127,7 +115,7 @@ export function installedArtifact(
       "utf-8"
     )
   ) as { repository?: string | { url?: string }; version: string };
-  const tarball = tarballFor(name, root);
+  const tarball = installedTarball(name, root);
   if (tarball) {
     const repository =
       typeof manifest.repository === "string"
@@ -138,7 +126,7 @@ export function installedArtifact(
       // A packed checkout has no registry URL; its repository says where it came from.
       sourceUrl:
         repository?.replace(/^git\+/u, "").replace(/\.git$/u, "") ??
-        "https://github.com/inthhq/cookiebench",
+        COOKIEBENCH_SOURCE_URL,
       version: manifest.version,
     };
   }

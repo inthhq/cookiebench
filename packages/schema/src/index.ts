@@ -30,7 +30,7 @@ export {
 } from "./failures.ts";
 export type { FailureClass, FailureCode } from "./failures.ts";
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 3 as const;
 export const METHODOLOGY_VERSION = "cookiebench-v3.2.4";
 export const Text = Schema.String.check(Schema.isNonEmpty());
 const Finite = Schema.Number.check(Schema.isFinite());

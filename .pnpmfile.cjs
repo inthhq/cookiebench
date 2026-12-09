@@ -1,5 +1,6 @@
 // While `pnpm sdk pack` has put SDK tarballs in vendor/tarballs, every
 // dependency on those packages installs from the tarballs instead of npm.
+// packages/matrix/src/tarballs.ts writes and reads the same manifest.
 const { existsSync, readFileSync } = require("node:fs");
 const path = require("node:path");
 

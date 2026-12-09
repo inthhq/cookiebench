@@ -57,6 +57,21 @@ interface Failure {
  * declared opening control, or, for a save without one, from a first layer
  * that already is the preference center, as Ketch's modal is.
  */
+
+/**
+ * A CMP arm whose consent action is followed by a second visit that presses
+ * the page's own control, to time how the page responds after the action.
+ */
+export function takesFollowup(
+  fixture: FixtureConfig,
+  scenario: ScenarioConfig
+): boolean {
+  return (
+    !fixture.baseline &&
+    Boolean(fixture.adapter.pageAction) &&
+    ["accept", "reject", "save", "withdraw"].includes(scenario.action)
+  );
+}
 export function preferencesEntry(
   action: "save" | "withdraw",
   adapter: Pick<
@@ -562,10 +577,7 @@ export function runSample(options: {
               actionStarted = true;
               if (
                 options.probe === "followup" &&
-                fixture.adapter.pageAction &&
-                ["accept", "reject", "save", "withdraw"].includes(
-                  scenario.action
-                )
+                takesFollowup(fixture, scenario)
               ) {
                 followup = (async () => {
                   // Input evidence is published after the next paint, so read the original

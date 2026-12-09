@@ -15,15 +15,15 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
-  writeFileSync,
 } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
 import { loadApps } from "./apps.ts";
+import { tarballDirectory, writeTarballManifest } from "./tarballs.ts";
 import { workspaceRoot } from "./workspace.ts";
 
-const tarballs = path.join(workspaceRoot, "vendor/tarballs");
+const tarballs = tarballDirectory(workspaceRoot);
 const isSdkPackage = (name: string) =>
   name === "c15t" || name.startsWith("@c15t/") || name.startsWith("@inth/");
 
@@ -107,10 +107,7 @@ function pack(checkout: string, build: boolean) {
     );
     manifest[name] = file;
   }
-  writeFileSync(
-    path.join(tarballs, "manifest.json"),
-    `${JSON.stringify(manifest, null, 2)}\n`
-  );
+  writeTarballManifest(workspaceRoot, manifest);
   // An install keeps whatever the lockfile resolved; an update resolves these
   // packages again, which runs the pnpmfile hook that points them at the
   // tarballs.

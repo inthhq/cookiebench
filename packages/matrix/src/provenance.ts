@@ -2,9 +2,9 @@ import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
+import { buildOutputs } from "@cookiebench/fixture-support/build-outputs";
+import { serveScript } from "@cookiebench/fixture-support/serve-args";
 import type { FixtureConfig, ScenarioConfig } from "@cookiebench/schema";
-
-import { buildOutputs } from "./build-outputs.ts";
 
 const excluded = new Set<string>(["node_modules", ".turbo", ...buildOutputs]);
 export function sourceHash(directory: string): string {
@@ -37,46 +37,44 @@ export function sourceHash(directory: string): string {
   visit(directory);
   return hash.digest("hex");
 }
-export function finalizeFixture(
-  fixture: FixtureConfig,
+/** Where a fixture's source lives when the registry has no other URL for it. */
+export const COOKIEBENCH_SOURCE_URL = "https://github.com/inthhq/cookiebench";
+
+/** fixture-support's own source, which every fixture's page and server share. */
+const supportDirectory = path.resolve(path.dirname(serveScript), "..");
+
+/**
+ * The row with its provenance and a configuration hash over the row, the
+ * scenarios, the artifact, the lockfile, and the source of both the app and
+ * fixture-support, so any change to what runs changes the hash.
+ */
+export function withProvenance(
+  row: Omit<FixtureConfig, "configurationHash" | "provenance">,
   scenarios: readonly ScenarioConfig[],
-  artifactIntegrity: string,
-  sourceUrl: string,
-  options: { workspaceRoot?: string; sourceCommit?: string } = {}
+  artifact: { readonly integrity: string; readonly sourceUrl: string },
+  workspaceRoot: string
 ): FixtureConfig {
-  const directory = fixture.server?.cwd;
+  const directory = row.server?.cwd;
   if (!directory) {
     throw new Error("Local fixture provenance requires a source directory.");
   }
-  const workspaceRoot = options.workspaceRoot ?? process.cwd();
-  const lockfileHash = createHash("sha256")
-    .update(readFileSync(path.join(workspaceRoot, "pnpm-lock.yaml")))
-    .digest("hex");
   const provenance = {
-    artifactIntegrity,
-    lockfileHash,
-    sourceUrl,
-    ...(options.sourceCommit ? { sourceCommit: options.sourceCommit } : {}),
+    artifactIntegrity: artifact.integrity,
+    lockfileHash: createHash("sha256")
+      .update(readFileSync(path.join(workspaceRoot, "pnpm-lock.yaml")))
+      .digest("hex"),
+    sourceUrl: artifact.sourceUrl,
   };
-  const {
-    configurationHash: previousHash,
-    provenance: previousProvenance,
-    ...configuration
-  } = fixture;
-  void previousHash;
-  void previousProvenance;
   const configurationHash = createHash("sha256")
     .update(
       JSON.stringify({
-        configuration,
+        configuration: row,
         fixtureSource: sourceHash(path.resolve(workspaceRoot, directory)),
         provenance,
         scenarios,
-        supportSource: sourceHash(
-          path.join(workspaceRoot, "packages/fixture-support")
-        ),
+        supportSource: sourceHash(supportDirectory),
       })
     )
     .digest("hex");
-  return { ...fixture, configurationHash, provenance };
+  return { ...row, configurationHash, provenance };
 }

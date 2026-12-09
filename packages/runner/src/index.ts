@@ -26,7 +26,7 @@ import {
   prepareRun,
   runtimeVersions,
 } from "./run-setup.ts";
-import { runSample } from "./scenario.ts";
+import { runSample, takesFollowup } from "./scenario.ts";
 
 export {
   desktopProfile,
@@ -130,11 +130,7 @@ const runBenchmark = (input: RunConfig) =>
             Effect.map(coldMisses(), (after) =>
               guardColdEncoding(sample, coldBefore, after)
             );
-          if (
-            fixture.baseline ||
-            !fixture.adapter.pageAction ||
-            !["accept", "reject", "save", "withdraw"].includes(scenario.action)
-          ) {
+          if (!takesFollowup(fixture, scenario)) {
             return yield* guard(primary);
           }
           const followup = yield* runSample({ ...options, probe: "followup" });

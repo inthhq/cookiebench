@@ -10,12 +10,11 @@ import type {
   ProductAdapter,
   Vendor,
 } from "@cookiebench/fixture-support/products";
-import { finalizeFixture } from "@cookiebench/fixture-support/provenance";
 import {
   serveArgs,
   serveScript,
 } from "@cookiebench/fixture-support/serve-args";
-import type { FixtureConfig, ScenarioConfig } from "@cookiebench/schema";
+import { SCHEMA_VERSION } from "@cookiebench/schema";
 
 import { installedArtifact } from "./apps.ts";
 import type { App } from "./apps.ts";
@@ -26,10 +25,8 @@ import {
   scenariosFor,
 } from "./protocol.ts";
 import type { ProfileName } from "./protocol.ts";
+import { COOKIEBENCH_SOURCE_URL, withProvenance } from "./provenance.ts";
 import { workspaceRoot } from "./workspace.ts";
-
-type Fixture = typeof FixtureConfig.Type;
-type Scenario = typeof ScenarioConfig.Type;
 
 /** A product the app installs, or a vendor injected into its baseline. */
 export type Arm =
@@ -55,22 +52,6 @@ export const TLS_PORT_OFFSET = 300;
 const BUILD_TIMEOUT_MS = 120_000;
 export function armName(arm: Arm) {
   return "vendor" in arm ? arm.vendor : arm.product;
-}
-
-function finalize(
-  row: Omit<Fixture, "configurationHash" | "provenance">,
-  scenarios: readonly Scenario[],
-  integrity: string,
-  sourceUrl: string | undefined,
-  root: string
-): Fixture {
-  return finalizeFixture(
-    { ...row, configurationHash: "", provenance: undefined } as Fixture,
-    scenarios,
-    integrity,
-    sourceUrl ?? "https://github.com/inthhq/cookiebench",
-    { workspaceRoot: root }
-  );
 }
 
 /** How the runner builds and starts the app's server for one cell. */
@@ -135,7 +116,7 @@ export function cellConfig(spec: CellSpec, root = workspaceRoot) {
   const shared = {
     framework: app.framework,
     frameworkVersion,
-    schemaVersion: 3 as const,
+    schemaVersion: SCHEMA_VERSION,
     server,
     ...(spec.registeredHost ? { resolveHost: "127.0.0.1" as const } : {}),
   };
@@ -163,11 +144,13 @@ export function cellConfig(spec: CellSpec, root = workspaceRoot) {
     version: frameworkVersion,
   } as const;
   const rows = [
-    finalize(
+    withProvenance(
       baseline,
       scenarios,
-      framework?.integrity ?? "fixture-source-only",
-      framework?.sourceUrl,
+      {
+        integrity: framework?.integrity ?? "fixture-source-only",
+        sourceUrl: framework?.sourceUrl ?? COOKIEBENCH_SOURCE_URL,
+      },
       root
     ),
     ...spec.arms.map((arm) => {
@@ -176,7 +159,7 @@ export function cellConfig(spec: CellSpec, root = workspaceRoot) {
         const hydration = afterHydration.has(arm.vendor)
           ? "-after-hydration"
           : "";
-        return finalize(
+        return withProvenance(
           {
             ...shared,
             adapter: adapter(vendor.adapter),
@@ -192,13 +175,12 @@ export function cellConfig(spec: CellSpec, root = workspaceRoot) {
             version: vendor.version,
           },
           scenarios,
-          vendor.artifactIntegrity,
-          vendor.sourceUrl,
+          { integrity: vendor.artifactIntegrity, sourceUrl: vendor.sourceUrl },
           root
         );
       }
       const sdk = installedArtifact(app, app.sdk, root);
-      return finalize(
+      return withProvenance(
         {
           ...shared,
           adapter: productAdapter,
@@ -213,8 +195,7 @@ export function cellConfig(spec: CellSpec, root = workspaceRoot) {
           version: sdk.version,
         },
         scenarios,
-        sdk.integrity,
-        sdk.sourceUrl,
+        sdk,
         root
       );
     }),
