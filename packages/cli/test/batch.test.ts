@@ -34,6 +34,7 @@ function result(): ResultEnvelope {
   const [scenario] = config.scenarios;
   const sample: Sample = {
     attempt: 0,
+    diagnostics: { correctnessChecksCompleted: true },
     failures: [],
     fixtureId: fixture.id,
     id: "11111111-1111-4111-8111-111111111111",
@@ -69,7 +70,7 @@ function result(): ResultEnvelope {
       sample,
       {
         ...sample,
-        failures: [{ code: "page-blocked", message: "Probe blocked" }],
+        failures: [{ code: "page-unresponsive", message: "Probe blocked" }],
         id: "33333333-3333-4333-8333-333333333333",
         measurements: [
           {
@@ -254,7 +255,7 @@ test("a missing required cell cannot pass and failed observations cannot become 
   expect(summarizeEnvelope(envelope).requiredFlowsPassed).toBe(false);
   const failed = {
     ...envelope.samples[0],
-    failures: [{ code: "missing-banner", message: "Absent" }],
+    failures: [{ code: "banner-missing", message: "Absent" }],
     status: "failed" as const,
   };
   const summary = summarizeEnvelope({ ...envelope, samples: [failed] });

@@ -6,10 +6,7 @@ import {
   ANALYSIS_VERSION,
   MINIMUM_PAIRS,
   compareResults,
-  summarize,
-  summarizeCorrectness,
-  summarizeLcpAttribution,
-  measurementValidity,
+  summarizeCells,
 } from "@cookiebench/analysis";
 import {
   ingestRun,
@@ -347,63 +344,11 @@ async function reportCommand(
   const result = values["run-id"]
     ? await readRun(databaseUrl(), values["run-id"])
     : await readEnvelope(required(values.file, "--file"));
-  const groups = result.fixtures.flatMap((fixture) =>
-    result.scenarios.map((scenario) => {
-      const samples = result.samples.filter(
-        (sample) =>
-          sample.fixtureId === fixture.id && sample.scenarioId === scenario.id
-      );
-      return {
-        baseline: fixture.baseline,
-        correctness: summarizeCorrectness(samples),
-        deployment: fixture.deployment ?? null,
-        failures: samples.flatMap((sample) =>
-          sample.failures.map((failure) => ({
-            sampleId: sample.id,
-            ...failure,
-          }))
-        ),
-        fixtureId: fixture.id,
-        lcpAttribution: summarizeLcpAttribution(samples, {
-          fixture,
-          manifest: result.manifest,
-          scenario,
-        }),
-        metrics: Object.fromEntries(
-          [
-            ...new Set(
-              samples.flatMap((sample) =>
-                sample.measurements.map((metric) => metric.key)
-              )
-            ),
-          ]
-            .toSorted()
-            .map((key) => [
-              key,
-              {
-                ...summarize(samples, key, {
-                  fixture,
-                  manifest: result.manifest,
-                  scenario,
-                }),
-                validityWarnings: measurementValidity(
-                  result.manifest,
-                  fixture,
-                  key,
-                  scenario
-                ),
-              },
-            ])
-        ),
-        scenarioId: scenario.id,
-      };
-    })
-  );
   print({
     analysisVersion: ANALYSIS_VERSION,
     artifacts: result.artifacts,
     capabilities: result.capabilities,
-    groups,
+    groups: summarizeCells(result),
     manifest: result.manifest,
     status: result.status,
   });

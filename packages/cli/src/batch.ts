@@ -9,12 +9,12 @@ import { isDeepStrictEqual } from "node:util";
 
 import {
   MINIMUM_PAIRS,
+  cellStatus,
   compareResults,
-  summarize,
+  summarizeCells,
   summarizeCorrectness,
-  summarizeLcpAttribution,
-  measurementValidity,
 } from "@cookiebench/analysis";
+import type { CellSummary } from "@cookiebench/analysis";
 import {
   COMPARED_AUDIT_METRICS,
   COMPARED_LOAD_METRICS,
@@ -102,77 +102,18 @@ function iterationsFor(entry: BatchEntry) {
   return entry.kind === "flows" ? (entry.iterations ?? 1) : MINIMUM_PAIRS;
 }
 
-function passed(selected: { attempts: number; passed: number }[]) {
+function passed(selected: readonly CellSummary[]) {
   return (
     selected.length > 0 &&
-    selected.every((cell) => cell.attempts > 0 && cell.passed === cell.attempts)
+    selected.every((cell) => cellStatus(cell) === "verified")
   );
 }
 
 export function summarizeEnvelope(result: ResultEnvelope) {
-  const cells = result.fixtures.flatMap((fixture) =>
-    result.scenarios.map((scenario) => {
-      const samples = result.samples.filter(
-        (sample) =>
-          sample.fixtureId === fixture.id && sample.scenarioId === scenario.id
-      );
-      return {
-        attempts: samples.length,
-        baseline: fixture.baseline,
-        correctness: summarizeCorrectness(samples),
-        diagnostic: scenario.id === "save-page-probe-100ms",
-        failed: samples.filter((sample) => sample.status === "failed").length,
-        failures: samples.flatMap((sample) =>
-          sample.failures.map((failure) => ({
-            sampleId: sample.id,
-            ...failure,
-          }))
-        ),
-        fixtureId: fixture.id,
-        followupProbes: samples.filter(
-          (sample) => sample.diagnostics?.followupProbe !== undefined
-        ).length,
-        incomplete: samples.filter((sample) => sample.status === "incomplete")
-          .length,
-        lcpAttribution: summarizeLcpAttribution(samples, {
-          fixture,
-          manifest: result.manifest,
-          scenario,
-        }),
-        metrics: Object.fromEntries(
-          [
-            ...new Set(
-              samples.flatMap((sample) => sample.measurements.map((m) => m.key))
-            ),
-          ]
-            .toSorted()
-            .map((key) => [
-              key,
-              {
-                ...summarize(samples, key, {
-                  fixture,
-                  manifest: result.manifest,
-                  scenario,
-                }),
-                unit:
-                  samples
-                    .flatMap((sample) => sample.measurements)
-                    .find((measurement) => measurement.key === key)?.unit ??
-                  null,
-                validityWarnings: measurementValidity(
-                  result.manifest,
-                  fixture,
-                  key,
-                  scenario
-                ),
-              },
-            ])
-        ),
-        passed: samples.filter((sample) => sample.status === "passed").length,
-        scenarioId: scenario.id,
-      };
-    })
-  );
+  const cells = summarizeCells(result).map((cell) => ({
+    ...cell,
+    diagnostic: cell.scenarioId === "save-page-probe-100ms",
+  }));
   const required = cells.filter((cell) => !cell.baseline && !cell.diagnostic);
   const diagnostics = cells.filter((cell) => !cell.baseline && cell.diagnostic);
   return {

@@ -28,10 +28,10 @@ import type { MetricContext } from "./validity.ts";
 import { measurementValidity, metricEligibility } from "./validity.ts";
 
 export { ANALYSIS_VERSION } from "@cookiebench/schema";
+export { cellStatus, summarizeCells } from "./cell.ts";
+export type { CellMetric, CellSummary } from "./cell.ts";
 export { summarizeCorrectness } from "./correctness.ts";
-export { summarizeLcpAttribution } from "./lcp.ts";
-export { summarize } from "./summary.ts";
-export { measurementValidity } from "./validity.ts";
+export type { CorrectnessSummary } from "./correctness.ts";
 
 export interface ComparisonFamily {
   /** Stable label for the family, for example a batch plan hash. */
