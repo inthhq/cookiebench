@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { cpus, platform, release, totalmem } from "node:os";
+import { cpus, totalmem } from "node:os";
 import path from "node:path";
 
 import { decodeResult, METHODOLOGY_VERSION } from "@cookiebench/schema";
@@ -21,6 +21,7 @@ import {
   hostResolutionArgs,
   hostResolutionEnv,
 } from "./host-resolution.ts";
+import { hostConditions } from "./host.ts";
 import {
   attempt,
   browserResource,
@@ -48,6 +49,7 @@ export { runInstrumentationOverhead } from "./overhead.ts";
 export { RunConfig, decodeRunConfig } from "./config.ts";
 export { runCpuCalibration, applyCpuCalibration } from "./cpu-calibration.ts";
 export { currentCollectorSourceHash } from "./provenance.ts";
+export { hostConditions } from "./host.ts";
 const require = createRequire(import.meta.url);
 function combinedStatus(
   samples: readonly { status: Sample["status"] }[]
@@ -297,6 +299,7 @@ export const runBenchmark = (input: RunConfig) =>
       } catch {
         /* Missing provenance remains explicit. */
       }
+      const host = hostConditions();
       const result: ResultEnvelope = {
         artifacts: [],
         capabilities: config.fixtures
@@ -338,17 +341,17 @@ export const runBenchmark = (input: RunConfig) =>
           createdAt,
           environment: {
             collectorSourceHash,
-            cpu: cpus()[0]?.model ?? "unavailable",
+            cpu: host.cpu,
             lockfileHash,
             logicalCpus: String(cpus().length),
             memoryBytes: String(totalmem()),
             order:
               "continuous LCG32 Fisher-Yates using full fractional draws; seeded fixture permutation within scenario and iteration",
-            platform: platform(),
+            platform: host.platform,
             region: config.profile.region,
             regionMethod:
               "declared label only; no geolocation or egress-region emulation",
-            release: release(),
+            release: host.release,
             serverCache:
               "production server shared for run; browser cache declared per scenario",
             serverPrime: JSON.stringify({

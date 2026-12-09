@@ -2,7 +2,6 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdir, open, readFile, readdir, writeFile } from "node:fs/promises";
-import { cpus, platform, release } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
@@ -326,13 +325,6 @@ export async function describePlan(planFile: string) {
   };
 }
 
-/** Host fields in the form the runner records them. */
-const hostConditions = () => ({
-  cpu: cpus()[0]?.model ?? "unavailable",
-  platform: platform(),
-  release: release(),
-});
-
 /**
  * Conditions every envelope in one batch must share, so paired results from
  * different entries stay comparable. Fixture-specific fields such as the
@@ -405,7 +397,7 @@ async function requireCurrentConditions(reference: BatchConditions) {
     },
     {
       collectorSourceHash: await runner.currentCollectorSourceHash(),
-      host: hostConditions(),
+      host: runner.hostConditions(),
       node: process.version,
     }
   );

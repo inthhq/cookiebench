@@ -1,7 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { cpus, platform, release } from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
@@ -27,6 +26,7 @@ import {
   hostResolutionArgs,
   hostResolutionEnv,
 } from "./host-resolution.ts";
+import { hostConditions } from "./host.ts";
 import {
   attempt,
   browserResource,
@@ -437,6 +437,7 @@ export const runInstrumentationOverhead = Effect.fn("instrumentation.audit")(
         },
       };
     }
+    const host = hostConditions();
     const result: ResultEnvelope = {
       artifacts: [],
       capabilities: [],
@@ -446,7 +447,7 @@ export const runInstrumentationOverhead = Effect.fn("instrumentation.audit")(
         createdAt: new Date().toISOString(),
         environment: {
           collectorSourceHash,
-          cpu: cpus()[0]?.model ?? "unavailable",
+          cpu: host.cpu,
           cpuWindow:
             "before navigation through first CDP snapshot after observation deadline; raw endpoints retained; no normalization or subtraction",
           fixtureSourceHash,
@@ -458,8 +459,8 @@ export const runInstrumentationOverhead = Effect.fn("instrumentation.audit")(
           minimalArm:
             "main-document native paint/LCP observer with timer and snapshot queue drain after a 250 ms presentation grace, shared CDP emulation and Performance domain; no DOM polling, web-vitals or network listeners",
           order: JSON.stringify(orders),
-          platform: platform(),
-          release: release(),
+          platform: host.platform,
+          release: host.release,
           warmups: String(warmups),
         },
         id: runId,

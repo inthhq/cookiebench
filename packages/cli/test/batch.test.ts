@@ -3,12 +3,13 @@ import type * as ChildProcessModule from "node:child_process";
 import { createHash } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { mkdtemp, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
-import { cpus, platform, release, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
 import {
   currentCollectorSourceHash,
+  hostConditions,
   referenceRunConfig,
 } from "@cookiebench/runner";
 import type { ResultEnvelope, Sample } from "@cookiebench/schema";
@@ -463,9 +464,7 @@ test("a batch stops when an entry was measured under different collector conditi
 test("resume checks the current collector and host before launching another entry", async () => {
   const current = {
     collectorSourceHash: await currentCollectorSourceHash(),
-    cpu: cpus()[0]?.model ?? "unavailable",
-    platform: platform(),
-    release: release(),
+    ...hostConditions(),
   };
   const interruptedBatch = async (environment: Record<string, string>) => {
     const directory = await mkdtemp(path.join(tmpdir(), "cookiebench-env-"));

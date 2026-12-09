@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { realpath } from "node:fs/promises";
-import { arch, cpus, hostname, platform, release, totalmem } from "node:os";
+import { arch, cpus, hostname, totalmem } from "node:os";
 
 import {
   decodeCpuCalibrationArtifact,
@@ -23,18 +23,20 @@ import type {
   CalibrationMeasure,
   CalibrationSample,
 } from "./chrome-calibration.ts";
+import { hostConditions } from "./host.ts";
 import { attempt, browserResource, measurementLock } from "./lifecycle.ts";
 import { computeBenchmarkIndex } from "./vendor/chrome-devtools-benchmark.ts";
 
 export function calibrationHost(): CpuCalibrationArtifact["host"] {
+  const { cpu, platform, release } = hostConditions();
   return {
     arch: arch(),
-    cpuModel: cpus()[0]?.model ?? "unavailable",
+    cpuModel: cpu,
     hostname: hostname(),
     logicalCpus: cpus().length,
     memoryBytes: totalmem(),
-    platform: platform(),
-    release: release(),
+    platform,
+    release,
   };
 }
 
