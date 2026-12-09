@@ -85,6 +85,33 @@ test.skipIf(process.platform === "win32")(
   }
 );
 
+test("a fixture's build timeout bounds its production build", async () => {
+  const started = performance.now();
+  const outcome = await Effect.runPromise(
+    Effect.scoped(
+      productionServer({
+        ...referenceFixture(),
+        server: {
+          build: {
+            args: ["-e", "setTimeout(() => {}, 30_000)"],
+            command: process.execPath,
+            timeoutMs: 300,
+          },
+          cwd: ".",
+          readinessTimeoutMs: 5000,
+          readinessUrl: "http://127.0.0.1:9/",
+          start: { args: ["-e", ""], command: process.execPath },
+        },
+      })
+    ).pipe(Effect.flip)
+  );
+  expect(outcome).toMatchObject({
+    code: "fixture-build",
+    message: "Production build exceeded 0.3 seconds",
+  });
+  expect(performance.now() - started).toBeLessThan(5000);
+});
+
 test("a relative server cwd resolves against the workspace root, not the process cwd", async () => {
   const port = await freePort();
   const reportsCwd = `require("node:http").createServer((_, response) => response.end(process.cwd())).listen(${port}, "127.0.0.1")`;

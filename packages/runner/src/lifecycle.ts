@@ -159,6 +159,7 @@ function processResource(
     ({ child }) => cleanup(() => killTree(child))
   );
 }
+const DEFAULT_BUILD_TIMEOUT_MS = 120_000;
 export const productionServer = (
   fixture: FixtureConfig,
   env: Record<string, string> = {}
@@ -173,14 +174,19 @@ export const productionServer = (
       yield* Effect.scoped(
         Effect.gen(function* buildScope() {
           const build = yield* processResource(command, config.cwd);
+          const timeoutMs = command.timeoutMs ?? DEFAULT_BUILD_TIMEOUT_MS;
           yield* attempt(
             "fixture-build",
             (signal) =>
               new Promise<void>((resolve, reject) => {
                 const timeout = setTimeout(
                   () =>
-                    reject(new Error("Production build exceeded 120 seconds")),
-                  120_000
+                    reject(
+                      new Error(
+                        `Production build exceeded ${timeoutMs / 1000} seconds`
+                      )
+                    ),
+                  timeoutMs
                 );
                 const finish = (code: number | null) => {
                   clearTimeout(timeout);

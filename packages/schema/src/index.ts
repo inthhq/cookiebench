@@ -57,8 +57,13 @@ export const Command = Schema.Struct({
   args: Schema.Array(Schema.String),
   command: Text,
 });
+export const BuildCommand = Schema.Struct({
+  ...Command.fields,
+  /** How long the build may run, so slow hosts can raise it; 120 s if unset. */
+  timeoutMs: Schema.optionalKey(Positive),
+});
 export const ServerConfig = Schema.Struct({
-  build: Schema.optionalKey(Command),
+  build: Schema.optionalKey(BuildCommand),
   cwd: Text,
   readinessTimeoutMs: Positive,
   readinessUrl: HttpUrl,
