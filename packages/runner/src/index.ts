@@ -1,8 +1,5 @@
-import { createHash, randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
-import { createRequire } from "node:module";
+import { randomUUID } from "node:crypto";
 import { cpus, totalmem } from "node:os";
-import path from "node:path";
 
 import { decodeResult, METHODOLOGY_VERSION } from "@cookiebench/schema";
 import type {
@@ -15,27 +12,19 @@ import { Effect } from "effect";
 
 import { decodeRunConfig } from "./config.ts";
 import type { RunConfig } from "./config.ts";
-import { validateCalibrationRuntime } from "./cpu-calibration.ts";
-import {
-  hostResolution,
-  hostResolutionArgs,
-  hostResolutionEnv,
-} from "./host-resolution.ts";
 import { hostConditions } from "./host.ts";
-import {
-  attempt,
-  browserResource,
-  measurementLock,
-  productionServer,
-  RunnerError,
-} from "./lifecycle.ts";
+import { attempt, RunnerError } from "./lifecycle.ts";
 import { seededOrder } from "./order.ts";
 import {
   guardColdEncoding,
   primeFixture,
   readEncodingMisses,
 } from "./prime.ts";
-import { hashCollectorSource } from "./provenance.ts";
+import {
+  infrastructureSample,
+  prepareRun,
+  runtimeVersions,
+} from "./run-setup.ts";
 import { runSample } from "./scenario.ts";
 
 export {
@@ -49,7 +38,6 @@ export { RunConfig, decodeRunConfig } from "./config.ts";
 export { runCpuCalibration, applyCpuCalibration } from "./cpu-calibration.ts";
 export { currentCollectorSourceHash } from "./provenance.ts";
 export { hostConditions } from "./host.ts";
-const require = createRequire(import.meta.url);
 function combinedStatus(
   samples: readonly { status: Sample["status"] }[]
 ): Sample["status"] {
@@ -75,30 +63,11 @@ const runBenchmark = (input: RunConfig) =>
           }),
         try: () => decodeRunConfig(input),
       });
-      yield* measurementLock();
-      const collectorSourceHash = yield* attempt("collector-source-hash", () =>
-        hashCollectorSource(import.meta.dirname)
-      );
       const manifestId = randomUUID();
       const createdAt = new Date().toISOString();
+      const { browser, collectorSourceHash, lockfileHash, vitalsSource } =
+        yield* prepareRun(config);
       const samples: Sample[] = [];
-      const prepared = new Set<string>();
-      const resolution = yield* hostResolution(config.fixtures);
-      for (const fixture of config.fixtures) {
-        if (fixture.server && !prepared.has(fixture.server.readinessUrl)) {
-          yield* productionServer(fixture, hostResolutionEnv(resolution));
-          prepared.add(fixture.server.readinessUrl);
-        }
-      }
-      const browser = yield* browserResource(
-        config.executablePath,
-        hostResolutionArgs(resolution)
-      );
-      yield* validateCalibrationRuntime(
-        config.profile,
-        browser,
-        config.executablePath
-      );
       // Unmeasured visits fill server encoding caches before any sample,
       // whatever the warmup setting.
       const primeScriptCount = Math.max(
@@ -125,15 +94,6 @@ const runBenchmark = (input: RunConfig) =>
           );
         }
       }
-      const vitalsSource = yield* attempt("collector-load", () =>
-        readFile(
-          path.join(
-            path.dirname(require.resolve("web-vitals")),
-            "web-vitals.iife.js"
-          ),
-          "utf-8"
-        )
-      );
       const baselineLoadObservationMs = Math.max(
         0,
         ...config.scenarios
@@ -210,18 +170,18 @@ const runBenchmark = (input: RunConfig) =>
         }).pipe(
           // oxlint-disable-next-line promise/prefer-await-to-then, promise/prefer-await-to-callbacks -- Effect.catch handles the typed error channel, not a Promise.
           Effect.catch((error) =>
-            Effect.succeed({
-              attempt: 1,
-              diagnostics: { phase: "infrastructure" },
-              failures: [{ code: error.code, message: error.message }],
-              fixtureId: fixture.id,
-              id: randomUUID(),
-              iteration,
-              measurements: [],
-              runId: manifestId,
-              scenarioId: scenario.id,
-              status: "incomplete" as const,
-            } satisfies Sample)
+            Effect.succeed(
+              infrastructureSample(
+                error,
+                {
+                  fixtureId: fixture.id,
+                  iteration,
+                  runId: manifestId,
+                  scenarioId: scenario.id,
+                },
+                { phase: "infrastructure" }
+              )
+            )
           )
         );
       for (let warmup = 0; warmup < (config.warmups ?? 0); warmup += 1) {
@@ -240,33 +200,6 @@ const runBenchmark = (input: RunConfig) =>
             samples.push({ ...sample, pairId: `${scenario.id}:${iteration}` });
           }
         }
-      }
-      const version = (name: string): string => {
-        const packagePath =
-          name === "web-vitals"
-            ? path.join(
-                path.dirname(require.resolve(name)),
-                "..",
-                "package.json"
-              )
-            : require.resolve(`${name}/package.json`);
-        try {
-          return (require(packagePath) as { version: string }).version;
-        } catch {
-          return "unavailable";
-        }
-      };
-      let lockfileHash = "unavailable";
-      try {
-        lockfileHash = createHash("sha256")
-          .update(
-            yield* attempt("lockfile-read", () =>
-              readFile(new URL("../../../pnpm-lock.yaml", import.meta.url))
-            )
-          )
-          .digest("hex");
-      } catch {
-        /* Missing provenance remains explicit. */
       }
       const host = hostConditions();
       const result: ResultEnvelope = {
@@ -334,13 +267,7 @@ const runBenchmark = (input: RunConfig) =>
           methodologyVersion: METHODOLOGY_VERSION,
           profile: config.profile,
           seed: config.seed,
-          versions: {
-            browser: browser.version(),
-            effect: version("effect"),
-            node: process.version,
-            playwright: version("playwright"),
-            "web-vitals": version("web-vitals"),
-          },
+          versions: runtimeVersions(browser),
         },
         samples,
         scenarios: config.scenarios,

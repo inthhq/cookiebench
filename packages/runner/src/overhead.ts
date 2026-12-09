@@ -1,7 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
-import { createRequire } from "node:module";
-import path from "node:path";
+import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 
 import { decodeResult } from "@cookiebench/schema";
@@ -20,28 +17,19 @@ import {
 } from "./browser-observer.ts";
 import { decodeRunConfig } from "./config.ts";
 import type { RunConfig } from "./config.ts";
-import { validateCalibrationRuntime } from "./cpu-calibration.ts";
-import {
-  hostResolution,
-  hostResolutionArgs,
-  hostResolutionEnv,
-} from "./host-resolution.ts";
 import { hostConditions } from "./host.ts";
-import {
-  attempt,
-  browserResource,
-  measurementLock,
-  productionServer,
-  RunnerError,
-} from "./lifecycle.ts";
+import { attempt, RunnerError } from "./lifecycle.ts";
 import { measured } from "./measure.ts";
 import { captureDocuments, installNavigationCapture } from "./navigation.ts";
 import { collectNetwork } from "./network.ts";
 import { seededOrder } from "./order.ts";
-import { hashCollectorSource } from "./provenance.ts";
+import {
+  infrastructureSample,
+  prepareRun,
+  runtimeVersions,
+} from "./run-setup.ts";
 import { attachChildTargets, emulateProfile } from "./targets.ts";
 
-const require = createRequire(import.meta.url);
 const METHODS = {
   fcp: "native paint entry at navigation-relative deadline; 250 ms presentation grace before drain; identical minimal observer in both audit arms",
   lcp: "native LCP entry at navigation-relative deadline; 250 ms presentation grace before drain; identical minimal observer in both audit arms",
@@ -342,41 +330,12 @@ export const runInstrumentationOverhead = Effect.fn("instrumentation.audit")(
         }),
       try: () => validateOverheadConfig(input),
     });
-    yield* measurementLock();
+    const { browser, collectorSourceHash, lockfileHash, vitalsSource } =
+      yield* prepareRun(config);
     const [source] = config.fixtures;
-    const resolution = yield* hostResolution([source]);
-    yield* productionServer(source, hostResolutionEnv(resolution));
-    const browser = yield* browserResource(
-      config.executablePath,
-      hostResolutionArgs(resolution)
-    );
-    yield* validateCalibrationRuntime(
-      config.profile,
-      browser,
-      config.executablePath
-    );
-    const vitalsSource = yield* attempt("audit-vitals", () =>
-      readFile(
-        path.join(
-          path.dirname(require.resolve("web-vitals")),
-          "web-vitals.iife.js"
-        ),
-        "utf-8"
-      )
-    );
-    const collectorSourceHash = yield* attempt("audit-source", () =>
-      hashCollectorSource(import.meta.dirname)
-    );
     const fixtureSourceHash =
       source.provenance?.artifactIntegrity ??
       `configuration:${source.configurationHash};revision:${source.revision}`;
-    const lockfileHash = yield* attempt("audit-lockfile", async () =>
-      createHash("sha256")
-        .update(
-          await readFile(new URL("../../../pnpm-lock.yaml", import.meta.url))
-        )
-        .digest("hex")
-    );
     const runId = randomUUID();
     const fixtures = (["minimal", "full"] as const).map((arm) => ({
       ...source,
@@ -405,19 +364,19 @@ export const runInstrumentationOverhead = Effect.fn("instrumentation.audit")(
         ).pipe(
           // oxlint-disable-next-line promise/prefer-await-to-then, promise/prefer-await-to-callbacks -- Typed Effect error recovery preserves failed attempts.
           Effect.catch((error) =>
-            Effect.succeed({
-              attempt: 1,
-              diagnostics: { arm },
-              failures: [{ code: error.code, message: error.message }],
-              fixtureId: fixture.id,
-              id: randomUUID(),
-              iteration: Math.max(0, iteration),
-              measurements: [],
-              pairId: `${config.scenarios[0].id}:${iteration}`,
-              runId,
-              scenarioId: config.scenarios[0].id,
-              status: "incomplete",
-            } satisfies Sample)
+            Effect.succeed(
+              infrastructureSample(
+                error,
+                {
+                  fixtureId: fixture.id,
+                  iteration: Math.max(0, iteration),
+                  pairId: `${config.scenarios[0].id}:${iteration}`,
+                  runId,
+                  scenarioId: config.scenarios[0].id,
+                },
+                { arm }
+              )
+            )
           )
         );
         // Warmup observations remain raw evidence but do not enter comparison cells.
@@ -467,19 +426,7 @@ export const runInstrumentationOverhead = Effect.fn("instrumentation.audit")(
         methodologyVersion: "cookiebench-instrumentation-overhead-v1",
         profile: config.profile,
         seed: config.seed,
-        versions: {
-          browser: browser.version(),
-          effect: require("effect/package.json").version,
-          node: process.version,
-          playwright: require("playwright/package.json").version,
-          "web-vitals": require(
-            path.join(
-              path.dirname(require.resolve("web-vitals")),
-              "..",
-              "package.json"
-            )
-          ).version,
-        },
+        versions: runtimeVersions(browser),
       },
       samples,
       scenarios: config.scenarios,
