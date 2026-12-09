@@ -8,7 +8,6 @@ import { installNavigationCapture } from "./navigation.ts";
 /** The CDP binding through which each document publishes its evidence. */
 export const CAPTURE_BINDING = "__cookiebenchCapture";
 
-/** The device emulation every visit to a fixture runs under. */
 export function contextOptions(profile: DeviceProfile): BrowserContextOptions {
   return {
     deviceScaleFactor: profile.deviceScaleFactor,

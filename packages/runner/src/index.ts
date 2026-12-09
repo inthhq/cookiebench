@@ -112,7 +112,6 @@ const runBenchmark = (input: RunConfig) =>
             scenario,
             vitalsSource,
           };
-          // Only servers that reported an encoding log at priming are polled.
           const logged = primed.some(
             (visit) => visit.primed && visit.url === fixture.url
           );

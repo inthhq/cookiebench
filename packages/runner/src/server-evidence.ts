@@ -15,7 +15,6 @@ const ServerEvent = Schema.Struct({
 );
 const decodeEvents = Schema.decodeUnknownSync(Schema.Array(ServerEvent));
 
-/** A declared evidence endpoint must respond successfully with typed events. */
 export async function readServerEvidence(endpoint: URL, signal: AbortSignal) {
   const response = await fetch(endpoint, {
     signal: AbortSignal.any([signal, AbortSignal.timeout(2000)]),

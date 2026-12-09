@@ -143,7 +143,6 @@ export const PAINT_GRACE_MS = 250;
 export const EVENT_TIMING_THRESHOLD_MS = 16;
 
 // Passed to addInitScript. Keep this function self-contained: it runs before fixture JavaScript.
-// oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this entire function into the page; its helpers must remain inside.
 export function installObserver(config: ObserverConfig) {
   if (window !== window.top) {
     return;

@@ -40,7 +40,6 @@ export function packageVersion(name: string): string {
   }
 }
 
-/** Tool versions a run records in its manifest. */
 export function runtimeVersions(browser: Browser) {
   return {
     browser: browser.version(),

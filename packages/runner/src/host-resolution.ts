@@ -14,7 +14,6 @@ import { attempt } from "./lifecycle.ts";
 const run = promisify(execFile);
 
 export interface HostResolution {
-  /** Hostnames the browser resolves to a local address, with that address. */
   readonly hosts: readonly { host: string; address: string }[];
   /** Run-scoped certificate for the HTTPS hosts, trusted only by its SPKI pin. */
   readonly tls?: {

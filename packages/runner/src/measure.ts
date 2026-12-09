@@ -15,7 +15,6 @@ import { expectedPermissions, expectedScriptCount } from "./permissions.ts";
 
 const observed =
   "DOM observation v2; performance.now at inspection, frame-polled; not a paint timestamp";
-/** Every incomplete exchange in the phase had a response still arriving at the cutoff. */
 export const responsesArrivingAtCutoff =
   "One or more responses were still arriving at the cutoff";
 
