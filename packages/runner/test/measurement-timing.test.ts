@@ -1,7 +1,11 @@
 /* oxlint-disable max-classes-per-file, typescript/no-extraneous-class, class-methods-use-this, promise/prefer-await-to-callbacks -- Minimal browser API fakes exercise actual observer behavior without a DOM dependency. */
 import { afterEach, expect, test, vi } from "vitest";
 
-import { installObserver, installVitals } from "../src/browser-observer.ts";
+import {
+  EVENT_TIMING_THRESHOLD_MS,
+  installObserver,
+  installVitals,
+} from "../src/browser-observer.ts";
 import type { BrowserObservations } from "../src/browser-observer.ts";
 import { interactionDuration, longTaskBlocking } from "../src/measure.ts";
 
@@ -22,6 +26,7 @@ function observerHarness(
   let frame: FrameRequestCallback | undefined;
   const listeners = new Map<string, EventListener>();
   const queues = new Map<string, PerformanceEntry[]>();
+  const observeOptions = new Map<string, PerformanceObserverInit>();
   const control = {
     getBoundingClientRect: () => ({
       bottom: 20,
@@ -85,9 +90,10 @@ function observerHarness(
     class {
       static supportedEntryTypes = options.supported ?? [];
       type = "";
-      observe({ type }: { type: string }) {
-        this.type = type;
-        queues.set(type, []);
+      observe(init: PerformanceObserverInit & { type: string }) {
+        this.type = init.type;
+        observeOptions.set(init.type, init);
+        queues.set(init.type, []);
       }
       takeRecords() {
         const entries = queues.get(this.type) ?? [];
@@ -119,6 +125,7 @@ function observerHarness(
       } as unknown as Event);
     },
     mutate: () => mutate?.(),
+    observeOptions,
     queries,
     queue: (type: string, entries: Record<string, unknown>[]) =>
       queues
@@ -140,6 +147,13 @@ function observerHarness(
     },
   };
 }
+
+test("event timing is requested at the threshold the method strings state", () => {
+  const harness = observerHarness({ supported: ["event"] });
+  expect(harness.observeOptions.get("event")).toMatchObject({
+    durationThreshold: EVENT_TIMING_THRESHOLD_MS,
+  });
+});
 
 test("post-input milestones use observation time, never the older frame timestamp", () => {
   const harness = observerHarness();

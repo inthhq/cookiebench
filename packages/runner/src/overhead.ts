@@ -33,8 +33,8 @@ import {
 } from "./visit.ts";
 
 const METHODS = {
-  fcp: "native paint entry at navigation-relative deadline; 250 ms presentation grace before drain; identical minimal observer in both audit arms",
-  lcp: "native LCP entry at navigation-relative deadline; 250 ms presentation grace before drain; identical minimal observer in both audit arms",
+  fcp: `native paint entry at navigation-relative deadline; ${PAINT_GRACE_MS} ms presentation grace before drain; identical minimal observer in both audit arms`,
+  lcp: `native LCP entry at navigation-relative deadline; ${PAINT_GRACE_MS} ms presentation grace before drain; identical minimal observer in both audit arms`,
   task: "CDP Performance.TaskDuration delta before navigation to recorded endpoint; threadTicks; seconds converted to ms",
 };
 
@@ -418,8 +418,7 @@ export const runInstrumentationOverhead = Effect.fn("instrumentation.audit")(
           inputSnapshotCost:
             "not calibrated: load-only visits do not arm a consent action, dispatch trusted input or serialize input/unload snapshots; no overhead correction is applied",
           lockfileHash,
-          minimalArm:
-            "main-document native paint/LCP observer with timer and snapshot queue drain after a 250 ms presentation grace, shared CDP emulation and Performance domain; no DOM polling, web-vitals or network listeners",
+          minimalArm: `main-document native paint/LCP observer with timer and snapshot queue drain after a ${PAINT_GRACE_MS} ms presentation grace, shared CDP emulation and Performance domain; no DOM polling, web-vitals or network listeners`,
           order: JSON.stringify(orders),
           platform: host.platform,
           release: host.release,
