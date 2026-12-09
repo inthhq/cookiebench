@@ -41,7 +41,11 @@ export interface SandboxOptions {
 }
 
 class Vercel {
-  constructor(private readonly options: SandboxOptions) {}
+  private readonly options: SandboxOptions;
+
+  constructor(options: SandboxOptions) {
+    this.options = options;
+  }
 
   async call(args: string[], timeoutMs = 10 * 60_000) {
     const [command, ...prefix] = this.options.vercel;
