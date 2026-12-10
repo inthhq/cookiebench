@@ -1,0 +1,13 @@
+{
+  "framework": "vue",
+  "product": "inth",
+  "sdk": "@inth/vue",
+  "mode": "hosted",
+  "port": 4332,
+  "revision": "vue-spa-live-backend",
+  "baselinePath": "/baseline",
+  "serve": {
+    "static": "dist"
+  },
+  "vendors": {}
+}

@@ -1,0 +1,206 @@
+[
+  {
+    "action": "load",
+    "actionDeadlineMs": 5000,
+    "cache": "cold",
+    "expectedBanner": true,
+    "followupOffsetMs": 500,
+    "id": "load",
+    "input": "pointer",
+    "navigationTimeoutMs": 15000,
+    "observationMs": 5000,
+    "readiness": "ready",
+    "visitor": "fresh",
+    "workload": {
+      "categories": ["measurement", "marketing"],
+      "scriptCount": 2
+    }
+  },
+  {
+    "action": "accept",
+    "actionDeadlineMs": 5000,
+    "cache": "cold",
+    "expectedBanner": true,
+    "followupOffsetMs": 500,
+    "id": "accept",
+    "input": "pointer",
+    "navigationTimeoutMs": 15000,
+    "observationMs": 1500,
+    "readiness": "ready",
+    "visitor": "fresh",
+    "workload": {
+      "categories": ["measurement", "marketing"],
+      "scriptCount": 2
+    }
+  },
+  {
+    "action": "reject",
+    "actionDeadlineMs": 5000,
+    "cache": "cold",
+    "expectedBanner": true,
+    "followupOffsetMs": 500,
+    "id": "reject",
+    "input": "pointer",
+    "navigationTimeoutMs": 15000,
+    "observationMs": 1500,
+    "readiness": "ready",
+    "visitor": "fresh",
+    "workload": {
+      "categories": ["measurement", "marketing"],
+      "scriptCount": 2
+    }
+  },
+  {
+    "action": "save",
+    "actionDeadlineMs": 5000,
+    "cache": "cold",
+    "expectedBanner": true,
+    "followupOffsetMs": 500,
+    "id": "save",
+    "input": "pointer",
+    "navigationTimeoutMs": 15000,
+    "observationMs": 1500,
+    "readiness": "ready",
+    "visitor": "fresh",
+    "workload": {
+      "categories": ["measurement", "marketing"],
+      "scriptCount": 2
+    }
+  },
+  {
+    "action": "preferences",
+    "actionDeadlineMs": 5000,
+    "cache": "cold",
+    "expectedBanner": true,
+    "followupOffsetMs": 500,
+    "id": "preferences",
+    "input": "pointer",
+    "navigationTimeoutMs": 15000,
+    "observationMs": 1500,
+    "readiness": "ready",
+    "visitor": "fresh",
+    "workload": {
+      "categories": ["measurement", "marketing"],
+      "scriptCount": 2
+    }
+  },
+  {
+    "action": "withdraw",
+    "actionDeadlineMs": 5000,
+    "cache": "warm",
+    "expectedBanner": false,
+    "followupOffsetMs": 500,
+    "id": "withdraw",
+    "input": "pointer",
+    "navigationTimeoutMs": 15000,
+    "observationMs": 1500,
+    "readiness": "ready",
+    "visitor": "returning-accepted",
+    "workload": {
+      "categories": ["measurement", "marketing"],
+      "scriptCount": 2
+    }
+  },
+  {
+    "action": "load",
+    "actionDeadlineMs": 5000,
+    "cache": "warm",
+    "expectedBanner": false,
+    "followupOffsetMs": 500,
+    "id": "returning-accepted",
+    "input": "pointer",
+    "navigationTimeoutMs": 15000,
+    "observationMs": 5000,
+    "readiness": "ready",
+    "visitor": "returning-accepted",
+    "workload": {
+      "categories": ["measurement", "marketing"],
+      "scriptCount": 2
+    }
+  },
+  {
+    "action": "load",
+    "actionDeadlineMs": 5000,
+    "cache": "warm",
+    "expectedBanner": false,
+    "followupOffsetMs": 500,
+    "id": "returning-rejected",
+    "input": "pointer",
+    "navigationTimeoutMs": 15000,
+    "observationMs": 5000,
+    "readiness": "ready",
+    "visitor": "returning-rejected",
+    "workload": {
+      "categories": ["measurement", "marketing"],
+      "scriptCount": 2
+    }
+  },
+  {
+    "action": "reject",
+    "actionDeadlineMs": 5000,
+    "cache": "cold",
+    "expectedBanner": true,
+    "followupOffsetMs": 500,
+    "id": "reject-keyboard",
+    "input": "keyboard",
+    "navigationTimeoutMs": 15000,
+    "observationMs": 1500,
+    "readiness": "ready",
+    "visitor": "fresh",
+    "workload": {
+      "categories": ["measurement", "marketing"],
+      "scriptCount": 2
+    }
+  },
+  {
+    "action": "accept",
+    "actionDeadlineMs": 5000,
+    "cache": "cold",
+    "expectedBanner": true,
+    "followupOffsetMs": 500,
+    "id": "accept-early",
+    "input": "pointer",
+    "navigationTimeoutMs": 15000,
+    "observationMs": 1500,
+    "readiness": "early",
+    "visitor": "fresh",
+    "workload": {
+      "categories": ["measurement", "marketing"],
+      "scriptCount": 2
+    }
+  },
+  {
+    "action": "accept",
+    "actionDeadlineMs": 5000,
+    "cache": "cold",
+    "expectedBanner": true,
+    "followupOffsetMs": 500,
+    "id": "accept-large",
+    "input": "pointer",
+    "navigationTimeoutMs": 15000,
+    "observationMs": 1500,
+    "readiness": "ready",
+    "visitor": "fresh",
+    "workload": {
+      "scriptCount": 20,
+      "categories": ["measurement", "marketing"]
+    }
+  },
+  {
+    "action": "save",
+    "actionDeadlineMs": 5000,
+    "cache": "cold",
+    "expectedBanner": true,
+    "followupOffsetMs": 100,
+    "id": "save-page-probe-100ms",
+    "input": "pointer",
+    "navigationTimeoutMs": 15000,
+    "observationMs": 1500,
+    "readiness": "ready",
+    "visitor": "fresh",
+    "workload": {
+      "categories": ["measurement", "marketing"],
+      "scriptCount": 2
+    }
+  }
+]

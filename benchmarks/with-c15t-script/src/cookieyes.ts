@@ -1,8 +1,5 @@
-import {
-  controlledScript,
-  initializeBridge,
-  updateBridge,
-} from "@cookiebench/fixture-support";
+import { initializeBridge, updateBridge } from "@cookiebench/fixture-support";
+import { controlledWorkload } from "@cookiebench/fixture-support/workload";
 
 import { requiredElement } from "./dom.ts";
 import { initializePage } from "./page.ts";
@@ -21,15 +18,7 @@ declare global {
 initializePage();
 initializeBridge();
 const requested = new Set<string>();
-const workloads = Array.from(
-  { length: Number(new URL(location.href).searchParams.get("scripts") ?? 2) },
-  (_, index) => {
-    const category =
-      index % 2 === 0 ? ("measurement" as const) : ("marketing" as const);
-    const id = `script-${index}`;
-    return { category, id, src: controlledScript(id, category) };
-  }
-);
+const workloads = controlledWorkload();
 
 function syncConsent(): boolean {
   const snapshot = window.getCkyConsent?.();

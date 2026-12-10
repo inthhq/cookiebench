@@ -1,0 +1,13 @@
+{
+  "framework": "tanstack-start",
+  "product": "c15t",
+  "sdk": "@c15t/tanstack-start",
+  "mode": "manifest",
+  "port": 4316,
+  "revision": "3.3.0-article-v1-inth-build-manifest-inline-styles",
+  "baselinePath": "/baseline",
+  "serve": {
+    "command": ["node", "server.mjs"]
+  },
+  "vendors": {}
+}

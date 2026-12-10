@@ -6,10 +6,7 @@ import {
   ANALYSIS_VERSION,
   MINIMUM_PAIRS,
   compareResults,
-  summarize,
-  summarizeCorrectness,
-  summarizeLcpAttribution,
-  measurementValidity,
+  summarizeCells,
 } from "@cookiebench/analysis";
 import {
   ingestRun,
@@ -29,13 +26,17 @@ import {
 import type { ResultEnvelope } from "@cookiebench/schema";
 import { Effect } from "effect";
 
-export const HELP = `CookieBench v3 · reproducible consent measurements
+import { integer } from "./integer.ts";
+import { MATRIX_HELP, matrixCommand } from "./matrix-command.ts";
+
+const HELP = `CookieBench v3 · reproducible consent measurements
 
 Usage: cookiebench <command> [options]
 
+  matrix plan|run          Plan or run the benchmark matrix (cookiebench matrix --help)
   run                      Execute a validated fixture/scenario configuration
   cpu calibrate            Save Chrome's low/mid CPU calibration for this host/browser
-  compare                  Compare compatible baseline and candidate envelopes
+  compare                  Compare each CMP in an envelope with its baseline
   report                   Summarize every attempt, including missing measurements
   capabilities verify      Execute consent checks and save their evidence
   instrumentation audit    Compare minimal and full collectors on the same baseline page
@@ -50,24 +51,22 @@ Options:
   --reference <variant>     Controlled reference fixture, default correct
   --iterations <count>     Measured samples per cell, default 15
   --warmups <count>         Excluded warmups per cell, default 3
-  --scenario <id>          Run only one declared scenario, e.g. load
+  --scenario <id>          Run only this declared scenario; repeat for several
   --seed <integer>          Recorded execution-order seed, default 1
   --output <file>           New local envelope, never overwrite an existing file
-  --file <file>             Result envelope for report/db ingest/import legacy
-  --baseline <file>         Baseline envelope for compare
-  --candidate <file>        Candidate envelope for compare
+  --file <file>             Result envelope for compare/report/db ingest/import legacy
   --metric <key>            Registered metric, default page.lcp
   --family <id>             Comparison family shared by several compare calls
   --family-size <count>     Comparisons declared in --family; sets the adjusted level
   --run-id <uuid>           Read report input from PostgreSQL
   --database               Persist after local output, requires DATABASE_URL
-  --json                   Machine-readable JSON, also the default
   --help                   Show this help
 
 Examples:
   pnpm cookiebench run --reference correct --iterations 2 --warmups 0 --output artifacts/smoke.json
-  pnpm cookiebench run --config benchmarks/example/run.json --output artifacts/run.json
-  pnpm cookiebench compare --baseline artifacts/baseline.json --candidate artifacts/cmp.json --metric page.lcp
+  pnpm cookiebench matrix plan --only with-inth-react --profile desktop --configs artifacts/configs
+  pnpm cookiebench run --config artifacts/configs/react.inth.desktop.inth.json --output artifacts/run.json
+  pnpm cookiebench compare --file artifacts/run.json --metric page.lcp
   pnpm cookiebench report --file artifacts/run.json
   pnpm cookiebench capabilities verify --reference correct --iterations 1 --warmups 0
   pnpm cookiebench db migrate
@@ -85,8 +84,6 @@ Reference fixtures validate the instrument; they are not vendor performance resu
 `;
 
 const options = {
-  baseline: { type: "string" },
-  candidate: { type: "string" },
   config: { type: "string" },
   "cpu-calibration": { type: "string" },
   "cpu-tier": { type: "string" },
@@ -96,12 +93,11 @@ const options = {
   file: { type: "string" },
   help: { short: "h", type: "boolean" },
   iterations: { type: "string" },
-  json: { type: "boolean" },
   metric: { type: "string" },
   output: { type: "string" },
   reference: { type: "string" },
   "run-id": { type: "string" },
-  scenario: { type: "string" },
+  scenario: { multiple: true, type: "string" },
   seed: { type: "string" },
   warmups: { type: "string" },
 } as const;
@@ -122,37 +118,25 @@ const required = (value: string | undefined, label: string): string => {
   }
   return value;
 };
-const integer = (
-  value: string | undefined,
-  fallback: number,
-  min: number,
-  name: string
-): number => {
-  if (value === undefined) {
-    return fallback;
-  }
-  const number = Number(value);
-  if (!/^\d+$/u.test(value) || !Number.isSafeInteger(number) || number < min) {
-    throw new Error(`${name} must be an integer of at least ${min}.`);
-  }
-  return number;
-};
 export function applyRunOverrides(
   config: RunConfig,
   values: {
     iterations?: string;
     warmups?: string;
     seed?: string;
-    scenario?: string;
+    scenario?: string[];
   }
 ): RunConfig {
-  const scenarios =
-    values.scenario === undefined
-      ? config.scenarios
-      : config.scenarios.filter((scenario) => scenario.id === values.scenario);
-  if (scenarios.length === 0) {
-    throw new Error(`Unknown scenario ${values.scenario}.`);
+  const wanted = values.scenario;
+  const unknown = wanted?.filter(
+    (id) => !config.scenarios.some((scenario) => scenario.id === id)
+  );
+  if (unknown?.length) {
+    throw new Error(`Unknown scenario ${unknown.join(", ")}.`);
   }
+  const scenarios = wanted
+    ? config.scenarios.filter((scenario) => wanted.includes(scenario.id))
+    : config.scenarios;
   return {
     ...config,
     iterations: integer(
@@ -170,7 +154,7 @@ const readJson = async (path: string): Promise<unknown> =>
   JSON.parse(await readFile(nodePath.resolve(path), "utf-8"));
 const readEnvelope = async (path: string): Promise<ResultEnvelope> =>
   decodeResult(await readJson(path));
-export async function writeEnvelope(path: string, envelope: ResultEnvelope) {
+async function writeEnvelope(path: string, envelope: ResultEnvelope) {
   decodeResult(envelope);
   await mkdir(nodePath.dirname(nodePath.resolve(path)), { recursive: true });
   await writeFile(
@@ -185,9 +169,13 @@ const errorMessage = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
 type CommandValues = {
-  [K in keyof typeof options]?: (typeof options)[K]["type"] extends "string"
-    ? string
-    : boolean;
+  [K in keyof typeof options]?: (typeof options)[K] extends {
+    multiple: true;
+  }
+    ? string[]
+    : (typeof options)[K]["type"] extends "string"
+      ? string
+      : boolean;
 };
 // oxlint-disable-next-line complexity -- Command dispatch preserves one local-write-before-storage boundary for both measurement protocols.
 async function runCommand(
@@ -351,63 +339,11 @@ async function reportCommand(
   const result = values["run-id"]
     ? await readRun(databaseUrl(), values["run-id"])
     : await readEnvelope(required(values.file, "--file"));
-  const groups = result.fixtures.flatMap((fixture) =>
-    result.scenarios.map((scenario) => {
-      const samples = result.samples.filter(
-        (sample) =>
-          sample.fixtureId === fixture.id && sample.scenarioId === scenario.id
-      );
-      return {
-        baseline: fixture.baseline,
-        correctness: summarizeCorrectness(samples),
-        deployment: fixture.deployment ?? null,
-        failures: samples.flatMap((sample) =>
-          sample.failures.map((failure) => ({
-            sampleId: sample.id,
-            ...failure,
-          }))
-        ),
-        fixtureId: fixture.id,
-        lcpAttribution: summarizeLcpAttribution(samples, {
-          fixture,
-          manifest: result.manifest,
-          scenario,
-        }),
-        metrics: Object.fromEntries(
-          [
-            ...new Set(
-              samples.flatMap((sample) =>
-                sample.measurements.map((metric) => metric.key)
-              )
-            ),
-          ]
-            .toSorted()
-            .map((key) => [
-              key,
-              {
-                ...summarize(samples, key, {
-                  fixture,
-                  manifest: result.manifest,
-                  scenario,
-                }),
-                validityWarnings: measurementValidity(
-                  result.manifest,
-                  fixture,
-                  key,
-                  scenario
-                ),
-              },
-            ])
-        ),
-        scenarioId: scenario.id,
-      };
-    })
-  );
   print({
     analysisVersion: ANALYSIS_VERSION,
     artifacts: result.artifacts,
     capabilities: result.capabilities,
-    groups,
+    groups: summarizeCells(result),
     manifest: result.manifest,
     status: result.status,
   });
@@ -479,6 +415,13 @@ export async function main(
   const print = (value: unknown) =>
     io.stdout(`${JSON.stringify(value, null, 2)}\n`);
   try {
+    if (args[0] === "matrix") {
+      if (args.includes("--help")) {
+        io.stdout(`${MATRIX_HELP}\n`);
+        return 0;
+      }
+      return await matrixCommand(args.slice(1), print);
+    }
     const { values, positionals } = parseArgs({
       allowPositionals: true,
       args: [...args],
@@ -525,12 +468,7 @@ export async function main(
         return await reportCommand(values, databaseUrl, print);
       }
       case "compare": {
-        const baseline = await readEnvelope(
-          required(values.baseline, "--baseline")
-        );
-        const candidate = await readEnvelope(
-          required(values.candidate, "--candidate")
-        );
+        const envelope = await readEnvelope(required(values.file, "--file"));
         if (
           (values.family === undefined) !==
           (values["family-size"] === undefined)
@@ -538,8 +476,7 @@ export async function main(
           throw new Error("--family and --family-size must be used together.");
         }
         const analysis = compareResults(
-          baseline,
-          candidate,
+          envelope,
           values.metric ?? "page.lcp",
           values.family === undefined
             ? {}
@@ -555,12 +492,11 @@ export async function main(
                 },
               }
         );
-        // Stored analyses must satisfy the current verdict invariants.
         decodeAnalysis(analysis);
         const persistence = values.database
           ? await saveAnalysis(
               databaseUrl(),
-              [baseline.manifest.id, candidate.manifest.id],
+              analysis.sourceRunIds,
               ANALYSIS_VERSION,
               analysis
             )

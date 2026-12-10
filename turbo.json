@@ -1,7 +1,6 @@
 {
   "$schema": "https://turborepo.com/schema.json",
   "ui": "tui",
-  "globalEnv": ["DATABASE_URL", "MIGRATION_DATABASE_URL"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
@@ -14,6 +13,11 @@
         ".output/**",
         ".output-baseline/**",
         ".astro/**",
+        ".svelte-kit/**",
+        ".svelte-kit-baseline/**",
+        ".tanstack/**",
+        "build/**",
+        "build-baseline/**",
         "dist/**",
         "dist-baseline/**"
       ]
@@ -24,14 +28,6 @@
     "test": {
       "dependsOn": ["^build"],
       "cache": false
-    },
-    "benchmark": {
-      "dependsOn": ["^build"],
-      "cache": false
-    },
-    "dev": {
-      "cache": false,
-      "persistent": true
     }
   }
 }

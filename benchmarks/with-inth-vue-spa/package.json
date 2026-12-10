@@ -1,24 +1,22 @@
 {
   "name": "with-inth-vue-spa",
-  "version": "1.0.2",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "vite build",
-    "start": "node ../../packages/fixture-support/src/serve.ts --port 4332 --static dist",
     "typecheck": "vue-tsc --noEmit"
   },
   "dependencies": {
     "@cookiebench/fixture-support": "workspace:*",
-    "@inth/sdk": "1.0.2",
-    "@inth/vue": "1.0.2",
-    "vue": "3.5.43"
+    "@inth/sdk": "catalog:",
+    "@inth/vue": "catalog:",
+    "vue": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",
-    "@vitejs/plugin-vue": "6.0.9",
+    "@vitejs/plugin-vue": "catalog:",
     "typescript": "catalog:",
-    "vite": "8.3.1",
-    "vue-tsc": "3.3.3"
+    "vite": "catalog:",
+    "vue-tsc": "catalog:"
   }
 }

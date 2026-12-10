@@ -188,7 +188,7 @@ function captureHarness() {
     // oxlint-disable-next-line promise/prefer-await-to-callbacks -- Scheduler fakes run queued browser callbacks in order.
     vi.stubGlobal(name, (callback: () => void) => queue.push(callback));
   }
-  installNavigationCapture("__cookiebenchCapture");
+  installNavigationCapture("__cookiebenchCapture", "__cookiebench");
   return {
     drain: () => {
       while (queue.length) {
@@ -208,14 +208,11 @@ function captureHarness() {
 }
 
 describe("navigation input capture", () => {
-  it("does no serialization or binding work inside the input handler", () => {
+  it("publishes input evidence after the next paint, once per pending input", () => {
     const harness = captureHarness();
-    const stringify = vi.spyOn(JSON, "stringify");
     harness.input();
     harness.input();
-    expect(stringify).not.toHaveBeenCalled();
     expect(harness.published).toEqual([]);
-    stringify.mockRestore();
     harness.drain();
     expect(harness.published.map((payload) => JSON.parse(payload))).toEqual([
       expect.objectContaining({

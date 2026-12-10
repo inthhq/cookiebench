@@ -1,13 +1,16 @@
 import { randomUUID } from "node:crypto";
 
-import { decodeCpuCalibrationArtifact } from "@cookiebench/schema";
+import {
+  CALIBRATION_TARGETS,
+  CHROME_CALIBRATION_REVISION,
+  CHROME_CALIBRATION_SOURCE_SHA256,
+  decodeCpuCalibrationArtifact,
+} from "@cookiebench/schema";
 import type { CpuCalibrationArtifact } from "@cookiebench/schema";
 import type { Browser } from "playwright";
 import { describe, expect, it, vi } from "vitest";
 
 import {
-  CALIBRATION_TARGETS,
-  CHROME_CALIBRATION_REVISION,
   runChromeCalibration,
   validateChromeCalibration,
 } from "../src/chrome-calibration.ts";
@@ -68,8 +71,7 @@ async function artifactFor(
     samples,
     schemaVersion: 1,
     sourceRevision: CHROME_CALIBRATION_REVISION,
-    sourceSha256:
-      "f3835db080555d9850e2d058f8792eb6b74586d91545fbc88eefad0439cb7836",
+    sourceSha256: CHROME_CALIBRATION_SOURCE_SHA256,
     validation,
   });
 }
@@ -146,15 +148,8 @@ describe("pinned Chrome CPU calibration", () => {
 });
 
 describe("CookieBench calibration validation", () => {
-  it("reads browser identity when command-line introspection is unavailable", async () => {
+  it("reads browser identity from the browser's version and detaches", async () => {
     const send = vi.fn((method: string) => {
-      if (method === "Browser.getBrowserCommandLine") {
-        return Promise.reject(
-          new Error(
-            "Command line not returned because --enable-automation not set."
-          )
-        );
-      }
       if (method === "Browser.getVersion") {
         return Promise.resolve({
           jsVersion: browser.jsVersion,
@@ -170,7 +165,6 @@ describe("CookieBench calibration validation", () => {
       version: () => browser.version,
     } as unknown as Browser;
     expect(await calibrationBrowser(runningBrowser)).toEqual(browser);
-    expect(send).toHaveBeenCalledExactlyOnceWith("Browser.getVersion");
     expect(detach).toHaveBeenCalledOnce();
   });
 

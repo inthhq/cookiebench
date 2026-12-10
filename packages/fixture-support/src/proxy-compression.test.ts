@@ -69,8 +69,8 @@ describe("framework proxy compression", () => {
       fileURLToPath(new URL("serve.ts", import.meta.url)),
       "--port",
       String(port),
-      "--upstream-port",
-      String(await freePort()),
+      "--baseline-path",
+      "/baseline",
       "--",
       process.execPath,
       "-e",
@@ -96,7 +96,7 @@ describe("framework proxy compression", () => {
     }
   });
 
-  it("compresses identity framework assets and consent JSON like static files and keeps revalidation", async () => {
+  it("compresses identity framework assets like static files and keeps revalidation", async () => {
     const { body, response } = await get(port, "/_nuxt/entry.js", {
       "Accept-Encoding": "gzip, deflate, br",
     });
@@ -118,14 +118,6 @@ describe("framework proxy compression", () => {
     const image = await get(port, "/asset.png", { "Accept-Encoding": "br" });
     expect(image.response.headers["content-encoding"]).toBeUndefined();
     expect(image.body).toHaveLength(2000);
-
-    const init = await get(port, "/api/consent/init", {
-      "Accept-Encoding": "br",
-    });
-    expect(init.response.headers["content-encoding"]).toBe("br");
-    expect(
-      JSON.parse(brotliDecompressSync(init.body).toString())
-    ).toHaveProperty("jurisdiction");
 
     const log = await fetch(`http://127.0.0.1:${port}/seen`);
     const seen = (await log.json()) as {

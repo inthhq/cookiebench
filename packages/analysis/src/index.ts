@@ -1,269 +1,49 @@
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 
-import { ANALYSIS_VERSION, decodeResult } from "@cookiebench/schema";
+import {
+  ANALYSIS_VERSION,
+  bonferroniIntervalLevel,
+  COMPARED_LOAD_METRICS,
+  decodeResult,
+  FAMILY_LEVEL,
+  INTERVALS_PER_COMPARISON,
+} from "@cookiebench/schema";
 import type {
+  Comparison,
+  ConfidenceInterval,
+  CurrentAnalysis,
   FixtureConfig,
-  MetricUnit,
+  MetricSummary,
+  Multiplicity,
+  PairedSummary,
   ResultEnvelope,
   Sample,
   ScenarioConfig,
 } from "@cookiebench/schema";
 
 import { artifactEligibility } from "./artifacts.ts";
-import type { summarizeLcpAttribution } from "./lcp.ts";
 import { lcpComparison } from "./lcp.ts";
+import { interpolate, metric, percentile, summarize } from "./summary.ts";
 import type { MetricContext } from "./validity.ts";
-import {
-  censoringWindow,
-  isRightCensored,
-  measurementValidity,
-  metricEligibility,
-} from "./validity.ts";
-
-export type { CorrectnessSummary } from "./correctness.ts";
-export { sampleCorrectness, summarizeCorrectness } from "./correctness.ts";
-export { summarizeLcpAttribution } from "./lcp.ts";
-export type { MetricContext } from "./validity.ts";
-export { measurementValidity, metricEligibility } from "./validity.ts";
+import { measurementValidity, metricEligibility } from "./validity.ts";
 
 export { ANALYSIS_VERSION } from "@cookiebench/schema";
+export { cellStatus, summarizeCells } from "./cell.ts";
+export type { CellMetric, CellSummary } from "./cell.ts";
+export { summarizeCorrectness } from "./correctness.ts";
+export type { CorrectnessSummary } from "./correctness.ts";
 
-export type CensoredStatistic = "max" | "mean" | "median" | "p75";
-export interface MetricSummary {
-  attempts: number;
-  available: number;
-  /**
-   * Present for action completion endpoints, which the runner stops observing
-   * at input + observationMs. `censored` counts included visits that completed
-   * only after that window; `measured` counts exact values.
-   */
-  censoring: {
-    censored: number;
-    exceedsWindow: CensoredStatistic[];
-    windowMs: number;
-  } | null;
-  excluded: number;
-  includedIncomplete: number;
-  eligibilityReasons: string[];
-  passed: number;
-  failed: number;
-  incomplete: number;
-  missing: number;
-  measured: number;
-  mean: number | null;
-  median: number | null;
-  p75: number | null;
-  min: number | null;
-  max: number | null;
-}
-export interface ConfidenceInterval {
-  low: number;
-  high: number;
-  /** Per-interval level after the family-wise adjustment in Analysis.multiplicity. */
-  level: number;
-  method: "paired-percentile-bootstrap";
-  resamples: number;
-}
-export interface PairedSummary {
-  count: number;
-  /** Median of within-pair candidate-minus-baseline differences. */
-  medianDifference: number | null;
-  /** 75th percentile of within-pair differences. This is not a change in p75. */
-  pairDifferenceP75: number | null;
-  /** p75(candidate) - p75(baseline) over the paired observations. */
-  p75Delta: {
-    estimate: number | null;
-    confidenceInterval: ConfidenceInterval | null;
-  };
-  /** Interval for medianDifference; the conclusion follows from it alone. */
-  confidenceInterval: ConfidenceInterval | null;
-  conclusion: "candidate-lower" | "candidate-higher" | "inconclusive";
-}
-export interface Comparison {
-  baselineFixtureId: string;
-  candidateFixtureId: string;
-  deployment: {
-    baseline: FixtureConfig["deployment"] | null;
-    candidate: FixtureConfig["deployment"] | null;
-  };
-  scenarioId: string;
-  unit: MetricUnit | null;
-  baseline: MetricSummary;
-  candidate: MetricSummary;
-  paired: PairedSummary;
-  eligible: boolean;
-  eligibilityReasons: string[];
-  lcpAttribution?: {
-    baseline: ReturnType<typeof summarizeLcpAttribution>;
-    candidate: ReturnType<typeof summarizeLcpAttribution>;
-  };
-}
-/**
- * Bonferroni control over a declared family of paired comparisons. Each interval
- * uses `intervalLevel`, so all intervals in the family hold jointly with
- * probability of at least `familyLevel`.
- */
-export interface Multiplicity {
-  method: "bonferroni";
-  family: string;
-  comparisons: number;
-  /** Each comparison contributes its median-difference and p75-delta intervals. */
-  intervals: number;
-  familyLevel: 0.95;
-  intervalLevel: number;
-}
 export interface ComparisonFamily {
-  /** Stable label for the family, for example a batch plan hash. */
+  /** Stable label for the family, such as a matrix run's name and profile. */
   id: string;
   /** Every paired comparison the family declares, regardless of outcome. */
   comparisons: number;
 }
-export interface Analysis {
-  analysisVersion: string;
-  metricKey: string;
-  multiplicity: Multiplicity;
-  sourceRunIds: string[];
-  comparisons: Comparison[];
-}
+export type Analysis = CurrentAnalysis;
 
-const FAMILY_LEVEL = 0.95;
-const INTERVALS_PER_COMPARISON = 2;
 /** Fewest eligible pairs that support an interval and an eligible comparison. */
 export const MINIMUM_PAIRS = 15;
-
-/** R-7 interpolation, also used by R and NumPy's default quantile. */
-export function percentile(
-  values: readonly number[],
-  probability: number
-): number | null {
-  if (!Number.isFinite(probability) || probability < 0 || probability > 1) {
-    throw new RangeError("Probability must be between zero and one.");
-  }
-  if (values.some((value) => !Number.isFinite(value))) {
-    throw new RangeError("Percentiles require finite values.");
-  }
-  if (values.length === 0) {
-    return null;
-  }
-  const sorted = values.toSorted((a, b) => a - b);
-  const position = (sorted.length - 1) * probability;
-  const lower = sorted[Math.floor(position)];
-  const upper = sorted[Math.ceil(position)];
-  if (lower === undefined || upper === undefined) {
-    return null;
-  }
-  return lower + (upper - lower) * (position - Math.floor(position));
-}
-
-function metric(sample: Sample, key: string) {
-  return sample.measurements.find((measurement) => measurement.key === key);
-}
-/** R-7 percentile over exact values plus censored values that exceed all of them. */
-function censoredPercentile(
-  values: readonly number[],
-  censored: number,
-  probability: number
-): number | "exceeds-window" | null {
-  if (censored === 0) {
-    return percentile(values, probability);
-  }
-  const position = (values.length + censored - 1) * probability;
-  if (Math.ceil(position) >= values.length) {
-    return "exceeds-window";
-  }
-  const sorted = values.toSorted((a, b) => a - b);
-  const lower = sorted[Math.floor(position)];
-  const upper = sorted[Math.ceil(position)];
-  if (lower === undefined || upper === undefined) {
-    return null;
-  }
-  return lower + (upper - lower) * (position - Math.floor(position));
-}
-
-/**
- * Summarizes eligible values. Action completion endpoints verified only after
- * the observation window are right-censored: they count toward percentiles as
- * values beyond the window, and a statistic that depends on them is null and
- * listed in `censoring.exceedsWindow`.
- */
-export function summarize(
-  samples: readonly Sample[],
-  key: string,
-  context?: MetricContext
-): MetricSummary {
-  const eligible = samples.filter(
-    (sample) => metricEligibility(sample, key, context).length === 0
-  );
-  const available = samples.filter(
-    (sample) => metric(sample, key)?.status === "measured"
-  ).length;
-  const values = eligible.flatMap((sample) => {
-    const measurement = metric(sample, key);
-    return measurement?.status === "measured" ? [measurement.value] : [];
-  });
-  const window = censoringWindow(key, context);
-  const censoredSamples = samples.filter((sample) =>
-    isRightCensored(sample, key, context)
-  );
-  const censored = censoredSamples.length;
-  const exceedsWindow: CensoredStatistic[] =
-    censored > 0 ? ["mean", "max"] : [];
-  const statistic = (name: "median" | "p75", probability: number) => {
-    const value = censoredPercentile(values, censored, probability);
-    if (value === "exceeds-window") {
-      exceedsWindow.push(name);
-      return null;
-    }
-    return value;
-  };
-  const median = statistic("median", 0.5);
-  const p75 = statistic("p75", 0.75);
-  return {
-    attempts: samples.length,
-    available,
-    censoring:
-      window === undefined
-        ? null
-        : {
-            censored,
-            exceedsWindow: exceedsWindow.toSorted(),
-            windowMs: window,
-          },
-    eligibilityReasons: [
-      ...new Set(
-        samples
-          .filter((sample) => !censoredSamples.includes(sample))
-          .flatMap((sample) => metricEligibility(sample, key, context))
-      ),
-    ],
-    excluded:
-      available -
-      values.length -
-      censoredSamples.filter(
-        (sample) => metric(sample, key)?.status === "measured"
-      ).length,
-    failed: samples.filter((sample) => sample.status === "failed").length,
-    includedIncomplete: eligible.filter(
-      (sample) => sample.status === "incomplete"
-    ).length,
-    incomplete: samples.filter((sample) => sample.status === "incomplete")
-      .length,
-    max: values.length && censored === 0 ? Math.max(...values) : null,
-    mean:
-      values.length && censored === 0
-        ? values.reduce((sum, value) => sum + value / values.length, 0)
-        : null,
-    measured: values.length,
-    median,
-    min: values.length ? Math.min(...values) : null,
-    missing: samples.filter(
-      (sample) => metric(sample, key)?.status !== "measured"
-    ).length,
-    p75,
-    passed: samples.filter((sample) => sample.status === "passed").length,
-  };
-}
 
 /** Hashing the comparison identity gives each comparison its own deterministic bootstrap stream. */
 function comparisonSeed(seed: number, key: string): number {
@@ -290,16 +70,21 @@ function random(seed: number) {
   };
 }
 
+interface MetricContexts {
+  baseline: MetricContext;
+  candidate: MetricContext;
+}
+
 function eligiblePair(
   sample: Sample,
   control: Sample | undefined,
   key: string,
-  contexts?: { baseline: MetricContext; candidate: MetricContext }
+  contexts: MetricContexts
 ): boolean {
   return (
     control !== undefined &&
-    metricEligibility(sample, key, contexts?.candidate).length === 0 &&
-    metricEligibility(control, key, contexts?.baseline).length === 0
+    metricEligibility(sample, key, contexts.candidate).length === 0 &&
+    metricEligibility(control, key, contexts.baseline).length === 0
   );
 }
 
@@ -320,19 +105,19 @@ interface PairedValue {
   candidate: number;
 }
 
-/** Eligible baseline and candidate values matched within one run. */
+/** Eligible baseline and candidate values with the same pair ID and attempt. */
 function pairValues(
   baseline: readonly Sample[],
   candidate: readonly Sample[],
   key: string,
-  contexts?: { baseline: MetricContext; candidate: MetricContext }
+  contexts: MetricContexts
 ): PairedValue[] {
   const pairs = new Map<string, Sample>();
   for (const sample of baseline) {
     if (!sample.pairId) {
       continue;
     }
-    const id = `${sample.runId}:${sample.scenarioId}:${sample.pairId}:${sample.attempt}`;
+    const id = `${sample.scenarioId}:${sample.pairId}:${sample.attempt}`;
     if (pairs.has(id)) {
       throw new Error(`Duplicate baseline pair ${id}`);
     }
@@ -344,7 +129,7 @@ function pairValues(
     if (!sample.pairId) {
       continue;
     }
-    const id = `${sample.runId}:${sample.scenarioId}:${sample.pairId}:${sample.attempt}`;
+    const id = `${sample.scenarioId}:${sample.pairId}:${sample.attempt}`;
     if (seen.has(id)) {
       throw new Error(`Duplicate candidate pair ${id}`);
     }
@@ -368,15 +153,12 @@ function pairValues(
   return values;
 }
 
-/** R-7 quantile of an ascending, nonempty typed array. */
 function sortedQuantile(sorted: Float64Array, probability: number): number {
-  const position = (sorted.length - 1) * probability;
-  const lower = sorted[Math.floor(position)];
-  const upper = sorted[Math.ceil(position)];
-  if (lower === undefined || upper === undefined) {
+  const value = interpolate(sorted, (sorted.length - 1) * probability);
+  if (value === undefined) {
     throw new Error("Quantile requires a nonempty sample.");
   }
-  return lower + (upper - lower) * (position - Math.floor(position));
+  return value;
 }
 
 /** One paired bootstrap: both statistics come from the same resampled pairs. */
@@ -454,72 +236,6 @@ function summarizePairs(
   };
 }
 
-/**
- * Describes paired differences. Intervals and a verdict are computed only when
- * `interval` is supplied; compareResults supplies it for eligible comparisons.
- */
-export function pairedDifferences(
-  baseline: readonly Sample[],
-  candidate: readonly Sample[],
-  key: string,
-  options: {
-    contexts?: { baseline: MetricContext; candidate: MetricContext };
-    interval?: { level: number; seed: number };
-  } = {}
-): PairedSummary {
-  return summarizePairs(
-    pairValues(baseline, candidate, key, options.contexts),
-    options.interval
-  );
-}
-
-function stable(value: unknown): string {
-  if (Array.isArray(value)) {
-    return `[${value.map(stable).join(",")}]`;
-  }
-  if (value !== null && typeof value === "object") {
-    return `{${Object.entries(value)
-      .toSorted(([a], [b]) => a.localeCompare(b))
-      .map(([key, item]) => `${JSON.stringify(key)}:${stable(item)}`)
-      .join(",")}}`;
-  }
-  return JSON.stringify(value) ?? "undefined";
-}
-function ensureRunCompatibility(
-  baseline: ResultEnvelope,
-  candidate: ResultEnvelope
-) {
-  for (const tool of [
-    "node",
-    "pnpm",
-    "effect",
-    "@effect/platform-node",
-    "@effect/sql-pg",
-    "playwright",
-    "chromium",
-    "browser",
-    "web-vitals",
-  ]) {
-    if (
-      baseline.manifest.versions[tool] !== candidate.manifest.versions[tool]
-    ) {
-      throw new Error(`Incompatible run version ${tool}.`);
-    }
-  }
-
-  for (const field of [
-    "methodologyVersion",
-    "collectorVersion",
-    "profile",
-    "environment",
-  ] as const) {
-    if (
-      stable(baseline.manifest[field]) !== stable(candidate.manifest[field])
-    ) {
-      throw new Error(`Incompatible run ${field}.`);
-    }
-  }
-}
 // A baseline runs no CMP, so its declared mode only names the page it stands
 // in for. When both fixtures come from the same production server, they
 // share a build and page, as every arm on a framework matrix does, and a CMP
@@ -539,21 +255,28 @@ function compatibleFixture(baseline: FixtureConfig, candidate: FixtureConfig) {
   );
 }
 
-function hasComparableLoadWindow(scenario: ScenarioConfig): boolean {
+/** The scenarios whose candidate and baseline samples pair: fresh-visitor loads. */
+export function isPairedLoad(scenario: ScenarioConfig): boolean {
   return scenario.action === "load" && scenario.visitor === "fresh";
 }
 
-function deployments(
-  baseline: FixtureConfig,
-  candidate: FixtureConfig
-): Comparison["deployment"] {
-  return {
-    baseline: baseline.deployment ?? null,
-    candidate: candidate.deployment ?? null,
-  };
+/**
+ * Comparisons a run configuration declares across the published load
+ * metrics: each candidate on each paired-load scenario, per metric. A
+ * comparison family that publishes several runs together sums these.
+ */
+export function declaredComparisons(config: {
+  readonly fixtures: readonly Pick<FixtureConfig, "baseline">[];
+  readonly scenarios: readonly ScenarioConfig[];
+}): number {
+  const candidates = config.fixtures.filter((fixture) => !fixture.baseline);
+  return (
+    candidates.length *
+    config.scenarios.filter(isPairedLoad).length *
+    COMPARED_LOAD_METRICS.length
+  );
 }
 
-/** Eligibility conditions that depend on the recorded cells and their pairing. */
 function coverageReasons(
   comparableWindow: boolean,
   cells: readonly (readonly Sample[])[],
@@ -588,9 +311,8 @@ function coverageReasons(
   return reasons;
 }
 
-/** Computes each eligible interval at the family's Bonferroni-adjusted level. */
 function adjustIntervals(
-  comparisons: Comparison[],
+  comparisons: readonly Comparison[],
   inferential: readonly {
     index: number;
     pairs: readonly PairedValue[];
@@ -598,7 +320,7 @@ function adjustIntervals(
   }[],
   family: ComparisonFamily,
   declarable: number
-): Multiplicity {
+): { comparisons: Comparison[]; multiplicity: Multiplicity } {
   if (
     !Number.isSafeInteger(family.comparisons) ||
     family.comparisons < declarable
@@ -608,77 +330,66 @@ function adjustIntervals(
     );
   }
   const intervals = family.comparisons * INTERVALS_PER_COMPARISON;
-  const intervalLevel = 1 - (1 - FAMILY_LEVEL) / Math.max(1, intervals);
-  for (const { pairs, index, seed } of inferential) {
-    const comparison = comparisons[index];
-    if (comparison) {
-      comparison.paired = summarizePairs(pairs, {
-        level: intervalLevel,
-        seed,
-      });
-    }
-  }
+  const intervalLevel = bonferroniIntervalLevel(intervals);
+  const adjusted = new Map(
+    inferential.map(({ index, pairs, seed }) => [
+      index,
+      summarizePairs(pairs, { level: intervalLevel, seed }),
+    ])
+  );
   return {
-    comparisons: family.comparisons,
-    family: family.id,
-    familyLevel: FAMILY_LEVEL,
-    intervalLevel,
-    intervals,
-    method: "bonferroni",
+    comparisons: comparisons.map((comparison, index) => {
+      const paired = adjusted.get(index);
+      return paired ? { ...comparison, paired } : comparison;
+    }),
+    multiplicity: {
+      comparisons: family.comparisons,
+      family: family.id,
+      familyLevel: FAMILY_LEVEL,
+      intervalLevel,
+      intervals,
+      method: "bonferroni",
+    },
   };
 }
 
 /**
- * Compares every candidate fixture and scenario with its paired baseline.
+ * Compares every candidate fixture and scenario in one run with that run's
+ * compatible baseline. Pairs share a pair ID within the run, so a comparison
+ * never spans two runs.
  *
  * Intervals are Bonferroni-adjusted over a declared family. Without `family`,
  * the family is this invocation's fresh-load comparisons, the only ones whose
  * design permits an interval. Callers that publish several invocations
- * together, such as the batch helper, declare the combined family instead.
+ * together, such as a matrix merge, declare the combined family instead.
  */
 export function compareResults(
-  baselineInput: ResultEnvelope,
-  candidateInput: ResultEnvelope,
+  input: ResultEnvelope,
   metricKey: string,
   options: { family?: ComparisonFamily } = {}
 ): Analysis {
-  const baseline = decodeResult(baselineInput);
-  const candidate = decodeResult(candidateInput);
-  ensureRunCompatibility(baseline, candidate);
+  const result = decodeResult(input);
+  const { manifest } = result;
   const comparisons: Comparison[] = [];
   const inferential: { index: number; pairs: PairedValue[]; seed: number }[] =
     [];
   let declarable = 0;
-  for (const fixture of candidate.fixtures.filter((item) => !item.baseline)) {
-    const controls = baseline.fixtures.filter(
+  for (const fixture of result.fixtures.filter((item) => !item.baseline)) {
+    const controls = result.fixtures.filter(
       (item) => item.baseline && compatibleFixture(item, fixture)
     );
-    if (controls.length !== 1) {
+    const [control] = controls;
+    if (controls.length !== 1 || !control) {
       throw new Error(
         `Expected one compatible baseline for fixture ${fixture.id}.`
       );
     }
-    const [control] = controls;
-    if (!control) {
-      throw new Error("Missing baseline.");
-    }
-    for (const scenario of candidate.scenarios) {
-      const controlScenario = baseline.scenarios.find(
-        (item) => item.id === scenario.id
-      );
-      // A no-CMP baseline never expects a banner. All other protocol fields must match.
-      if (
-        !controlScenario ||
-        stable({ ...controlScenario, expectedBanner: false }) !==
-          stable({ ...scenario, expectedBanner: false })
-      ) {
-        throw new Error(`Incompatible scenario ${scenario.id}.`);
-      }
-      const baselineSamples = baseline.samples.filter(
+    for (const scenario of result.scenarios) {
+      const baselineSamples = result.samples.filter(
         (sample) =>
           sample.fixtureId === control.id && sample.scenarioId === scenario.id
       );
-      const candidateSamples = candidate.samples.filter(
+      const candidateSamples = result.samples.filter(
         (sample) =>
           sample.fixtureId === fixture.id && sample.scenarioId === scenario.id
       );
@@ -694,12 +405,8 @@ export function compareResults(
         throw new Error(`Incompatible metric ${metricKey} units or methods.`);
       }
       const contexts = {
-        baseline: {
-          fixture: control,
-          manifest: baseline.manifest,
-          scenario: controlScenario,
-        },
-        candidate: { fixture, manifest: candidate.manifest, scenario },
+        baseline: { fixture: control, manifest, scenario },
+        candidate: { fixture, manifest, scenario },
       };
       const baselineSummary = summarize(
         baselineSamples,
@@ -711,7 +418,7 @@ export function compareResults(
         metricKey,
         contexts.candidate
       );
-      const comparableWindow = hasComparableLoadWindow(scenario);
+      const comparableWindow = isPairedLoad(scenario);
       if (comparableWindow) {
         declarable += 1;
       }
@@ -723,18 +430,8 @@ export function compareResults(
         contexts
       );
       const reasons: string[] = [
-        ...measurementValidity(
-          candidate.manifest,
-          fixture,
-          metricKey,
-          scenario
-        ),
-        ...measurementValidity(
-          baseline.manifest,
-          control,
-          metricKey,
-          controlScenario
-        ),
+        ...measurementValidity(manifest, fixture, metricKey, scenario),
+        ...measurementValidity(manifest, control, metricKey, scenario),
         ...artifactEligibility(fixture, candidateSamples),
         ...artifactEligibility(control, baselineSamples),
         ...coverageReasons(
@@ -751,7 +448,7 @@ export function compareResults(
           index: comparisons.length,
           pairs,
           seed: comparisonSeed(
-            candidate.manifest.seed,
+            manifest.seed,
             [metricKey, scenario.id, control.id, fixture.id].join("\u0000")
           ),
         });
@@ -767,17 +464,20 @@ export function compareResults(
         baselineFixtureId: control.id,
         candidate: candidateSummary,
         candidateFixtureId: fixture.id,
-        deployment: deployments(control, fixture),
+        deployment: {
+          baseline: control.deployment ?? null,
+          candidate: fixture.deployment ?? null,
+        },
         eligibilityReasons,
         eligible,
-        // An ineligible comparison stays descriptive: no interval or verdict.
+        // Descriptive only; adjustIntervals adds the interval and verdict when eligible.
         paired: summarizePairs(pairs),
         scenarioId: scenario.id,
         unit: metrics[0]?.unit ?? null,
       });
     }
   }
-  const multiplicity = adjustIntervals(
+  const adjusted = adjustIntervals(
     comparisons,
     inferential,
     options.family ?? { comparisons: declarable, id: "compare-invocation" },
@@ -785,9 +485,9 @@ export function compareResults(
   );
   return {
     analysisVersion: ANALYSIS_VERSION,
-    comparisons,
+    comparisons: adjusted.comparisons,
     metricKey,
-    multiplicity,
-    sourceRunIds: [...new Set([baseline.manifest.id, candidate.manifest.id])],
+    multiplicity: adjusted.multiplicity,
+    sourceRunIds: [manifest.id],
   };
 }

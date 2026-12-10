@@ -1,10 +1,15 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { installCookieYes } from "./competitor.ts";
+import { installPageInteraction } from "./browser.ts";
+import { installCookieYes, installOsano } from "./competitor.ts";
 
 let events: EventTarget;
 let loadSdk: () => void;
-const appended: { id?: string; src: string }[] = [];
+const appended: {
+  dataset: Record<string, string>;
+  id?: string;
+  src: string;
+}[] = [];
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -22,6 +27,7 @@ beforeEach(() => {
             loadSdk = listener;
           }
         },
+        dataset: {} as Record<string, string>,
         setAttribute(name: string, value: string) {
           Object.assign(element, { [name]: value });
         },
@@ -30,7 +36,9 @@ beforeEach(() => {
       return element;
     },
     documentElement: { dataset: {} as Record<string, string> },
-    head: { append: (element: { src: string }) => appended.push(element) },
+    head: {
+      append: (element: (typeof appended)[number]) => appended.push(element),
+    },
     querySelector: () => null,
     readyState: "complete",
   });
@@ -65,4 +73,20 @@ it("applies a stored CookieYes choice at once but reports ready after the banner
 
   expect(window.__cookiebench.ready).toBe(true);
   expect(document.documentElement.dataset.consentReady).toBe("true");
+});
+
+it("marks the page's own script essential for Osano before the page adds it", () => {
+  installOsano();
+  const pageAction = { addEventListener: vi.fn(), dataset: {} };
+  vi.stubGlobal("document", {
+    ...document,
+    querySelector: (selector: string) =>
+      selector === "#page-action" ? pageAction : null,
+  });
+  installPageInteraction();
+
+  const pageScript = appended.find(
+    (element) => element.src === "/page-assets/reading-list.js"
+  );
+  expect(pageScript?.dataset).toEqual({ osano: "ESSENTIAL" });
 });

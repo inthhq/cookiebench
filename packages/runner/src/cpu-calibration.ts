@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { realpath } from "node:fs/promises";
-import { arch, cpus, hostname, platform, release, totalmem } from "node:os";
+import { arch, cpus, hostname, totalmem } from "node:os";
 
 import {
+  CHROME_CALIBRATION_REVISION,
+  CHROME_CALIBRATION_SOURCE_SHA256,
   decodeCpuCalibrationArtifact,
   DeviceProfile,
 } from "@cookiebench/schema";
@@ -15,7 +17,6 @@ import type { Browser } from "playwright";
 
 import {
   CALIBRATION_DURATION_MS,
-  CHROME_CALIBRATION_REVISION,
   runChromeCalibration,
   validateChromeCalibration,
 } from "./chrome-calibration.ts";
@@ -23,18 +24,20 @@ import type {
   CalibrationMeasure,
   CalibrationSample,
 } from "./chrome-calibration.ts";
+import { hostConditions } from "./host.ts";
 import { attempt, browserResource, measurementLock } from "./lifecycle.ts";
 import { computeBenchmarkIndex } from "./vendor/chrome-devtools-benchmark.ts";
 
 export function calibrationHost(): CpuCalibrationArtifact["host"] {
+  const { cpu, platform, release } = hostConditions();
   return {
     arch: arch(),
-    cpuModel: cpus()[0]?.model ?? "unavailable",
+    cpuModel: cpu,
     hostname: hostname(),
     logicalCpus: cpus().length,
     memoryBytes: totalmem(),
-    platform: platform(),
-    release: release(),
+    platform,
+    release,
   };
 }
 
@@ -133,81 +136,80 @@ export const validateCalibrationRuntime = Effect.fn(
   });
 });
 
-const calibrateCpu = Effect.fn("calibration.run")(function* calibrate(
-  options: { executablePath?: string } | undefined
-) {
-  yield* measurementLock();
-  const browser = yield* browserResource(options?.executablePath);
-  const browserIdentity = yield* attempt("cpu-calibration-browser", () =>
-    calibrationBrowser(browser, options?.executablePath)
-  );
-  const context = yield* Effect.acquireRelease(
-    attempt("cpu-calibration-context", () => browser.newContext()),
-    (owned) => Effect.promise(() => owned.close())
-  );
-  const createdAt = DateTime.formatIso(yield* DateTime.now);
-  const artifact = yield* attempt("cpu-calibration", async (signal) => {
-    const page = await context.newPage();
-    const session = await context.newCDPSession(page);
-    const samples: CalibrationSample[] = [];
-    try {
-      await page.goto("about:blank");
-      await session.send("Runtime.evaluate", {
-        expression: `window.runBenchmark = () => (${computeBenchmarkIndex.toString()})(${CALIBRATION_DURATION_MS});`,
-      });
-      const measure: CalibrationMeasure = async (rate, phase, tier) => {
-        signal.throwIfAborted();
-        await session.send("Emulation.setCPUThrottlingRate", { rate });
-        signal.throwIfAborted();
-        const response = await session.send("Runtime.evaluate", {
-          expression: "runBenchmark()",
+export const runCpuCalibration = Effect.fn("calibration.run")(
+  function* calibrate(options: { executablePath?: string } | undefined) {
+    yield* measurementLock();
+    const browser = yield* browserResource(options?.executablePath);
+    const browserIdentity = yield* attempt("cpu-calibration-browser", () =>
+      calibrationBrowser(browser, options?.executablePath)
+    );
+    const context = yield* Effect.acquireRelease(
+      attempt("cpu-calibration-context", () => browser.newContext()),
+      (owned) => Effect.promise(() => owned.close())
+    );
+    const createdAt = DateTime.formatIso(yield* DateTime.now);
+    const artifact = yield* attempt("cpu-calibration", async (signal) => {
+      const page = await context.newPage();
+      const session = await context.newCDPSession(page);
+      const samples: CalibrationSample[] = [];
+      try {
+        await page.goto("about:blank");
+        await session.send("Runtime.evaluate", {
+          expression: `window.runBenchmark = () => (${computeBenchmarkIndex.toString()})(${CALIBRATION_DURATION_MS});`,
         });
-        signal.throwIfAborted();
-        const score = response.result.value;
-        if (
-          response.exceptionDetails ||
-          typeof score !== "number" ||
-          !Number.isFinite(score)
-        ) {
-          throw new Error(
-            `Unexpected CPU benchmark score: ${String(score)}. ${response.result.description ?? ""}`
-          );
+        const measure: CalibrationMeasure = async (rate, phase, tier) => {
+          signal.throwIfAborted();
+          await session.send("Emulation.setCPUThrottlingRate", { rate });
+          signal.throwIfAborted();
+          const response = await session.send("Runtime.evaluate", {
+            expression: "runBenchmark()",
+          });
+          signal.throwIfAborted();
+          const score = response.result.value;
+          if (
+            response.exceptionDetails ||
+            typeof score !== "number" ||
+            !Number.isFinite(score)
+          ) {
+            throw new Error(
+              `Unexpected CPU benchmark score: ${String(score)}. ${response.result.description ?? ""}`
+            );
+          }
+          samples.push({ phase, rate, score, ...(tier ? { tier } : {}) });
+          return score;
+        };
+        const results = await runChromeCalibration(measure);
+        const baselineScores = samples
+          .filter(
+            (sample) => sample.phase === "calibration" && sample.rate === 1
+          )
+          .map((sample) => sample.score);
+        const validation = await validateChromeCalibration(
+          results,
+          measure,
+          baselineScores
+        );
+        return decodeCpuCalibrationArtifact({
+          browser: browserIdentity,
+          createdAt,
+          host: calibrationHost(),
+          id: randomUUID(),
+          method: "chrome-devtools",
+          results,
+          samples,
+          schemaVersion: 1,
+          sourceRevision: CHROME_CALIBRATION_REVISION,
+          sourceSha256: CHROME_CALIBRATION_SOURCE_SHA256,
+          validation,
+        });
+      } finally {
+        // The context/browser finalizers also run on Effect interruption.
+        if (!page.isClosed()) {
+          await session.send("Emulation.setCPUThrottlingRate", { rate: 1 });
         }
-        samples.push({ phase, rate, score, ...(tier ? { tier } : {}) });
-        return score;
-      };
-      const results = await runChromeCalibration(measure);
-      const baselineScores = samples
-        .filter((sample) => sample.phase === "calibration" && sample.rate === 1)
-        .map((sample) => sample.score);
-      const validation = await validateChromeCalibration(
-        results,
-        measure,
-        baselineScores
-      );
-      return decodeCpuCalibrationArtifact({
-        browser: browserIdentity,
-        createdAt,
-        host: calibrationHost(),
-        id: randomUUID(),
-        method: "chrome-devtools",
-        results,
-        samples,
-        schemaVersion: 1,
-        sourceRevision: CHROME_CALIBRATION_REVISION,
-        sourceSha256:
-          "f3835db080555d9850e2d058f8792eb6b74586d91545fbc88eefad0439cb7836",
-        validation,
-      });
-    } finally {
-      // The context/browser finalizers also run on Effect interruption.
-      if (!page.isClosed()) {
-        await session.send("Emulation.setCPUThrottlingRate", { rate: 1 });
       }
-    }
-  });
-  return artifact;
-}, Effect.scoped);
-
-export const runCpuCalibration = (options?: { executablePath?: string }) =>
-  calibrateCpu(options);
+    });
+    return artifact;
+  },
+  Effect.scoped
+);

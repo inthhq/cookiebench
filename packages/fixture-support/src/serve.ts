@@ -4,114 +4,94 @@ import { readFileSync } from "node:fs";
 import { createServer, request } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { createServer as createTlsServer } from "node:https";
-import { parseArgs } from "node:util";
+import type { AddressInfo } from "node:net";
 
-import { parseBackendDelay, waitForBackend } from "./backend-delay.ts";
-import { initResponse } from "./backend.ts";
-import { competitorBootstrap, competitors } from "./competitor-bootstrap.ts";
 import {
-  cachedRepresentations,
-  encodingMisses,
-  negotiateEncoding,
-  upstreamValidators,
-} from "./compression.ts";
+  BRIDGE_GLOBAL,
+  fixtureRoutes,
+  TLS_ENV,
+} from "@cookiebench/schema/protocol";
+
+import { competitorBootstrap } from "./competitor-bootstrap.ts";
+import { encodingMisses, upstreamValidators } from "./compression.ts";
 import { geoCountryHeaders } from "./geo-country.ts";
 import { pageAssetResponse } from "./page-assets.ts";
+import { isVendor, vendors } from "./products.ts";
 import { forwardResponse } from "./proxy-response.ts";
+import { parseServeArgs } from "./serve-args.ts";
 import { createStaticResponder } from "./static-response.ts";
 
-const { values, positionals } = parseArgs({
-  allowPositionals: true,
-  options: {
-    "after-hydration": { multiple: true, type: "string" },
-    "backend-delay-ms": { type: "string" },
-    "baseline-entry": { type: "string" },
-    "baseline-upstream-port": { type: "string" },
-    competitor: { type: "string" },
-    "geo-country": { type: "string" },
-    port: { type: "string" },
-    static: { type: "string" },
-    "tls-port": { type: "string" },
-    "upstream-port": { type: "string" },
-  },
-});
-const backendDelayMs = parseBackendDelay(values["backend-delay-ms"]);
-const port = Number(values.port);
-const geoHeaders = geoCountryHeaders(values["geo-country"]);
-const bootstrap = competitorBootstrap(values.competitor);
-// The baseline document with ?cmp=<vendor> carries that vendor's bootstrap, so
-// every CMP runs on one page, build and server per framework. Vendors named
-// by --after-hydration install once the page has hydrated.
-const afterHydration = new Set(values["after-hydration"]);
-for (const name of afterHydration) {
-  if (!competitors.includes(name as never)) {
-    throw new Error(`Unknown CMP ${name} in --after-hydration.`);
-  }
-}
+const options = parseServeArgs(process.argv.slice(2));
+const { baselinePath, port, serve, tlsPort } = options;
+/** The baseline page's routes, with or without the trailing slash. */
+const baselineRoot = baselinePath.replace(/\/$/u, "");
+const geoHeaders = geoCountryHeaders(options.geoCountry);
+// With --vendors, the baseline document with ?cmp=<vendor> carries that
+// vendor's bootstrap, so every CMP runs on one page, build and server per
+// framework. Vendors named by --after-hydration install once the page has
+// hydrated.
+const afterHydration = new Set(options.vendors?.afterHydration);
 const vendorBootstraps = new Map(
-  competitors.map(
-    (name) =>
-      [
-        name,
-        competitorBootstrap(name, { afterHydration: afterHydration.has(name) }),
-      ] as const
-  )
+  options.vendors
+    ? Object.keys(vendors)
+        .filter(isVendor)
+        .map(
+          (name) =>
+            [
+              name,
+              competitorBootstrap(name, {
+                afterHydration: afterHydration.has(name),
+              }),
+            ] as const
+        )
+    : []
 );
-if (!Number.isSafeInteger(port) || port < 1 || port > 65_535) {
-  throw new Error("Expected --port between 1 and 65535.");
-}
-const tlsPort =
-  values["tls-port"] === undefined ? undefined : Number(values["tls-port"]);
-if (
-  tlsPort !== undefined &&
-  (!Number.isSafeInteger(tlsPort) || tlsPort < 1 || tlsPort > 65_535)
-) {
-  throw new Error("Expected --tls-port between 1 and 65535.");
-}
 // The runner creates a run-scoped certificate for hosts it maps to this server.
 const tlsCertificate =
   tlsPort === undefined
     ? undefined
     : (() => {
-        const cert = process.env.COOKIEBENCH_TLS_CERT;
-        const key = process.env.COOKIEBENCH_TLS_KEY;
+        const cert = process.env[TLS_ENV.cert];
+        const key = process.env[TLS_ENV.key];
         if (!cert || !key) {
           throw new Error(
-            "--tls-port requires COOKIEBENCH_TLS_CERT and COOKIEBENCH_TLS_KEY from the runner."
+            `--tls-port requires ${TLS_ENV.cert} and ${TLS_ENV.key} from the runner.`
           );
         }
         return { cert: readFileSync(cert), key: readFileSync(key) };
       })();
-const upstreamPort = Number(values["upstream-port"]);
-const [command, ...args] = positionals;
-const child = command
-  ? spawn(command, args, {
-      env: {
-        ...process.env,
-        HOST: "127.0.0.1",
-        NITRO_HOST: "127.0.0.1",
-        NITRO_PORT: String(upstreamPort),
-        PORT: String(upstreamPort),
-      },
-      stdio: "inherit",
-    })
-  : undefined;
-if (!command && !values.static) {
-  throw new Error("Expected --static directory or -- production command.");
+/** A port nothing listens on yet, for a framework server this process starts. */
+async function freePort() {
+  const probe = createServer();
+  probe.listen(0, "127.0.0.1");
+  await once(probe, "listening");
+  const { port: free } = probe.address() as AddressInfo;
+  probe.close();
+  await once(probe, "close");
+  return free;
 }
-const baselinePort = Number(values["baseline-upstream-port"]);
-const baselineChild = values["baseline-entry"]
-  ? spawn(process.execPath, [values["baseline-entry"]], {
-      env: {
-        ...process.env,
-        HOST: "127.0.0.1",
-        NITRO_HOST: "127.0.0.1",
-        NITRO_PORT: String(baselinePort),
-        PORT: String(baselinePort),
-      },
-      stdio: "inherit",
-    })
-  : undefined;
+/** Framework production servers read HOST and PORT, as on a hosting platform. */
+const startUpstream = (
+  upstreamCommand: string,
+  upstreamArgs: string[],
+  upstreamPort: number
+) =>
+  spawn(upstreamCommand, upstreamArgs, {
+    env: { ...process.env, HOST: "127.0.0.1", PORT: String(upstreamPort) },
+    stdio: "inherit",
+  });
+const [command, ...args] = "command" in serve ? serve.command : [];
+const baselineEntry = "command" in serve ? serve.baselineEntry : undefined;
+const upstreamPort = command ? await freePort() : undefined;
+const child =
+  command && upstreamPort !== undefined
+    ? startUpstream(command, args, upstreamPort)
+    : undefined;
+const baselinePort = baselineEntry ? await freePort() : undefined;
+const baselineChild =
+  baselineEntry && baselinePort !== undefined
+    ? startUpstream(process.execPath, [baselineEntry], baselinePort)
+    : undefined;
 const events: {
   token: string;
   category: string;
@@ -120,10 +100,8 @@ const events: {
   type: string;
   url: string;
 }[] = [];
-const subjectResponse = { ok: true, subjectId: "cookiebench-subject" };
-const serveStatic = values.static
-  ? createStaticResponder(values.static)
-  : undefined;
+const serveStatic =
+  "static" in serve ? createStaticResponder(serve.static) : undefined;
 function servePageAsset(
   url: URL,
   incoming: IncomingMessage,
@@ -141,55 +119,35 @@ function servePageAsset(
   }
   return false;
 }
-// The controlled consent backend follows the same compression policy as assets.
-async function sendConsentJson(
-  incoming: IncomingMessage,
-  outgoing: ServerResponse,
-  value: unknown
-) {
-  const encoding = negotiateEncoding(incoming.headers["accept-encoding"]);
-  if (!encoding) {
-    outgoing.writeHead(406, { Vary: "Accept-Encoding" });
-    outgoing.end();
-    return;
-  }
-  const representations = await cachedRepresentations(
-    Buffer.from(JSON.stringify(value)),
-    "consent response"
-  );
-  const body = representations[encoding];
-  outgoing.writeHead(200, {
-    "Cache-Control": "no-store",
-    "Content-Length": body.length,
-    "Content-Type": "application/json",
-    Vary: "Accept-Encoding",
-    ...(encoding === "identity" ? {} : { "Content-Encoding": encoding }),
-  });
-  outgoing.end(incoming.method === "HEAD" ? undefined : body);
-}
-async function sendHealth(outgoing: ServerResponse) {
-  if (values.static) {
-    outgoing.end("ready");
-    return;
+async function upstreamReady(upstream: number | undefined, path: string) {
+  if (upstream === undefined) {
+    return true;
   }
   try {
-    const response = await fetch(`http://127.0.0.1:${upstreamPort}/`);
-    outgoing.writeHead(response.ok ? 200 : 503);
-    outgoing.end(response.ok ? "ready" : "starting");
+    const response = await fetch(`http://127.0.0.1:${upstream}${path}`);
+    return response.ok;
   } catch {
-    outgoing.writeHead(503);
-    outgoing.end("starting");
+    return false;
   }
+}
+async function sendHealth(outgoing: ServerResponse) {
+  const upstreams = await Promise.all([
+    upstreamReady(upstreamPort, "/"),
+    upstreamReady(baselinePort, baselinePath),
+  ]);
+  const ready = upstreams.every(Boolean);
+  outgoing.writeHead(ready ? 200 : 503);
+  outgoing.end(ready ? "ready" : "starting");
 }
 function sendControlledLog(url: URL, outgoing: ServerResponse) {
   let rows: unknown;
-  if (url.pathname === "/controlled/events") {
+  if (url.pathname === fixtureRoutes.controlledEvents) {
     rows = events.filter(
       (event) =>
         !url.searchParams.has("token") ||
         event.token === url.searchParams.get("token")
     );
-  } else if (url.pathname === "/controlled/encoding-misses") {
+  } else if (url.pathname === fixtureRoutes.encodingMisses) {
     // Representations built on demand since startup; the runner checks that
     // none happen while a measured visit is open.
     rows = encodingMisses();
@@ -208,10 +166,10 @@ function vendorInjection(url: URL) {
   if (name === null) {
     return;
   }
-  if (url.pathname !== "/baseline" && url.pathname !== "/baseline/") {
+  if (url.pathname.replace(/\/$/u, "") !== baselineRoot) {
     return { error: "?cmp applies only to the baseline document" } as const;
   }
-  const injection = vendorBootstraps.get(name as never);
+  const injection = isVendor(name) ? vendorBootstraps.get(name) : undefined;
   return injection
     ? { injection }
     : ({ error: `Unknown CMP ${name}` } as const);
@@ -241,25 +199,11 @@ async function handle(incoming: IncomingMessage, outgoing: ServerResponse) {
   if (servePageAsset(url, incoming, outgoing)) {
     return;
   }
-  if (url.pathname === "/health") {
+  if (url.pathname === fixtureRoutes.health) {
     await sendHealth(outgoing);
     return;
   }
-  if (url.pathname === "/api/consent/init") {
-    await waitForBackend(backendDelayMs);
-    await sendConsentJson(incoming, outgoing, initResponse);
-    return;
-  }
-  if (url.pathname === "/api/consent/subjects") {
-    await waitForBackend(backendDelayMs);
-    // This acknowledges a controlled backend write; browser timing observes the response separately.
-    incoming.resume();
-    incoming.on("end", () => {
-      void sendConsentJson(incoming, outgoing, subjectResponse);
-    });
-    return;
-  }
-  if (url.pathname === "/controlled/script") {
+  if (url.pathname === fixtureRoutes.controlledScript) {
     const event = {
       category: url.searchParams.get("category") ?? "measurement",
       id: url.searchParams.get("id") ?? "script",
@@ -274,14 +218,11 @@ async function handle(incoming: IncomingMessage, outgoing: ServerResponse) {
       "Content-Type": "text/javascript",
     });
     outgoing.end(
-      `window.__cookiebench ??= {consent:'unset',allowedCategories:[],scripts:[]};window.__cookiebench.scripts.push({id:${JSON.stringify(event.id)},category:${JSON.stringify(event.category)},at:performance.now()});`
+      `window.${BRIDGE_GLOBAL} ??= {consent:'unset',allowedCategories:[],scripts:[]};window.${BRIDGE_GLOBAL}.scripts.push({id:${JSON.stringify(event.id)},category:${JSON.stringify(event.category)},at:performance.now()});`
     );
     return;
   }
-  if (
-    url.pathname.startsWith("/controlled/") &&
-    sendControlledLog(url, outgoing)
-  ) {
+  if (sendControlledLog(url, outgoing)) {
     return;
   }
   const vendor = vendorInjection(url);
@@ -294,7 +235,7 @@ async function handle(incoming: IncomingMessage, outgoing: ServerResponse) {
     await serveStatic(url, incoming, outgoing, vendor?.injection);
     return;
   }
-  const isBaseline = baselineChild && url.pathname.startsWith("/baseline");
+  const isBaseline = baselineChild && url.pathname.startsWith(baselineRoot);
   const proxy = request(
     {
       headers: proxyHeaders(incoming),
@@ -306,8 +247,7 @@ async function handle(incoming: IncomingMessage, outgoing: ServerResponse) {
     (response) => {
       forwardResponse(response, outgoing, {
         acceptEncoding: incoming.headers["accept-encoding"],
-        injection:
-          vendor?.injection ?? (url.pathname === "/" ? bootstrap : undefined),
+        injection: vendor?.injection,
         method: incoming.method,
         path: url.pathname,
       });
@@ -340,35 +280,29 @@ const stop = () => {
 };
 process.on("SIGTERM", stop);
 process.on("SIGINT", stop);
-child?.on("error", (error) => {
+const onUpstreamError = (error: Error) => {
   process.stderr.write(`${error.message}\n`);
   process.exitCode = 1;
   stop();
-});
-child?.on("exit", (code) => {
+};
+const onUpstreamExit = (code: number | null) => {
   if (!stopping) {
     process.exitCode = code ?? 1;
     stop();
   }
-});
+};
+for (const upstream of [child, baselineChild]) {
+  upstream?.on("error", onUpstreamError);
+  upstream?.on("exit", onUpstreamExit);
+}
 // Fixed responses and static files are encoded before the server accepts
 // requests; the runner primes proxied framework assets after readiness.
-await Promise.all([
-  cachedRepresentations(
-    Buffer.from(JSON.stringify(initResponse)),
-    "consent init"
-  ),
-  cachedRepresentations(
-    Buffer.from(JSON.stringify(subjectResponse)),
-    "consent subjects"
-  ),
-  serveStatic?.prime(
-    [...vendorBootstraps.values()].map((injection) => ({
-      injection: injection as NonNullable<typeof injection>,
-      pathname: "/baseline",
-    }))
-  ),
-]);
+await serveStatic?.prime(
+  [...vendorBootstraps.values()].map((injection) => ({
+    injection,
+    pathname: baselinePath,
+  }))
+);
 // Readiness polls the plain listener, so it opens only after HTTPS is bound.
 if (tlsServer) {
   tlsServer.listen(tlsPort, "127.0.0.1");

@@ -1,10 +1,12 @@
-import { createHash, randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
-import { createRequire } from "node:module";
-import { cpus, platform, release, totalmem } from "node:os";
-import path from "node:path";
+import { randomUUID } from "node:crypto";
+import { cpus, totalmem } from "node:os";
 
-import { decodeResult, METHODOLOGY_VERSION } from "@cookiebench/schema";
+import {
+  decodeResult,
+  followupFailureCode,
+  METHODOLOGY_VERSION,
+  SCHEMA_VERSION,
+} from "@cookiebench/schema";
 import type {
   ResultEnvelope,
   Sample,
@@ -15,40 +17,28 @@ import { Effect } from "effect";
 
 import { decodeRunConfig } from "./config.ts";
 import type { RunConfig } from "./config.ts";
-import { validateCalibrationRuntime } from "./cpu-calibration.ts";
-import {
-  hostResolution,
-  hostResolutionArgs,
-  hostResolutionEnv,
-} from "./host-resolution.ts";
-import {
-  attempt,
-  browserResource,
-  measurementLock,
-  productionServer,
-  RunnerError,
-  BrowserService,
-} from "./lifecycle.ts";
+import { hostConditions } from "./host.ts";
+import { attempt, RunnerError } from "./lifecycle.ts";
 import { seededOrder } from "./order.ts";
-import { primeFixture, readEncodingMisses } from "./prime.ts";
-import type { EncodingMiss } from "./prime.ts";
-import { hashCollectorSource } from "./provenance.ts";
-import { runSample } from "./scenario.ts";
+import { guardColdEncoding, primeFixture, sampleEncodingLog } from "./prime.ts";
+import {
+  infrastructureSample,
+  prepareRun,
+  runtimeVersions,
+} from "./run-setup.ts";
+import { runSample, takesFollowup } from "./scenario.ts";
 
-export { RunnerError, BrowserService } from "./lifecycle.ts";
 export {
-  REFERENCE_VARIANTS,
   desktopProfile,
   referenceFixture,
   referenceScenario,
   referenceRunConfig,
 } from "./reference.ts";
-export { classifyHostname } from "./network.ts";
 export { runInstrumentationOverhead } from "./overhead.ts";
 export { RunConfig, decodeRunConfig } from "./config.ts";
 export { runCpuCalibration, applyCpuCalibration } from "./cpu-calibration.ts";
 export { currentCollectorSourceHash } from "./provenance.ts";
-const require = createRequire(import.meta.url);
+export { hostConditions } from "./host.ts";
 function combinedStatus(
   samples: readonly { status: Sample["status"] }[]
 ): Sample["status"] {
@@ -62,36 +52,7 @@ function combinedStatus(
 }
 const COLLECTOR_VERSION = "cookiebench-runner-3.2.4";
 
-/**
- * A server that compressed an asset on demand during a sample did cold work
- * inside the measured visit. Such a sample stays as evidence but is incomplete.
- */
-export function guardColdEncoding(
-  sample: Sample,
-  before: readonly EncodingMiss[] | undefined,
-  after: readonly EncodingMiss[] | undefined
-): Sample {
-  if (before === undefined || after === undefined) {
-    return sample;
-  }
-  const cold = after.slice(before.length);
-  if (!cold.length) {
-    return sample;
-  }
-  return {
-    ...sample,
-    diagnostics: { ...sample.diagnostics, serverColdEncodings: cold },
-    failures: [
-      ...sample.failures,
-      {
-        code: "server-cold-encoding",
-        message: `The fixture server compressed ${cold.length} uncached representation(s) during this sample: ${cold.map((miss) => `${miss.source} (${Math.round(miss.durationMs)} ms)`).join(", ")}`,
-      },
-    ],
-    status: sample.status === "failed" ? "failed" : "incomplete",
-  };
-}
-export const runBenchmark = (input: RunConfig) =>
+const runBenchmark = (input: RunConfig) =>
   Effect.scoped(
     Effect.gen(function* benchmarkScope() {
       const config = yield* Effect.try({
@@ -103,30 +64,11 @@ export const runBenchmark = (input: RunConfig) =>
           }),
         try: () => decodeRunConfig(input),
       });
-      yield* measurementLock();
-      const collectorSourceHash = yield* attempt("collector-source-hash", () =>
-        hashCollectorSource(import.meta.dirname)
-      );
       const manifestId = randomUUID();
       const createdAt = new Date().toISOString();
+      const { browser, collectorSourceHash, lockfileHash, vitalsSource } =
+        yield* prepareRun(config);
       const samples: Sample[] = [];
-      const prepared = new Set<string>();
-      const resolution = yield* hostResolution(config.fixtures);
-      for (const fixture of config.fixtures) {
-        if (fixture.server && !prepared.has(fixture.server.readinessUrl)) {
-          yield* productionServer(fixture, hostResolutionEnv(resolution));
-          prepared.add(fixture.server.readinessUrl);
-        }
-      }
-      const browser = yield* browserResource(
-        config.executablePath,
-        hostResolutionArgs(resolution)
-      );
-      yield* validateCalibrationRuntime(
-        config.profile,
-        browser,
-        config.executablePath
-      );
       // Unmeasured visits fill server encoding caches before any sample,
       // whatever the warmup setting.
       const primeScriptCount = Math.max(
@@ -153,15 +95,6 @@ export const runBenchmark = (input: RunConfig) =>
           );
         }
       }
-      const vitalsSource = yield* attempt("collector-load", () =>
-        readFile(
-          path.join(
-            path.dirname(require.resolve("web-vitals")),
-            "web-vitals.iife.js"
-          ),
-          "utf-8"
-        )
-      );
       const baselineLoadObservationMs = Math.max(
         0,
         ...config.scenarios
@@ -184,13 +117,12 @@ export const runBenchmark = (input: RunConfig) =>
             scenario,
             vitalsSource,
           };
-          // Only servers that reported an encoding log at priming are polled.
           const logged = primed.some(
             (visit) => visit.primed && visit.url === fixture.url
           );
           const coldMisses = () =>
             logged
-              ? Effect.promise(() => readEncodingMisses(fixture))
+              ? Effect.promise(() => sampleEncodingLog(fixture))
               : Effect.undefined;
           const coldBefore = yield* coldMisses();
           const primary = yield* runSample({ ...options, probe: "primary" });
@@ -198,11 +130,7 @@ export const runBenchmark = (input: RunConfig) =>
             Effect.map(coldMisses(), (after) =>
               guardColdEncoding(sample, coldBefore, after)
             );
-          if (
-            fixture.baseline ||
-            !fixture.adapter.pageAction ||
-            !["accept", "reject", "save", "withdraw"].includes(scenario.action)
-          ) {
+          if (!takesFollowup(fixture, scenario)) {
             return yield* guard(primary);
           }
           const followup = yield* runSample({ ...options, probe: "followup" });
@@ -212,7 +140,7 @@ export const runBenchmark = (input: RunConfig) =>
           const failures = [
             ...primary.failures,
             ...followup.failures.map((failure) => ({
-              code: `followup:${failure.code}`,
+              code: followupFailureCode(failure.code),
               message: failure.message,
             })),
           ];
@@ -236,21 +164,20 @@ export const runBenchmark = (input: RunConfig) =>
             status: combinedStatus([primary, followup]),
           });
         }).pipe(
-          Effect.provideService(BrowserService, { browser }),
           // oxlint-disable-next-line promise/prefer-await-to-then, promise/prefer-await-to-callbacks -- Effect.catch handles the typed error channel, not a Promise.
           Effect.catch((error) =>
-            Effect.succeed({
-              attempt: 1,
-              diagnostics: { phase: "infrastructure" },
-              failures: [{ code: error.code, message: error.message }],
-              fixtureId: fixture.id,
-              id: randomUUID(),
-              iteration,
-              measurements: [],
-              runId: manifestId,
-              scenarioId: scenario.id,
-              status: "incomplete" as const,
-            } satisfies Sample)
+            Effect.succeed(
+              infrastructureSample(
+                error,
+                {
+                  fixtureId: fixture.id,
+                  iteration,
+                  runId: manifestId,
+                  scenarioId: scenario.id,
+                },
+                { phase: "infrastructure" }
+              )
+            )
           )
         );
       for (let warmup = 0; warmup < (config.warmups ?? 0); warmup += 1) {
@@ -270,33 +197,7 @@ export const runBenchmark = (input: RunConfig) =>
           }
         }
       }
-      const version = (name: string): string => {
-        const packagePath =
-          name === "web-vitals"
-            ? path.join(
-                path.dirname(require.resolve(name)),
-                "..",
-                "package.json"
-              )
-            : require.resolve(`${name}/package.json`);
-        try {
-          return (require(packagePath) as { version: string }).version;
-        } catch {
-          return "unavailable";
-        }
-      };
-      let lockfileHash = "unavailable";
-      try {
-        lockfileHash = createHash("sha256")
-          .update(
-            yield* attempt("lockfile-read", () =>
-              readFile(new URL("../../../pnpm-lock.yaml", import.meta.url))
-            )
-          )
-          .digest("hex");
-      } catch {
-        /* Missing provenance remains explicit. */
-      }
+      const host = hostConditions();
       const result: ResultEnvelope = {
         artifacts: [],
         capabilities: config.fixtures
@@ -338,17 +239,17 @@ export const runBenchmark = (input: RunConfig) =>
           createdAt,
           environment: {
             collectorSourceHash,
-            cpu: cpus()[0]?.model ?? "unavailable",
+            cpu: host.cpu,
             lockfileHash,
             logicalCpus: String(cpus().length),
             memoryBytes: String(totalmem()),
             order:
               "continuous LCG32 Fisher-Yates using full fractional draws; seeded fixture permutation within scenario and iteration",
-            platform: platform(),
+            platform: host.platform,
             region: config.profile.region,
             regionMethod:
               "declared label only; no geolocation or egress-region emulation",
-            release: release(),
+            release: host.release,
             serverCache:
               "production server shared for run; browser cache declared per scenario",
             serverPrime: JSON.stringify({
@@ -362,17 +263,11 @@ export const runBenchmark = (input: RunConfig) =>
           methodologyVersion: METHODOLOGY_VERSION,
           profile: config.profile,
           seed: config.seed,
-          versions: {
-            browser: browser.version(),
-            effect: version("effect"),
-            node: process.version,
-            playwright: version("playwright"),
-            "web-vitals": version("web-vitals"),
-          },
+          versions: runtimeVersions(browser),
         },
         samples,
         scenarios: config.scenarios,
-        schemaVersion: 3,
+        schemaVersion: SCHEMA_VERSION,
         status: combinedStatus(samples),
       };
       return yield* Effect.try({
@@ -390,5 +285,3 @@ export const runBenchmarkPromise = (
   config: RunConfig,
   options?: { signal?: AbortSignal }
 ) => Effect.runPromise(runBenchmark(config), options);
-export const verifyCapabilities = (config: RunConfig) =>
-  runBenchmark(config).pipe(Effect.map((result) => result.capabilities));

@@ -1,0 +1,23 @@
+{
+  "name": "@cookiebench/matrix",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "playwright test --config playwright.config.ts"
+  },
+  "dependencies": {
+    "@cookiebench/fixture-support": "workspace:*",
+    "@cookiebench/schema": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@cookiebench/runner": "workspace:*",
+    "@playwright/test": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

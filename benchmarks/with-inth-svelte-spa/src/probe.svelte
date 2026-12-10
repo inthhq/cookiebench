@@ -4,21 +4,9 @@
     installPageInteraction,
     updateBridge,
   } from "@cookiebench/fixture-support";
+  import { fromInthSnapshot } from "@cookiebench/fixture-support/workload";
   import { getConsentStore, getSnapshot } from "@inth/svelte";
   import { onMount } from "svelte";
-
-  const workload = new Map([
-    ["analytics", "measurement"],
-    ["marketing", "marketing"],
-  ]);
-  function pick<T>(record: Readonly<Record<string, T>>): Record<string, T> {
-    return Object.fromEntries(
-      Object.entries(record).flatMap(([category, value]) => {
-        const name = workload.get(category);
-        return name ? [[name, value]] : [];
-      })
-    );
-  }
 
   initializeBridge();
   const consent = getConsentStore();
@@ -27,13 +15,7 @@
   onMount(installPageInteraction);
 
   $effect(() => {
-    updateBridge({
-      effectivePermissions: pick(snapshot.effectivePermissions),
-      explicitChoice: snapshot.explicitChoice && {
-        categories: pick(snapshot.explicitChoice.categories),
-      },
-      resolution: snapshot.resolution,
-    });
+    updateBridge(fromInthSnapshot(snapshot));
   });
 </script>
 

@@ -1,24 +1,22 @@
 {
   "name": "with-inth-svelte-spa",
-  "version": "1.0.2",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "vite build",
-    "start": "node ../../packages/fixture-support/src/serve.ts --port 4333 --static dist",
     "typecheck": "svelte-check --tsconfig ./tsconfig.json"
   },
   "dependencies": {
     "@cookiebench/fixture-support": "workspace:*",
-    "@inth/sdk": "1.0.2",
-    "@inth/svelte": "1.0.2",
-    "svelte": "5.57.1"
+    "@inth/sdk": "catalog:",
+    "@inth/svelte": "catalog:",
+    "svelte": "catalog:"
   },
   "devDependencies": {
-    "@sveltejs/vite-plugin-svelte": "7.3.1",
+    "@sveltejs/vite-plugin-svelte": "catalog:",
     "@types/node": "catalog:",
-    "svelte-check": "4.7.9",
+    "svelte-check": "catalog:",
     "typescript": "catalog:",
-    "vite": "8.3.1"
+    "vite": "catalog:"
   }
 }

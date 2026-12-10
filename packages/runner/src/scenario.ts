@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 
+import { FAILURE_CODES } from "@cookiebench/schema";
 import type {
+  FailureCode,
   FixtureConfig,
   ScenarioConfig,
   Sample,
@@ -9,46 +11,45 @@ import type {
 import { Effect } from "effect";
 import type { Browser, BrowserContext, Page } from "playwright";
 
-import {
-  installObserver,
-  installVitals,
-  PAINT_GRACE_MS,
-} from "./browser-observer.ts";
-import type {
-  ActionInspection,
-  BrowserObservations,
-} from "./browser-observer.ts";
-import { attempt, BrowserService } from "./lifecycle.ts";
+import { PAINT_GRACE_MS } from "./browser-observer.ts";
+import type { BrowserObservations } from "./browser-observer.ts";
+import { attempt } from "./lifecycle.ts";
 import { measurementsFor, missingRequiredMeasurements } from "./measure.ts";
 import {
   captureDocuments,
-  installNavigationCapture,
   navigationMeasurements,
   waitForFixtureReady,
   waitForPublicState,
 } from "./navigation.ts";
 import type { PublicStateEvidence } from "./navigation.ts";
 import { collectNetwork, partitionNetwork } from "./network.ts";
-import { readServerEvidence } from "./server-evidence.ts";
+import {
+  expectedPermissions,
+  expectedScriptCount,
+  REJECTED,
+} from "./permissions.ts";
+import { sampleDiagnostics } from "./sample-diagnostics.ts";
+import type {
+  ChoicePreparation,
+  CommitPreparation,
+  LateActionObservation,
+} from "./sample-diagnostics.ts";
+import {
+  forbiddenServerEgress,
+  readServerEvidence,
+} from "./server-evidence.ts";
 import { emulateProfile } from "./targets.ts";
+import {
+  CAPTURE_BINDING,
+  collectorInitScript,
+  contextOptions,
+  measuredUrl,
+} from "./visit.ts";
 
-function expectedChoice(scenario: ScenarioConfig) {
-  if (scenario.action === "accept") {
-    return {
-      allowedCategories: scenario.workload.categories,
-      consent: "accepted",
-    };
-  }
-  if (scenario.action === "save") {
-    return {
-      allowedCategories: scenario.workload.categories.slice(0, 1),
-      consent: "custom",
-    };
-  }
-  return { allowedCategories: [], consent: "rejected" };
-}
+const expectedChoice = (scenario: ScenarioConfig) =>
+  expectedPermissions(scenario).action ?? REJECTED;
 interface Failure {
-  code: string;
+  code: FailureCode;
   message: string;
 }
 /**
@@ -56,6 +57,21 @@ interface Failure {
  * declared opening control, or, for a save without one, from a first layer
  * that already is the preference center, as Ketch's modal is.
  */
+
+/**
+ * A CMP arm whose consent action is followed by a second visit that presses
+ * the page's own control, to time how the page responds after the action.
+ */
+export function takesFollowup(
+  fixture: FixtureConfig,
+  scenario: ScenarioConfig
+): boolean {
+  return (
+    !fixture.baseline &&
+    Boolean(fixture.adapter.pageAction) &&
+    ["accept", "reject", "save", "withdraw"].includes(scenario.action)
+  );
+}
 export function preferencesEntry(
   action: "save" | "withdraw",
   adapter: Pick<
@@ -206,15 +222,7 @@ const contextResource = (
 ) =>
   Effect.acquireRelease(
     attempt("browser-context", () =>
-      browser.newContext({
-        deviceScaleFactor: profile.deviceScaleFactor,
-        hasTouch: profile.hasTouch,
-        isMobile: profile.isMobile,
-        locale: profile.locale,
-        storageState,
-        userAgent: profile.userAgent,
-        viewport: profile.viewport,
-      })
+      browser.newContext({ ...contextOptions(profile), storageState })
     ),
     (context) => Effect.promise(() => context.close())
   );
@@ -268,9 +276,7 @@ export async function prime(
   const page = await context.newPage();
   page.setDefaultTimeout(scenario.actionDeadlineMs);
   try {
-    const url = new URL(fixture.url);
-    url.searchParams.set("scripts", String(scenario.workload.scriptCount));
-    await page.goto(url.href, {
+    await page.goto(measuredUrl(fixture.url, scenario.workload.scriptCount), {
       timeout: scenario.navigationTimeoutMs,
       waitUntil: "load",
     });
@@ -279,16 +285,11 @@ export async function prime(
       await page.close();
       await clearVisitorStorage(context, new URL(fixture.url).origin);
     } else {
-      if (
-        fixture.adapter.readinessSource === "public-state" ||
-        fixture.adapter.ready
-      ) {
-        await waitForFixtureReady(
-          page,
-          fixture.adapter,
-          scenario.actionDeadlineMs
-        );
-      }
+      await waitForFixtureReady(
+        page,
+        fixture.adapter,
+        scenario.actionDeadlineMs
+      );
       for (const selector of scenario.visitor === "returning-accepted"
         ? (fixture.adapter.acceptPreparation ?? [])
         : (fixture.adapter.rejectPreparation ?? [])) {
@@ -304,14 +305,7 @@ export async function prime(
         false,
         scenario.actionDeadlineMs
       );
-      const expected = {
-        allowedCategories:
-          scenario.visitor === "returning-accepted"
-            ? scenario.workload.categories
-            : [],
-        consent:
-          scenario.visitor === "returning-accepted" ? "accepted" : "rejected",
-      };
+      const expected = expectedPermissions(scenario).preparation;
       const prepared = await waitForPublicState(
         page,
         fixture.adapter,
@@ -361,8 +355,8 @@ export function runSample(options: {
 }) {
   return Effect.scoped(
     Effect.gen(function* scenarioScope() {
-      const { fixture, profile, runId, iteration, vitalsSource } = options;
-      const { browser } = yield* BrowserService;
+      const { browser, fixture, profile, runId, iteration, vitalsSource } =
+        options;
       const scenario: ScenarioConfig = fixture.baseline
         ? {
             ...options.scenario,
@@ -408,10 +402,12 @@ export function runSample(options: {
         page.setDefaultTimeout(scenario.actionDeadlineMs);
         const errors: string[] = [];
         page.on("pageerror", (error) => errors.push(error.message));
-        const url = new URL(fixture.url);
-        url.searchParams.set("scripts", String(scenario.workload.scriptCount));
-        url.searchParams.set("token", sampleId);
-        const network = await collectNetwork(page, url.href);
+        const url = measuredUrl(
+          fixture.url,
+          scenario.workload.scriptCount,
+          sampleId
+        );
+        const network = await collectNetwork(page, url);
         const unthrottledTargets = await emulateProfile(
           network.session,
           network.targets,
@@ -419,13 +415,28 @@ export function runSample(options: {
         );
         const documentEvidence = await captureDocuments(
           network.session,
-          "__cookiebenchCapture"
+          CAPTURE_BINDING
         );
         await page.addInitScript({
-          content: `(${installObserver.toString()})(${JSON.stringify({ ...fixture.adapter, actionObservationMs: scenario.observationMs, categories: scenario.workload.categories, fixedDeadlineMs: scenario.action === "load" ? scenario.observationMs : undefined, maxDurationMs: scenario.navigationTimeoutMs + scenario.actionDeadlineMs * 3 + scenario.observationMs + 1000, paintGraceMs: PAINT_GRACE_MS })});\n${vitalsSource}\nwindow.webVitals = webVitals;\n(${installVitals.toString()})();\n(${installNavigationCapture.toString()})("__cookiebenchCapture", ${JSON.stringify(fixture.adapter.stateGlobal)});`,
+          content: collectorInitScript(
+            {
+              ...fixture.adapter,
+              actionObservationMs: scenario.observationMs,
+              categories: scenario.workload.categories,
+              fixedDeadlineMs:
+                scenario.action === "load" ? scenario.observationMs : undefined,
+              maxDurationMs:
+                scenario.navigationTimeoutMs +
+                scenario.actionDeadlineMs * 3 +
+                scenario.observationMs +
+                1000,
+              paintGraceMs: PAINT_GRACE_MS,
+            },
+            vitalsSource
+          ),
         });
         const failures: Failure[] = [];
-        await page.goto(url.href, {
+        await page.goto(url, {
           timeout: scenario.navigationTimeoutMs,
           waitUntil: "domcontentloaded",
         });
@@ -450,31 +461,14 @@ export function runSample(options: {
         let actionStarted = false;
         let actionNavigation: PublicStateEvidence | undefined;
         let actionNavigated = false;
-        let lateActionObservation:
-          | (ActionInspection & { complete: boolean; deadlineAt: number })
-          | undefined;
+        let lateActionObservation: LateActionObservation | undefined;
         let preparationStartedAt: number | undefined;
-        const choicePreparation: {
-          selector: string;
-          startedAt: number;
-          completedAt: number;
-        }[] = [];
-        let commitPreparation:
-          | {
-              selector: string;
-              startedAt: number;
-              completedAt: number;
-              method: string;
-            }
-          | undefined;
+        const choicePreparation: ChoicePreparation[] = [];
+        let commitPreparation: CommitPreparation | undefined;
         let followup: Promise<void> | undefined;
         let pageActionDispatched = false;
         if (scenario.action !== "load" && available) {
-          if (
-            scenario.readiness === "ready" &&
-            (fixture.adapter.readinessSource === "public-state" ||
-              fixture.adapter.ready)
-          ) {
+          if (scenario.readiness === "ready") {
             try {
               await waitForFixtureReady(
                 page,
@@ -583,10 +577,7 @@ export function runSample(options: {
               actionStarted = true;
               if (
                 options.probe === "followup" &&
-                fixture.adapter.pageAction &&
-                ["accept", "reject", "save", "withdraw"].includes(
-                  scenario.action
-                )
+                takesFollowup(fixture, scenario)
               ) {
                 followup = (async () => {
                   // Input evidence is published after the next paint, so read the original
@@ -709,13 +700,8 @@ export function runSample(options: {
                   ...window.__bench.inspectAction(),
                   deadlineAt: window.__bench.observations.deadlineAt,
                 }));
-                let expectedCategories: readonly string[] = [];
-                if (scenario.action === "accept") {
-                  expectedCategories = scenario.workload.categories;
-                }
-                if (scenario.action === "save") {
-                  expectedCategories = scenario.workload.categories.slice(0, 1);
-                }
+                const expectedCategories =
+                  expectedChoice(scenario).allowedCategories;
                 const consentComplete =
                   inspection.consent !== undefined &&
                   inspection.consent !== "unset" &&
@@ -914,20 +900,8 @@ export function runSample(options: {
           });
         }
         if (state) {
-          const initialAllowed =
-            scenario.visitor === "returning-accepted"
-              ? scenario.workload.categories
-              : [];
-          let finalAllowed: readonly string[] = initialAllowed;
-          if (scenario.action === "accept") {
-            finalAllowed = scenario.workload.categories;
-          }
-          if (scenario.action === "save") {
-            finalAllowed = scenario.workload.categories.slice(0, 1);
-          }
-          if (scenario.action === "reject" || scenario.action === "withdraw") {
-            finalAllowed = [];
-          }
+          const { final: finalAllowed, initial: initialAllowed } =
+            expectedPermissions(scenario);
           const permitted = (at: number) =>
             data.input && at >= data.input.at ? finalAllowed : initialAllowed;
           for (const write of state.storageWrites ?? []) {
@@ -969,13 +943,10 @@ export function runSample(options: {
               message: `${duplicates} repeated controlled script executions`,
             });
           }
-          const expectedCount = Array.from(
-            { length: scenario.workload.scriptCount },
-            (_, i) =>
-              scenario.workload.categories[
-                i % scenario.workload.categories.length
-              ]
-          ).filter((category) => finalAllowed.includes(category)).length;
+          const expectedCount = expectedScriptCount(
+            scenario.workload,
+            finalAllowed
+          );
           if (
             !actionNavigated &&
             (actionStarted || scenario.visitor === "returning-accepted") &&
@@ -1024,7 +995,10 @@ export function runSample(options: {
             failures.push(responseFailure);
           }
         }
-        let serverEvents: unknown;
+        let serverEvents:
+          | Awaited<ReturnType<typeof readServerEvidence>>
+          | { unavailable: string }
+          | undefined;
         if (fixture.adapter.serverEventsUrl) {
           const endpoint = new URL(fixture.adapter.serverEventsUrl);
           endpoint.searchParams.set("token", sampleId);
@@ -1038,38 +1012,21 @@ export function runSample(options: {
             });
           }
           if (Array.isArray(serverEvents)) {
-            for (const event of serverEvents as {
-              type: string;
-              category?: string;
-              id?: string;
-              timestamp: number;
-            }[]) {
-              if (
-                event.type !== "script" ||
-                !event.category ||
-                event.timestamp > timeOrigin + windowEnd
-              ) {
-                continue;
-              }
-              const beforeInput =
-                !data.input || event.timestamp < timeOrigin + data.input.at;
-              let allowed: readonly string[] =
-                scenario.visitor === "returning-accepted"
-                  ? scenario.workload.categories
-                  : [];
-              if (!beforeInput) {
-                allowed =
-                  actionNavigation?.state?.allowedCategories ??
+            failures.push(
+              ...forbiddenServerEgress(
+                serverEvents,
+                {
+                  endEpochMs: timeOrigin + windowEnd,
+                  inputEpochMs: data.input
+                    ? timeOrigin + data.input.at
+                    : undefined,
+                },
+                expectedPermissions(scenario).initial,
+                actionNavigation?.state?.allowedCategories ??
                   state?.allowedCategories ??
-                  [];
-              }
-              if (!allowed.includes(event.category)) {
-                failures.push({
-                  code: "forbidden-server-egress",
-                  message: `Controlled server confirmed ${event.id} in forbidden category ${event.category}`,
-                });
-              }
-            }
+                  []
+              )
+            );
           }
         }
         // Persistence reload is a correctness check outside the measurement window.
@@ -1124,124 +1081,40 @@ export function runSample(options: {
         }
         const outcome = failures.length ? "failed" : "passed";
         const status: Sample["status"] = failures.some(
-          (failure) =>
-            failure.code === "state-unavailable" ||
-            failure.code === "restoration-not-ready" ||
-            failure.code === "server-evidence-unavailable" ||
-            failure.code === "required-measurement-unavailable" ||
-            failure.code === "observation-window-exceeded" ||
-            failure.code === "page-input-unobserved" ||
-            failure.code.startsWith("unsupported")
+          (failure) => FAILURE_CODES[failure.code] === "incomplete"
         )
           ? "incomplete"
           : outcome;
+        const userAgent = await page.evaluate(() => navigator.userAgent);
         return {
           attempt: 1,
-          diagnostics: {
-            actionCorrectness: actionNavigation
-              ? {
-                  method:
-                    "post-navigation public readiness, consent, exact category equality and dismissed controls; independent of timing availability",
-                  reason: actionNavigation.reason,
-                  verified: actionNavigation.matches,
-                }
-              : undefined,
+          diagnostics: sampleDiagnostics({
             actionNavigated,
             actionNavigation,
             browserErrors: errors,
-            cache: scenario.cache,
             choicePreparation,
-            choicePreparationMethod:
-              "automation bounds from browser performance.now before and after each declared selection; final commit uses captured trusted event.timeStamp",
-            choicePreparationToDismissedMs:
-              !actionNavigated &&
-              choicePreparation[0] &&
-              data.dismissedAt !== undefined
-                ? data.dismissedAt - choicePreparation[0].startedAt
-                : undefined,
-            choicePreparationToEffectiveMs:
-              !actionNavigated &&
-              choicePreparation[0] &&
-              data.effectiveAt !== undefined
-                ? data.effectiveAt - choicePreparation[0].startedAt
-                : undefined,
             commitPreparation,
-            correctnessChecksCompleted:
-              !actionNavigated ||
-              Boolean(
-                actionNavigation?.matches &&
-                retained?.reason !== "input" &&
-                retained &&
-                finalDocumentData.state &&
-                expectedChoice(scenario).allowedCategories.length === 0
-              ),
-            deviceEmulation: {
-              hasTouch: profile.hasTouch ?? false,
-              isMobile: profile.isMobile,
-              unthrottledTargets,
-              userAgent: await page.evaluate(() => navigator.userAgent),
-            },
+            data,
             documentEvidence,
-            followupOffsetMs: scenario.followupOffsetMs,
-            followupTiming: (() => {
-              const captured = documentEvidence.find((entry) =>
-                entry.observations.inputs.some(
-                  (input) => input.target === fixture.adapter.pageAction
-                )
-              );
-              const local = data.inputs.find(
-                (input) => input.target === fixture.adapter.pageAction
-              );
-              const actual =
-                local ??
-                captured?.observations.inputs.find(
-                  (input) => input.target === fixture.adapter.pageAction
-                );
-              const actualOrigin = local ? timeOrigin : captured?.timeOrigin;
-              const planned = data.input
-                ? data.input.at + scenario.followupOffsetMs
-                : undefined;
-              return {
-                actualAt: actual?.at,
-                actualTimeOrigin: actualOrigin,
-                crossDocument:
-                  actualOrigin !== undefined && actualOrigin !== timeOrigin,
-                latenessMs:
-                  actual !== undefined &&
-                  planned !== undefined &&
-                  actualOrigin === timeOrigin
-                    ? actual.at - planned
-                    : undefined,
-                plannedAt: planned,
-                plannedTimeOrigin: timeOrigin,
-              };
-            })(),
-            inputPolicy:
-              "one attempt; actual event.timeStamp; forced pointer dispatch avoids actionability waits",
+            expectsNoCategories:
+              expectedChoice(scenario).allowedCategories.length === 0,
+            finalDocumentData,
+            fixture,
             lateActionObservation,
-            measurementWindowEnd: windowEnd,
             networkCoverage,
-            observationMs: scenario.observationMs,
-            observations: data,
             persistenceVerified,
-            postNavigationObservations: actionNavigated
-              ? finalDocumentData
-              : undefined,
-            probe: options.probe ?? "primary",
-            readinessAt: data.readyAt,
-            readinessSource: fixture.adapter.readinessSource ?? "selector",
-            readinessToInputMs:
-              data.readyAt !== undefined && data.input
-                ? data.input.at - data.readyAt
-                : undefined,
+            probe: options.probe,
+            profile,
             requests,
             restoration,
-            serverEvents: serverEvents ?? {
-              unavailable: "Fixture has no controlled server event endpoint",
-            },
+            retained,
+            scenario,
+            serverEvents,
             timeOrigin,
-            visitor: scenario.visitor,
-          },
+            unthrottledTargets,
+            userAgent,
+            windowEnd,
+          }),
           failures,
           fixtureId: fixture.id,
           id: sampleId,

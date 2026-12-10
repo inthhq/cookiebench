@@ -4,14 +4,14 @@
 
 ```sh
 pnpm cookiebench instrumentation audit --iterations 30 --warmups 3 --seed 20260927 --output artifacts/overhead-reference.json
-pnpm cookiebench compare --baseline artifacts/overhead-reference.json --candidate artifacts/overhead-reference.json --metric custom.audit.task-duration
-pnpm cookiebench compare --baseline artifacts/overhead-reference.json --candidate artifacts/overhead-reference.json --metric custom.audit.lcp
+pnpm cookiebench compare --file artifacts/overhead-reference.json --metric custom.audit.task-duration
+pnpm cookiebench compare --file artifacts/overhead-reference.json --metric custom.audit.lcp
 ```
 
 For a production framework baseline, pass its normal paired configuration. The CLI selects its unique baseline fixture. Select a single fresh, cold load scenario; the audit does not exercise consent actions.
 
 ```sh
-pnpm cookiebench instrumentation audit --config benchmarks/with-c15t-nextjs/run.json --scenario load --iterations 30 --warmups 3 --seed 20260927 --output artifacts/overhead-next.json
+pnpm cookiebench instrumentation audit --config artifacts/configs/nextjs.c15t.desktop.c15t.json --scenario load --iterations 30 --warmups 3 --seed 20260927 --output artifacts/overhead-next.json
 ```
 
 The runner API requires one baseline fixture and one cold, fresh load scenario with no expected banner. The CLI derives that baseline scenario without changing the page URL or source configuration.
@@ -36,6 +36,6 @@ There is no universal acceptable percentage or subtraction factor. Raw benchmark
 
 The functional regression ran two measured pairs and one excluded warmup pair. It verified shared URLs, raw warmup retention, available native/CDP metrics, and full-arm observer callbacks absent from the minimal arm. That small concurrent-development check is not an overhead estimate. Run the 30-pair commands only after sources settle and other browser/build workloads stop.
 
-The [serial batch helper](measurement-batches.md) records both audits alongside fixture runs, preserves failed attempts, and writes the paired analyses without changing raw metrics.
+Run both audits with `cookiebench instrumentation audit`, once without `--config` for the reference page and once with a cell configuration for a production fixture. Each writes its envelope and paired analyses without changing fixture timings.
 
 The [September 2026 measurement record](v3-measurements.md) reports the serial 30-pair reference and source Next audits, with uncertainty and observed-window differences. The retained original audit envelopes remain available when a later collector correction requires a fresh audit.

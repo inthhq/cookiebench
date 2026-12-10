@@ -7,29 +7,16 @@ import { pageHTML, pageCSS } from '@cookiebench/fixture-support/page';
 <script>
 import { getConsentClient } from '@inth/astro/client';
 import { installPageInteraction, updateBridge } from '@cookiebench/fixture-support';
-
-const workload = new Map([
-  ['analytics', 'measurement'],
-  ['marketing', 'marketing'],
-]);
-const pick = <T,>(record: Readonly<Record<string, T>>): Record<string, T> =>
-  Object.fromEntries(
-    Object.entries(record).flatMap(([category, value]) => {
-      const name = workload.get(category);
-      return name ? [[name, value]] : [];
-    })
-  );
+import { fromInthSnapshot } from '@cookiebench/fixture-support/workload';
 
 let engineReady = false;
 const bridge = (snapshot: ReturnType<NonNullable<ReturnType<typeof getConsentClient>>['getConsent']>) => {
-  updateBridge({
-    effectivePermissions: pick(snapshot.effectivePermissions ?? {}),
-    explicitChoice: snapshot.explicitChoice && {
-      categories: pick(snapshot.explicitChoice.categories),
-    },
+  updateBridge(fromInthSnapshot({
+    effectivePermissions: snapshot.effectivePermissions ?? {},
+    explicitChoice: snapshot.explicitChoice,
     resolution:
       snapshot.resolution ?? { status: engineReady ? 'matched' : 'pending' },
-  });
+  }));
 };
 
 installPageInteraction();
