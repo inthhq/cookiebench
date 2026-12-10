@@ -6,7 +6,8 @@ import type { NextConfig } from "next";
 
 const config: NextConfig = {
   transpilePackages: ["@cookiebench/fixture-support"],
-  // The CookieBench workspace, which sits inside another repository.
+  // Turbopack compiles only files under its root, and the fixture imports
+  // packages from the workspace root.
   turbopack: { root: path.resolve(import.meta.dirname, "../..") },
 };
 // The build bundles the backend's policy manifest, so the server resolves
