@@ -93,10 +93,9 @@ export function preferencesEntry(
   return undefined;
 }
 /**
- * Forced clicks skip Playwright's stability wait, so they can reach a fixed
- * control that is still sliding in from off screen, as Enzuzo's mobile banner
- * does. Playwright refuses that click; a person could not make it either, so
- * retry each frame until the control is on screen or the deadline passes.
+ * Playwright refuses a forced click before dispatch if the control is hidden
+ * or outside the viewport. Wait a frame for it to appear or slide on screen.
+ * Once input reaches the page, never click again.
  */
 export async function act(
   page: Page,
@@ -122,7 +121,9 @@ export async function act(
         preparation ||
         Date.now() >= deadline ||
         !(error instanceof Error) ||
-        !error.message.includes("Element is outside of the viewport")
+        !/^locator\.click: Element is (?:not visible|outside of the viewport)(?:\n|$)/u.test(
+          error.message
+        )
       ) {
         throw error;
       }
