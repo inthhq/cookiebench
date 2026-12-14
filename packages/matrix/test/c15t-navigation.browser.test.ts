@@ -33,6 +33,14 @@ for (const [directory, profile] of [
       decodeRunConfig({
         ...config,
         fixtures: config.fixtures.filter((fixture) => !fixture.baseline),
+        // c15t reloads only after the hosted save completes. Give this
+        // navigation test the full mobile action deadline before the runner
+        // performs its own persistence reload. Keep measured runs unchanged.
+        scenarios: config.scenarios.map((scenario) =>
+          scenario.action === "withdraw"
+            ? { ...scenario, observationMs: scenario.actionDeadlineMs }
+            : scenario
+        ),
       })
     );
     const output = test.info().outputPath("result.json");
