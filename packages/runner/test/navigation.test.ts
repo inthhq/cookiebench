@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   installNavigationCapture,
   inspectPublicState,
+  navigationCheckState,
   navigationMeasurements,
 } from "../src/navigation.ts";
 
@@ -69,6 +70,24 @@ describe("restoration readiness", () => {
     expect(inspect().matches).toBe(false);
   });
 });
+it("checks the restored document even if its first frame missed the cutoff", () => {
+  documentState("accepted", expected.allowedCategories, true);
+  const restored = inspect();
+  const script = { at: 12, category: "analytics", id: "controlled-0" };
+  restored.state?.scripts.push(script);
+
+  expect(
+    navigationCheckState(undefined, restored, restored.timeOrigin)?.scripts
+  ).toEqual([script]);
+  expect(
+    navigationCheckState(undefined, restored, restored.timeOrigin + 1)
+  ).toBeUndefined();
+  const frozen = { allowedCategories: [], consent: "rejected", scripts: [] };
+  expect(navigationCheckState(frozen, restored, restored.timeOrigin)).toEqual(
+    frozen
+  );
+});
+
 it("withholds action timing across navigation without replacing missing observations with zero", () => {
   const measurements = navigationMeasurements([
     {

@@ -17,6 +17,7 @@ import { attempt } from "./lifecycle.ts";
 import { measurementsFor, missingRequiredMeasurements } from "./measure.ts";
 import {
   captureDocuments,
+  navigationCheckState,
   navigationMeasurements,
   waitForFixtureReady,
   waitForPublicState,
@@ -810,8 +811,13 @@ export function runSample(options: {
             });
           }
         }
+        const navigationState = navigationCheckState(
+          finalDocumentData.state,
+          actionNavigation,
+          finalTimeOrigin
+        );
         if (actionNavigated) {
-          const newScripts = finalDocumentData.state?.scripts ?? [];
+          const newScripts = navigationState?.scripts ?? [];
           const duplicates =
             newScripts.length -
             new Set(newScripts.map((script) => script.id)).size;
@@ -823,9 +829,9 @@ export function runSample(options: {
           }
           const expected = expectedChoice(scenario).allowedCategories;
           for (const [kind, markers] of [
-            ["script-execution", finalDocumentData.state?.scripts],
-            ["storage-write", finalDocumentData.state?.storageWrites],
-            ["frame-load", finalDocumentData.state?.frames],
+            ["script-execution", navigationState?.scripts],
+            ["storage-write", navigationState?.storageWrites],
+            ["frame-load", navigationState?.frames],
           ] as const) {
             for (const marker of markers ?? []) {
               if (
@@ -1101,6 +1107,7 @@ export function runSample(options: {
             finalDocumentData,
             fixture,
             lateActionObservation,
+            navigationStateChecked: navigationState !== undefined,
             networkCoverage,
             persistenceVerified,
             probe: options.probe,

@@ -14,6 +14,21 @@ export interface PublicStateEvidence {
   dismissed?: boolean;
   reason?: string;
 }
+
+/** The observer can freeze before the reloaded page paints its first frame.
+ * Use that document's public state for correctness only. Keep the original
+ * observations and their timing cutoff unchanged. */
+export function navigationCheckState(
+  frozen: FixtureState | undefined,
+  navigation: PublicStateEvidence | undefined,
+  timeOrigin: number
+) {
+  return (
+    frozen ??
+    (navigation?.timeOrigin === timeOrigin ? navigation.state : undefined)
+  );
+}
+
 interface PublicStateExpectation {
   consent: string;
   allowedCategories: readonly string[];

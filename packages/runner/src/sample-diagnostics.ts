@@ -69,6 +69,7 @@ export function followupTiming(
 export function sampleDiagnostics(evidence: {
   actionNavigated: boolean;
   actionNavigation: PublicStateEvidence | undefined;
+  navigationStateChecked: boolean;
   browserErrors: string[];
   choicePreparation: ChoicePreparation[];
   commitPreparation: CommitPreparation | undefined;
@@ -137,7 +138,7 @@ export function sampleDiagnostics(evidence: {
         actionNavigation?.matches &&
         retained?.reason !== "input" &&
         retained &&
-        finalDocumentData.state &&
+        evidence.navigationStateChecked &&
         evidence.expectsNoCategories
       ),
     deviceEmulation: {

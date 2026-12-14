@@ -4,7 +4,9 @@ import { decodeRunConfig, runBenchmarkPromise } from "@cookiebench/runner";
 import type { Sample } from "@cookiebench/schema";
 import { expect, test } from "@playwright/test";
 
-import { cellConfig, loadApps } from "../src/index.ts";
+import { cellConfig, loadApps, profiles } from "../src/index.ts";
+
+test.use({ extraHTTPHeaders: { "x-c15t-country": profiles.mobile.region } });
 
 for (const [directory, profile] of [
   ["with-c15t-script", "mobile"],
