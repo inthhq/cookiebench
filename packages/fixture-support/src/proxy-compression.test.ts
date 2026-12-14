@@ -1,10 +1,13 @@
 import { spawn } from "node:child_process";
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
 import { once } from "node:events";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { request } from "node:http";
 import type { IncomingMessage } from "node:http";
 import { createServer } from "node:net";
 import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { brotliDecompressSync } from "node:zlib";
@@ -13,6 +16,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 // A framework-like upstream that, like Nitro and the Astro node adapter, sends
 // identity bytes and records the Accept-Encoding it was asked for.
+const lazyScript = "export const lazy = true;";
 const upstream = `
 const { createServer } = require("node:http");
 const script = Buffer.from("export const value = " + JSON.stringify("x".repeat(4000)) + ";");
@@ -32,6 +36,12 @@ createServer((request, response) => {
   }
   if (request.url === "/slow-state") { response.end(slowState); return; }
   if (request.url === "/seen") { response.end(JSON.stringify(seen)); return; }
+  if (request.url === "/_astro/lazy.js") {
+    const lazy = ${JSON.stringify(lazyScript)};
+    response.writeHead(200, { "Content-Length": lazy.length, "Content-Type": "text/javascript" });
+    response.end(lazy);
+    return;
+  }
   if (request.url === "/large.js") { response.writeHead(200, { "Content-Length": large.length, "Content-Type": "text/javascript" }); response.end(large); return; }
   if (request.url === "/asset.png") { response.writeHead(200, { "Content-Length": png.length, "Content-Type": "image/png" }); response.end(png); return; }
   if (request.headers["if-none-match"] === '"asset-v1"') { response.writeHead(304, { ETag: '"asset-v1"' }); response.end(); return; }
@@ -53,10 +63,15 @@ async function freePort() {
 
 async function get(
   port: number,
-  path: string,
+  pathname: string,
   headers: Record<string, string>
 ) {
-  const outgoing = request({ headers, hostname: "127.0.0.1", path, port });
+  const outgoing = request({
+    headers,
+    hostname: "127.0.0.1",
+    path: pathname,
+    port,
+  });
   outgoing.end();
   const [response] = (await once(outgoing, "response")) as [IncomingMessage];
   const chunks: Buffer[] = [];
@@ -69,20 +84,39 @@ async function get(
 describe("framework proxy compression", () => {
   let child: ChildProcessWithoutNullStreams;
   let port: number;
+  let directory: string;
+
+  const missLog = async () => {
+    const response = await fetch(
+      `http://127.0.0.1:${port}/controlled/encoding-misses`
+    );
+    return (await response.json()) as {
+      source: string;
+      durationMs: number;
+    }[];
+  };
 
   beforeAll(async () => {
+    directory = await mkdtemp(path.join(tmpdir(), "cookiebench-proxy-"));
+    const assets = path.join(directory, "dist/client/_astro");
+    await mkdir(assets, { recursive: true });
+    await writeFile(path.join(assets, "lazy.js"), lazyScript);
     port = await freePort();
-    child = spawn(process.execPath, [
-      fileURLToPath(new URL("serve.ts", import.meta.url)),
-      "--port",
-      String(port),
-      "--baseline-path",
-      "/baseline",
-      "--",
+    child = spawn(
       process.execPath,
-      "-e",
-      upstream,
-    ]);
+      [
+        fileURLToPath(new URL("serve.ts", import.meta.url)),
+        "--port",
+        String(port),
+        "--baseline-path",
+        "/baseline",
+        "--",
+        process.execPath,
+        "-e",
+        upstream,
+      ],
+      { cwd: directory }
+    );
     await once(child.stdout, "data", { signal: AbortSignal.timeout(5000) });
     for (let attempt = 0; attempt < 50; attempt += 1) {
       // oxlint-disable-next-line no-await-in-loop -- Poll the upstream until it listens.
@@ -101,6 +135,16 @@ describe("framework proxy compression", () => {
       child.kill("SIGTERM");
       await exited;
     }
+    await rm(directory, { force: true, recursive: true });
+  });
+
+  it("encodes lazy client chunks before the first browser request", async () => {
+    const before = await missLog();
+    const { body } = await get(port, "/_astro/lazy.js", {
+      "Accept-Encoding": "br",
+    });
+    expect(brotliDecompressSync(body).toString()).toBe(lazyScript);
+    expect(await missLog()).toEqual(before);
   });
 
   it("cancels a pending upstream request when the browser disconnects", async () => {
@@ -163,14 +207,6 @@ describe("framework proxy compression", () => {
   });
 
   it("compresses a cold asset off the event loop and logs it as on-demand work", async () => {
-    const missesUrl = `http://127.0.0.1:${port}/controlled/encoding-misses`;
-    const missLog = async () => {
-      const response = await fetch(missesUrl);
-      return (await response.json()) as {
-        source: string;
-        durationMs: number;
-      }[];
-    };
     const before = await missLog();
     const started = performance.now();
     const cold = get(port, "/large.js", { "Accept-Encoding": "br" }).then(

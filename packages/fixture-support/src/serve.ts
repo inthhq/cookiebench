@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { readFileSync } from "node:fs";
+import { globSync, readFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { createServer, request } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { createServer as createTlsServer } from "node:https";
@@ -13,7 +14,11 @@ import {
 } from "@cookiebench/schema/protocol";
 
 import { competitorBootstrap } from "./competitor-bootstrap.ts";
-import { encodingMisses, upstreamValidators } from "./compression.ts";
+import {
+  cachedRepresentations,
+  encodingMisses,
+  upstreamValidators,
+} from "./compression.ts";
 import { geoCountryHeaders } from "./geo-country.ts";
 import { pageAssetResponse } from "./page-assets.ts";
 import { isVendor, vendors } from "./products.ts";
@@ -82,6 +87,22 @@ const startUpstream = (
   });
 const [command, ...args] = "command" in serve ? serve.command : [];
 const baselineEntry = "command" in serve ? serve.baselineEntry : undefined;
+// Browser priming cannot discover chunks loaded only on a failed save, such
+// as the retry queue. Seed the proxy's content cache from the client builds.
+// The framework still serves each request, so changed bytes are a cache miss.
+if (command) {
+  const chunks = globSync([
+    "dist{,-baseline}/client/**/*.{js,mjs,css}",
+    "build{,-baseline}/client/**/*.{js,mjs,css}",
+    ".output{,-baseline}/public/**/*.{js,mjs,css}",
+    ".next/static/**/*.{js,mjs,css}",
+  ]);
+  await Promise.all(
+    chunks.map(async (file) =>
+      cachedRepresentations(await readFile(file), file)
+    )
+  );
+}
 const upstreamPort = command ? await freePort() : undefined;
 const child =
   command && upstreamPort !== undefined
@@ -307,7 +328,7 @@ for (const upstream of [child, baselineChild]) {
   upstream?.on("exit", onUpstreamExit);
 }
 // Fixed responses and static files are encoded before the server accepts
-// requests; the runner primes proxied framework assets after readiness.
+// requests. The runner primes any remaining assets after readiness.
 await serveStatic?.prime(
   [...vendorBootstraps.values()].map((injection) => ({
     injection,
