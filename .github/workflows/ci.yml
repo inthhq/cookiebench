@@ -1,13 +1,18 @@
 name: CI
+
+# The same check runs where this workspace is developed, before changes are
+# published here. Keep the two jobs' steps in step.
 on:
   pull_request:
   push:
     branches: [main]
+
 permissions:
   contents: read
+
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     services:
       postgres:
@@ -23,32 +28,18 @@ jobs:
       COOKIEBENCH_CLI_BROWSER_TESTS: "1"
       TEST_DATABASE_URL: postgres://cookiebench:cookiebench@localhost:5432/cookiebench
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          version: 11.25.0
-      - uses: actions/setup-node@v4
+          persist-credentials: false
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
         with:
-          node-version: 24.21.0
-          cache: pnpm
+          node-version-file: .node-version
       - run: pnpm install --frozen-lockfile
-      - id: playwright
-        run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
-      - id: playwright-cache
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-      - if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: pnpm exec playwright install --with-deps chromium
-      - if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: pnpm exec playwright install-deps chromium
+      - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm check
-      # The browser tests in `pnpm check` already build every c15t fixture.
-      # Build only the competitor fixtures, which no test starts.
-      - run: pnpm exec turbo run build --filter='with-*' --filter='!with-c15t-*'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: failure()
         with:
           name: browser-failures
-          path: packages/runner/test-results/
+          path: packages/*/test-results/

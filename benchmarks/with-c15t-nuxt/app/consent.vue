@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { createScriptLoader } from "@c15t/core/modules/script-loader";
 import {
-  controlledWorkload,
   installPageInteraction,
   updateBridge,
 } from "@cookiebench/fixture-support";
 import { pageHTML, pageCSS } from "@cookiebench/fixture-support/page";
+import { controlledWorkload } from "@cookiebench/fixture-support/workload";
 import { onMounted, onUnmounted, watch } from "vue";
 
 import { useConsentKernel, useConsentSnapshot } from "#c15t/composables";

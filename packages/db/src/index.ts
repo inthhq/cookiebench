@@ -11,10 +11,8 @@ import type { LegacyImport } from "./legacy.ts";
 import { migrateEffect } from "./migrations.ts";
 
 export { parseLegacy } from "./legacy.ts";
-export { migrateEffect } from "./migrations.ts";
-export type { LegacyImport } from "./legacy.ts";
 
-export class StorageError extends Data.TaggedError("StorageError")<{
+class StorageError extends Data.TaggedError("StorageError")<{
   readonly message: string;
   readonly cause?: unknown;
 }> {}
@@ -33,7 +31,7 @@ export function canonicalJson(value: unknown): string {
   }
   return JSON.stringify(value);
 }
-export const contentHash = (value: unknown): string =>
+const contentHash = (value: unknown): string =>
   createHash("sha256").update(canonicalJson(value)).digest("hex");
 function requiredIdentity(
   map: ReadonlyMap<string, string>,
@@ -68,7 +66,7 @@ export function migrate(url: string) {
   );
 }
 
-export const ingestRunEffect = (input: ResultEnvelope) =>
+const ingestRunEffect = (input: ResultEnvelope) =>
   Effect.gen(function* storageOperation2381() {
     const envelope = yield* Effect.try({
       catch: (cause) =>
@@ -178,7 +176,7 @@ export const readRun = (url: string, runId: string) =>
     }).pipe(Effect.provide(databaseLayer(url)))
   );
 
-export const importLegacyEffect = (legacy: LegacyImport) =>
+const importLegacyEffect = (legacy: LegacyImport) =>
   Effect.gen(function* storageOperation8442() {
     const sql = yield* PgClient.PgClient;
     const inserted = yield* sql`INSERT INTO legacy_imports

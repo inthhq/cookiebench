@@ -1,4 +1,4 @@
-/* oxlint-disable no-await-in-loop, promise/avoid-new, max-classes-per-file -- Readiness retries and resource ownership are serial; child-process events require Promise adapters. The error and service define this lifecycle boundary. */
+/* oxlint-disable no-await-in-loop, promise/avoid-new -- Readiness retries and resource ownership are serial; child-process events require Promise adapters. */
 import { execFile, spawn } from "node:child_process";
 import type { ChildProcess } from "node:child_process";
 import { once } from "node:events";
@@ -9,9 +9,10 @@ import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
 
 import type { FixtureConfig } from "@cookiebench/schema";
-import { Context, Data, Effect } from "effect";
+import { Data, Effect } from "effect";
 import { chromium } from "playwright";
-import type { Browser } from "playwright";
+
+import { workspaceRoot } from "./workspace.ts";
 
 export class RunnerError extends Data.TaggedError("RunnerError")<{
   readonly code: string;
@@ -35,10 +36,6 @@ const cleanup = (operation: () => Promise<unknown>) =>
   Effect.promise(operation);
 const run = promisify(execFile);
 
-export class BrowserService extends Context.Service<
-  BrowserService,
-  { browser: Browser }
->()("cookiebench/BrowserService") {}
 export const browserResource = (
   executablePath?: string,
   args: readonly string[] = []
@@ -132,6 +129,7 @@ async function killTree(child: ChildProcess) {
   child.stdout?.destroy();
   child.stderr?.destroy();
 }
+/** A relative `cwd` is resolved against the workspace root, not the process cwd. */
 function processResource(
   command: { command: string; args: readonly string[] },
   cwd: string,
@@ -140,7 +138,7 @@ function processResource(
   return Effect.acquireRelease(
     attempt("server-spawn", async () => {
       const child = spawn(command.command, [...command.args], {
-        cwd,
+        cwd: path.resolve(workspaceRoot(), cwd),
         detached: process.platform !== "win32",
         env: { ...process.env, ...env },
         stdio: ["ignore", "pipe", "pipe"],
@@ -161,6 +159,7 @@ function processResource(
     ({ child }) => cleanup(() => killTree(child))
   );
 }
+const DEFAULT_BUILD_TIMEOUT_MS = 120_000;
 export const productionServer = (
   fixture: FixtureConfig,
   env: Record<string, string> = {}
@@ -175,14 +174,19 @@ export const productionServer = (
       yield* Effect.scoped(
         Effect.gen(function* buildScope() {
           const build = yield* processResource(command, config.cwd);
+          const timeoutMs = command.timeoutMs ?? DEFAULT_BUILD_TIMEOUT_MS;
           yield* attempt(
             "fixture-build",
             (signal) =>
               new Promise<void>((resolve, reject) => {
                 const timeout = setTimeout(
                   () =>
-                    reject(new Error("Production build exceeded 120 seconds")),
-                  120_000
+                    reject(
+                      new Error(
+                        `Production build exceeded ${timeoutMs / 1000} seconds`
+                      )
+                    ),
+                  timeoutMs
                 );
                 const finish = (code: number | null) => {
                   clearTimeout(timeout);

@@ -1,0 +1,12 @@
+{
+  "framework": "react",
+  "product": "inth",
+  "sdk": "@inth/react",
+  "mode": "hosted",
+  "port": 4321,
+  "revision": "react-live-backend",
+  "baselinePath": "/baseline",
+  "serve": {
+    "static": "dist"
+  }
+}

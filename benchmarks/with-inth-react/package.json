@@ -1,26 +1,24 @@
 {
   "name": "with-inth-react",
-  "version": "1.0.2",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "vite build",
-    "start": "node ../../packages/fixture-support/src/serve.ts --port 4321 --static dist",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@cookiebench/fixture-support": "workspace:*",
-    "@inth/react": "1.0.2",
-    "@inth/sdk": "1.0.2",
-    "react": "19.2.1",
-    "react-dom": "19.2.1"
+    "@inth/react": "catalog:",
+    "@inth/sdk": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",
-    "@types/react": "19.2.7",
-    "@types/react-dom": "19.2.3",
-    "@vitejs/plugin-react": "6.1.1",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
     "typescript": "catalog:",
-    "vite": "8.3.1"
+    "vite": "catalog:"
   }
 }

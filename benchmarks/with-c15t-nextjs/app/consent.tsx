@@ -1,9 +1,6 @@
 "use client";
-import {
-  controlledScript,
-  initializeBridge,
-  updateBridge,
-} from "@cookiebench/fixture-support";
+import { initializeBridge, updateBridge } from "@cookiebench/fixture-support";
+import { controlledWorkload } from "@cookiebench/fixture-support/workload";
 import {
   ConsentBanner,
   ConsentDialog,
@@ -23,24 +20,12 @@ function Probe() {
   const snapshot = useSnapshot();
   const setActiveUI = useSetActiveUI();
   const saveConsents = useSaveConsents();
-  const [scripts, setScripts] = useState<
-    { id: string; category: "measurement" | "marketing"; src: string }[]
-  >([]);
+  const [scripts, setScripts] = useState<ReturnType<typeof controlledWorkload>>(
+    []
+  );
   useEffect(() => {
     initializeBridge();
-    const count = Number(
-      new URL(location.href).searchParams.get("scripts") ?? 2
-    );
-    setScripts(
-      Array.from({ length: count }, (_, index) => {
-        const category = index % 2 === 0 ? "measurement" : "marketing";
-        return {
-          category,
-          id: `script-${index}`,
-          src: controlledScript(`script-${index}`, category),
-        };
-      })
-    );
+    setScripts(controlledWorkload());
   }, []);
   useScriptLoader(scripts);
   useEffect(() => {

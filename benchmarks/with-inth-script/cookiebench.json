@@ -1,0 +1,12 @@
+{
+  "framework": "script-tag",
+  "product": "inth",
+  "sdk": "@inth/sdk",
+  "mode": "hosted",
+  "port": 4320,
+  "revision": "script-live-backend",
+  "baselinePath": "/baseline",
+  "serve": {
+    "static": "dist"
+  }
+}

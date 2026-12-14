@@ -56,6 +56,7 @@ describe("consent correctness and measurement availability", () => {
     "server-evidence-unavailable",
     "restoration-not-ready",
     "observation-window-exceeded",
+    "page-input-unobserved",
     "unrecognized-failure",
   ])("does not infer verified correctness from %s", (code) => {
     const result = sampleCorrectness({
@@ -118,6 +119,24 @@ describe("consent correctness and measurement availability", () => {
         ],
       }).status
     ).toBe("failed");
+  });
+  it("fails a visit whose page control could not be clicked after the consent action", () => {
+    const result = sampleCorrectness({
+      ...sample,
+      failures: [
+        {
+          code: "followup:page-interaction-failed",
+          message: "Element is outside of the viewport",
+        },
+      ],
+      status: "failed",
+    });
+    expect(result).toEqual({
+      reasons: [
+        "followup:page-interaction-failed: Element is outside of the viewport",
+      ],
+      status: "failed",
+    });
   });
   it("does not turn an unclassified raw failure into verified correctness", () => {
     expect(sampleCorrectness({ ...unavailable, status: "failed" }).status).toBe(

@@ -1,0 +1,14 @@
+{
+  "framework": "sveltekit",
+  "product": "inth",
+  "sdk": "@inth/svelte",
+  "mode": "manifest",
+  "port": 4330,
+  "revision": "sveltekit-live-backend",
+  "baselinePath": "/baseline",
+  "serve": {
+    "command": ["node", "build/index.js"],
+    "baselineEntry": "build-baseline/index.js"
+  },
+  "vendors": {}
+}

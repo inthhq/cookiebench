@@ -1,13 +1,13 @@
 import path from "node:path";
 
+import { backendUrl } from "@cookiebench/fixture-support/backend";
 import { withConsentManifest } from "@inth/nextjs/build";
 import type { NextConfig } from "next";
 
-import { projectUrl } from "./inth.config.ts";
-
 const config: NextConfig = {
   transpilePackages: ["@cookiebench/fixture-support"],
-  // The CookieBench workspace, which sits inside another repository.
+  // Turbopack compiles only files under its root, and the fixture imports
+  // packages from the workspace root.
   turbopack: { root: path.resolve(import.meta.dirname, "../..") },
 };
 // The build bundles the backend's policy manifest, so the server resolves
@@ -15,5 +15,5 @@ const config: NextConfig = {
 // stops the build instead of falling back to /init at runtime.
 export default withConsentManifest(config, {
   onBuildError: "fail",
-  projectUrl,
+  projectUrl: backendUrl,
 });

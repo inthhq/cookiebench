@@ -1,5 +1,7 @@
 import { fileURLToPath } from "node:url";
 
+import { backendUrl } from "@cookiebench/fixture-support/backend";
+import { inthCategories } from "@cookiebench/fixture-support/workload";
 import inth, { hosted } from "@inth/astro";
 import { defineConfig } from "astro/config";
 
@@ -16,9 +18,9 @@ export default defineConfig({
           clientEntrypoint: fileURLToPath(
             new URL("src/inth.client.ts", import.meta.url)
           ),
-          consentCategories: ["necessary", "analytics", "marketing"],
+          consentCategories: [...inthCategories],
           mode: hosted(),
-          projectUrl: "https://benchmarks-inth.inth.app",
+          projectUrl: backendUrl,
         }),
       ],
   output: "static",

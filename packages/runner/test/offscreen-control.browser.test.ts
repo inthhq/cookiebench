@@ -60,3 +60,19 @@ test("a control that never reaches the screen still fails at the deadline", asyn
   expect(Date.now() - started).toBeGreaterThanOrEqual(300);
   expect(await clicked(page)).toBe(false);
 });
+
+test("a temporarily hidden control receives exactly one click", async ({
+  page,
+}) => {
+  await open(page, '<button id="accept" hidden>Accept</button>');
+  await page.locator("#accept").evaluate((button: HTMLButtonElement) => {
+    button.addEventListener("click", () => {
+      button.textContent += "!";
+    });
+    setTimeout(() => {
+      button.hidden = false;
+    }, 300);
+  });
+  await act(page, "#accept", "pointer", false, 2000);
+  await expect(page.locator("#accept")).toHaveText("Accept!");
+});

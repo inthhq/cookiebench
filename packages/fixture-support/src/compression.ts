@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 import { promisify } from "node:util";
 import { brotliCompress, brotliCompressSync, gzip, gzipSync } from "node:zlib";
 
+import type { EncodingMiss } from "@cookiebench/schema/protocol";
+
 export type ContentEncoding = "br" | "gzip" | "identity";
 
 /** Prefer Brotli on ties; identity is the fallback unless explicitly preferred. */
@@ -64,12 +66,6 @@ export function compressedRepresentations(body: Buffer): Representations {
 const brotliAsync = promisify(brotliCompress);
 const gzipAsync = promisify(gzip);
 
-export interface EncodingMiss {
-  at: number;
-  bytes: number;
-  durationMs: number;
-  source: string;
-}
 const misses: EncodingMiss[] = [];
 
 /** Every representation built on demand, so a runner can tell cold work from cached responses. */

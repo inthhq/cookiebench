@@ -1,4 +1,6 @@
 /* oxlint-disable unicorn/consistent-function-scoping -- Playwright serializes installObserver as one function, including its DOM helpers. */
+import type { LcpAttribution } from "@cookiebench/schema";
+
 export interface FixtureState {
   consent: string;
   allowedCategories: string[];
@@ -18,13 +20,7 @@ export interface BrowserObservations {
   supported: string[];
   vitals: Record<string, { value: number; entries: unknown[] }>;
   webVitalsDiagnostics?: Record<string, { value: number; entries: unknown[] }>;
-  lcpAttribution?: {
-    role: "content" | "banner" | "other" | "unavailable";
-    tag?: string;
-    id?: string;
-    url?: string;
-    size: number;
-  };
+  lcpAttribution?: LcpAttribution;
   firstHiddenAt?: number;
   visibleAt?: number;
   primaryVisibleAt?: number;
@@ -135,9 +131,14 @@ declare global {
 
 /** Bounded wait for paint entries that Chrome queues after frame presentation. */
 export const PAINT_GRACE_MS = 250;
+/**
+ * The Event Timing durationThreshold installObserver requests. Chrome's
+ * minimum is 16 ms. The observer is serialized into the page and cannot read
+ * this constant, so it repeats the value; a unit test checks the two agree.
+ */
+export const EVENT_TIMING_THRESHOLD_MS = 16;
 
 // Passed to addInitScript. Keep this function self-contained: it runs before fixture JavaScript.
-// oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this entire function into the page; its helpers must remain inside.
 export function installObserver(config: ObserverConfig) {
   if (window !== window.top) {
     return;

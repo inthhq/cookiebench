@@ -5,7 +5,6 @@ export default defineConfig({
   ...ultracite,
   ignorePatterns: [
     ...ultracite.ignorePatterns,
-    ".source-build/**",
     "artifacts/**",
     // Archived benchmark output retains the bytes written by the runner.
     "results/**",

@@ -1,11 +1,13 @@
 import { createHash } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 
+import type { NetworkCoverage } from "@cookiebench/schema";
 import type { CDPSession, Page } from "playwright";
 
 import { attachChildTargets } from "./targets.ts";
 import type { ChildTarget, ProtocolSession } from "./targets.ts";
 
+export type { NetworkCoverage } from "@cookiebench/schema";
 export interface NetworkRequest {
   id: string;
   url: string;
@@ -48,13 +50,6 @@ export interface NetworkRequest {
   // The page cancelled the exchange after its response began. Byte fields count
   // only what arrived before the cancel, so they are lower bounds.
   cancelledAfterResponse?: boolean;
-}
-
-export interface NetworkCoverage {
-  // page-tree: the page target plus auto-attached frame and worker targets.
-  scope: "page-target" | "page-tree";
-  complete: boolean;
-  reasons: string[];
 }
 
 function hasNoBody(row: NetworkRequest): boolean {
@@ -303,7 +298,6 @@ export async function collectNetwork(page: Page, pageUrl: string) {
   // on the worker target completed before the worker resumed, so a worker keeps
   // coverage incomplete until its own Resource Timing entries all match rows.
   const workerTargets: ChildTarget[] = [];
-  // Entries each worker's observer reported, once its observer is installed.
   const workerEntries = new Map<ChildTarget, string[]>();
   let playwrightWorkers = page.workers().length;
   let workerVerification: string | undefined =
@@ -354,7 +348,6 @@ export async function collectNetwork(page: Page, pageUrl: string) {
   // The sessions that announced each row, to match a worker's own requests.
   const announcers = new Map<string, Set<ProtocolSession>>();
   const requestIds = new Map<string, string>();
-  // Body reads go to the target that delivered the response.
   const bodySessions = new Map<string, ProtocolSession>();
   const contentLengths = new Map<string, number>();
   // responseReceived encodedDataLength: the bytes received when headers arrived.
@@ -417,7 +410,6 @@ export async function collectNetwork(page: Page, pageUrl: string) {
         !existing.finished &&
         existing.url === event.request.url
       ) {
-        // Another target announced the same request.
         announcers.get(existing.id)?.add(source);
         return;
       }
@@ -735,7 +727,6 @@ export async function collectNetwork(page: Page, pageUrl: string) {
         scope: "page-tree",
       };
     },
-    requests,
     session,
     snapshot,
     targets,

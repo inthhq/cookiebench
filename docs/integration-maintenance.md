@@ -28,6 +28,6 @@ evidence, and remaining failures. Request a full measurement run only after the
 fixture passes its declared deterministic gates. Do not publish or modify scores.
 ```
 
-Review the configuration through `decodeFixture` and the saved envelope through `decodeResult`. The CLI performs those checks at its boundaries. A passing typecheck establishes only the compiled consumer contract. An executed consent check establishes only the recorded action, state, workload, and profile.
+Review the configuration through the runner's `decodeRunConfig` and the saved envelope through `decodeResult`. The CLI performs those checks at its boundaries. A passing typecheck establishes only the compiled consumer contract. An executed consent check establishes only the recorded action, state, workload, and profile.
 
 After accepting the fixture revision, collect fresh baseline/CMP pairs under the same profile. Database ingestion creates new immutable records. Analysis points to those run IDs and its own version, so an adapter repair cannot rewrite previously published evidence.

@@ -1,10 +1,10 @@
+import { backendUrl } from "@cookiebench/fixture-support/backend";
+import { inthCategories } from "@cookiebench/fixture-support/workload";
 import { defineConsentConfig } from "@inth/nextjs";
-
-export const projectUrl = "https://benchmarks-inth.inth.app";
 
 export default defineConsentConfig({
   options: {
-    consentCategories: ["necessary", "analytics", "marketing"],
+    consentCategories: [...inthCategories],
   },
-  projectUrl,
+  projectUrl: backendUrl,
 });

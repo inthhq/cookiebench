@@ -5,8 +5,9 @@ CookieBench can calibrate CPU throttling against Chrome DevTools' low-tier and m
 Run calibration once before a comparison, with the same runner configuration and executable that the benchmark will use:
 
 ```sh
-pnpm cookiebench cpu calibrate --config benchmarks/with-c15t-script/run.json --output artifacts/cpu-calibration.json
-pnpm cookiebench run --config benchmarks/with-c15t-script/run.json --cpu-calibration artifacts/cpu-calibration.json --cpu-tier mid --scenario load --iterations 30 --warmups 3 --output artifacts/calibrated-run.json
+pnpm cookiebench matrix plan --only with-c15t-script --arms c15t --profile desktop --configs artifacts/configs
+pnpm cookiebench cpu calibrate --config artifacts/configs/script.c15t.desktop.c15t.json --output artifacts/cpu-calibration.json
+pnpm cookiebench run --config artifacts/configs/script.c15t.desktop.c15t.json --cpu-calibration artifacts/cpu-calibration.json --cpu-tier mid --scenario load --iterations 30 --warmups 3 --output artifacts/calibrated-run.json
 ```
 
 `cpu calibrate` uses a separate browser page under the benchmark's machine lock. It does not start fixture servers or measure fixture visits. Its immutable JSON records both preset outcomes, every benchmark attempt, the Chrome source revision and SHA-256, host and browser identity, and independent validation samples. The upstream calibration controller is pinned to DevTools revision `933872b3f8520add8c43e30adf00c32622f6bdf4`, associated with Chrome `153.0.8010.12`. The score targets are 264 for low and 1000 for mid. Source and license are retained with the runner's vendored code.
@@ -21,7 +22,7 @@ Reuse the same artifact for every compared fixture. Do not recalibrate between a
 
 Calibration changes only CPU slowdown. Viewport, pixel density, touch, user agent and network settings remain those in the run configuration. The example above retains that configuration's desktop layout and network. A configured 150 ms CDP latency is a request-level approximation, not a measured mobile connection. Existing manual profiles and historical envelopes remain readable and retain their original meaning.
 
-The batch helper accepts existing run configurations. Prepare new configuration copies that embed the same artifact before starting a batch:
+To embed the same artifact in several run configurations, write calibrated copies:
 
 ```ts
 import { readFile, writeFile } from "node:fs/promises";
@@ -32,7 +33,9 @@ const artifact = decodeCpuCalibrationArtifact(
   JSON.parse(await readFile("artifacts/cpu-calibration.json", "utf8"))
 );
 const config = decodeRunConfig(
-  JSON.parse(await readFile("benchmarks/with-c15t-script/run.json", "utf8"))
+  JSON.parse(
+    await readFile("artifacts/configs/script.c15t.desktop.c15t.json", "utf8")
+  )
 );
 await writeFile(
   "artifacts/calibrated-script-run.json",
@@ -48,4 +51,4 @@ await writeFile(
 );
 ```
 
-Point the new batch plan entries at these configuration copies. Keep historical profiles, plans and result artifacts unchanged.
+Run each copy with `cookiebench run --config`. Keep historical profiles, plans and result artifacts unchanged.

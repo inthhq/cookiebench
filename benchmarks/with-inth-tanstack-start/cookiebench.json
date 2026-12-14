@@ -1,0 +1,12 @@
+{
+  "framework": "tanstack-start",
+  "product": "inth",
+  "sdk": "@inth/tanstack-start",
+  "mode": "manifest",
+  "port": 4326,
+  "revision": "tanstack-start-live-backend",
+  "baselinePath": "/baseline",
+  "serve": {
+    "command": ["node", "server.mjs"]
+  }
+}

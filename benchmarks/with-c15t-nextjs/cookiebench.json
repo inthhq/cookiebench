@@ -1,0 +1,15 @@
+{
+  "framework": "nextjs",
+  "product": "c15t",
+  "sdk": "c15t",
+  "mode": "manifest",
+  "port": 4322,
+  "revision": "3.3.1-article-v1-inth-build-manifest-server-banner-inline-styles",
+  "baselinePath": "/baseline",
+  "serve": {
+    "command": ["pnpm", "exec", "next", "start"]
+  },
+  "vendors": {
+    "afterHydration": ["cookie-yes"]
+  }
+}

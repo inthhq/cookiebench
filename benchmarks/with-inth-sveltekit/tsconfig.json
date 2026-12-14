@@ -1,0 +1,9 @@
+{
+  "extends": "$app/tsconfig",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "strict": true
+  },
+  "include": ["src", "baseline", "*"],
+  "exclude": ["src/service-worker"]
+}

@@ -20,6 +20,8 @@ test.beforeAll(async () => {
       "packages/fixture-support/src/serve.ts",
       "--port",
       "4318",
+      "--baseline-path",
+      "/baseline",
       "--static",
       path.join(directory, "dist"),
     ],

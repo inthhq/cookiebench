@@ -23,18 +23,7 @@ test("rejects resolveHost on an address that needs no mapping", () => {
   ).toThrow(/already uses 127\.0\.0\.1/u);
 });
 
-test("pins the run certificate instead of ignoring every certificate error", () => {
-  expect(
-    hostResolutionArgs({
-      hosts: [
-        { address: "127.0.0.1", host: "a.test" },
-        { address: "127.0.0.1", host: "b.test" },
-      ],
-      tls: { certPath: "c", keyPath: "k", spki: "SPKI=" },
-    })
-  ).toEqual([
-    "--host-resolver-rules=MAP a.test 127.0.0.1, MAP b.test 127.0.0.1",
-    "--ignore-certificate-errors-spki-list=SPKI=",
-  ]);
+// host-resolution.browser.test.ts checks that the mapping and pin work in Chromium.
+test("adds no browser flags when no fixture maps a host", () => {
   expect(hostResolutionArgs({ hosts: [] })).toEqual([]);
 });

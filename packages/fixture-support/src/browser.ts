@@ -16,6 +16,8 @@ export interface FixtureBridge {
 declare global {
   interface Window {
     __cookiebench: FixtureBridge;
+    /** Data attributes a vendor's bootstrap asks for on the page's own script. */
+    __cookiebenchPageScript?: Readonly<Record<string, string>>;
   }
 }
 
@@ -51,17 +53,6 @@ export function updateBridge(snapshot: PublicSnapshot): void {
   }
   document.documentElement.dataset.consentReady = String(bridge.ready);
 }
-export function controlledScript(id: string, category = "measurement"): string {
-  const current = new URL(window.location.href);
-  const query = new URLSearchParams({ category, id });
-  query.set(
-    "token",
-    current.searchParams.get("token") ??
-      current.searchParams.get("cbToken") ??
-      "fixture"
-  );
-  return `/controlled/script?${query}`;
-}
 export function installPageInteraction(): void {
   initializeBridge();
   const action = document.querySelector<HTMLButtonElement>("#page-action");
@@ -77,23 +68,8 @@ export function installPageInteraction(): void {
     }
   });
   const workload = document.createElement("script");
-  workload.dataset.osano = "ESSENTIAL";
+  Object.assign(workload.dataset, window.__cookiebenchPageScript);
   workload.type = "module";
   workload.src = "/page-assets/reading-list.js";
   document.head.append(workload);
-}
-
-export function controlledWorkload() {
-  const count = Number(
-    new URL(window.location.href).searchParams.get("scripts") ?? "2"
-  );
-  if (!Number.isSafeInteger(count) || count < 0 || count > 1000) {
-    throw new Error("Invalid controlled script count.");
-  }
-  return Array.from({ length: count }, (_, index) => {
-    const category =
-      index % 2 === 0 ? ("measurement" as const) : ("marketing" as const);
-    const id = `controlled-${index}`;
-    return { category, id, src: controlledScript(id, category) };
-  });
 }

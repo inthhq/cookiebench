@@ -1,0 +1,17 @@
+{
+  "framework": "nuxt",
+  "product": "c15t",
+  "sdk": "@c15t/vue",
+  "mode": "manifest",
+  "port": 4314,
+  "revision": "3.3.1-article-v1-inth-build-manifest-head-style",
+  "baselinePath": "/baseline/",
+  "serve": {
+    "command": ["node", ".output/server/index.mjs"],
+    "baselineEntry": ".output-baseline/server/index.mjs"
+  },
+  "adapter": {
+    "withdraw": "[data-testid=\"consent-widget-footer-reject-button\"], [data-testid=\"consent-widget-reject-button\"]"
+  },
+  "vendors": {}
+}

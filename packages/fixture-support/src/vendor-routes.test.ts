@@ -11,7 +11,9 @@ import { fileURLToPath } from "node:url";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { competitors } from "./competitor-bootstrap.ts";
+import { vendors } from "./products.ts";
+
+const competitors = Object.keys(vendors);
 
 const page = (title: string) =>
   `<!doctype html><html><head><title>${title}</title></head><body><main>${title}</main></body></html>`;
@@ -44,6 +46,9 @@ async function start(args: string[]) {
     fileURLToPath(new URL("serve.ts", import.meta.url)),
     "--port",
     String(port),
+    "--baseline-path",
+    "/baseline",
+    "--vendors",
     ...args,
   ]);
   await once(child.stdout, "data", { signal: AbortSignal.timeout(10_000) });
@@ -89,8 +94,6 @@ describe.each([
       ({ child, port, readyAt } = await start(["--static", directory]));
     } else {
       ({ child, port, readyAt } = await start([
-        "--upstream-port",
-        String(await freePort()),
         "--",
         process.execPath,
         "-e",

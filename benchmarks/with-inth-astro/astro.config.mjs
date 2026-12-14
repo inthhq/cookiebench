@@ -1,6 +1,8 @@
 import { fileURLToPath } from "node:url";
 
 import node from "@astrojs/node";
+import { backendUrl } from "@cookiebench/fixture-support/backend";
+import { inthCategories } from "@cookiebench/fixture-support/workload";
 import inth from "@inth/astro";
 import { defineConfig } from "astro/config";
 
@@ -15,8 +17,9 @@ export default defineConfig({
           clientEntrypoint: fileURLToPath(
             new URL("src/inth.client.ts", import.meta.url)
           ),
-          consentCategories: ["necessary", "analytics", "marketing"],
-          projectUrl: "https://benchmarks-inth.inth.app",
+          consentCategories: [...inthCategories],
+          onBuildError: "fail",
+          projectUrl: backendUrl,
         }),
       ],
   outDir: baseline ? "./dist-baseline" : "./dist",

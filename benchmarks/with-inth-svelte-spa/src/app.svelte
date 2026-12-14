@@ -1,28 +1,21 @@
 <script lang="ts">
-  import { controlledScript } from "@cookiebench/fixture-support";
+  import { backendUrl } from "@cookiebench/fixture-support/backend";
+  import {
+    inthCategories,
+    inthWorkload,
+  } from "@cookiebench/fixture-support/workload";
   import { pageHTML } from "@cookiebench/fixture-support/page";
   import { ConsentBanner, InthProvider, hosted } from "@inth/svelte";
 
   import Probe from "./probe.svelte";
 
-  const count = Number(new URL(location.href).searchParams.get("scripts") ?? 2);
-  const scripts = Array.from({ length: count }, (_, index) => {
-    const measurement = index % 2 === 0;
-    return {
-      category: measurement ? ("analytics" as const) : ("marketing" as const),
-      id: `script-${index}`,
-      src: controlledScript(
-        `script-${index}`,
-        measurement ? "measurement" : "marketing"
-      ),
-    };
-  });
+  const scripts = inthWorkload();
 </script>
 
 <InthProvider
-  consentCategories={["necessary", "analytics", "marketing"]}
+  consentCategories={[...inthCategories]}
   mode={hosted()}
-  projectUrl="https://benchmarks-inth.inth.app"
+  projectUrl={backendUrl}
   {scripts}
 >
   <div>{@html pageHTML}</div>

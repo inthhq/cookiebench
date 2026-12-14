@@ -7,7 +7,8 @@ import {
   useScriptLoader,
 } from "@c15t/tanstack-start";
 import type { ConsentRootProps } from "@c15t/tanstack-start";
-import { controlledWorkload, updateBridge } from "@cookiebench/fixture-support";
+import { updateBridge } from "@cookiebench/fixture-support";
+import { controlledWorkload } from "@cookiebench/fixture-support/workload";
 import { useEffect, useState } from "react";
 
 import { Page } from "./page";

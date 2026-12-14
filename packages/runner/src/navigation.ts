@@ -14,6 +14,21 @@ export interface PublicStateEvidence {
   dismissed?: boolean;
   reason?: string;
 }
+
+/** The observer can freeze before the reloaded page paints its first frame.
+ * Use that document's public state for correctness only. Keep the original
+ * observations and their timing cutoff unchanged. */
+export function navigationCheckState(
+  frozen: FixtureState | undefined,
+  navigation: PublicStateEvidence | undefined,
+  timeOrigin: number
+) {
+  return (
+    frozen ??
+    (navigation?.timeOrigin === timeOrigin ? navigation.state : undefined)
+  );
+}
+
 interface PublicStateExpectation {
   consent: string;
   allowedCategories: readonly string[];
@@ -170,10 +185,7 @@ export async function captureDocuments(
 
 // Capture input and beforeunload through the native binding. pagehide is best effort because its execution context may already be disappearing.
 // The input snapshot is deferred past the interaction's next paint; beforeunload and pagehide still publish synchronously.
-export function installNavigationCapture(
-  binding: string,
-  stateGlobal = "__cookiebench"
-) {
+export function installNavigationCapture(binding: string, stateGlobal: string) {
   if (window !== window.top) {
     return;
   }

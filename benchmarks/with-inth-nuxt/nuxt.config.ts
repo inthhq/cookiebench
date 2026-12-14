@@ -1,5 +1,8 @@
 import { fileURLToPath } from "node:url";
 
+import { backendUrl } from "@cookiebench/fixture-support/backend";
+import { inthCategories } from "@cookiebench/fixture-support/workload";
+
 const baseline = process.env.COOKIEBENCH_BASELINE === "1";
 export default defineNuxtConfig({
   alias: {
@@ -14,8 +17,9 @@ export default defineNuxtConfig({
   buildDir: baseline ? ".nuxt-baseline" : ".nuxt",
   compatibilityDate: "2026-09-27",
   inth: {
-    consentCategories: ["necessary", "analytics", "marketing"],
-    projectUrl: "https://benchmarks-inth.inth.app",
+    consentCategories: [...inthCategories],
+    onBuildError: "fail",
+    projectUrl: backendUrl,
   },
   modules: baseline ? [] : ["@inth/nuxt"],
   nitro: { output: { dir: baseline ? ".output-baseline" : ".output" } },

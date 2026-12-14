@@ -1,5 +1,4 @@
+import { backendUrl } from "@cookiebench/fixture-support/backend";
 import { defineConsentConfig } from "c15t/next";
 
-export const backendURL = "https://benchmarks-inth.inth.app";
-
-export default defineConsentConfig({ backendURL });
+export default defineConsentConfig({ backendURL: backendUrl });

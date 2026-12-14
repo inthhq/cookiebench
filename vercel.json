@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "pnpm build && bash scripts/preview.sh with-inth-script index.html",
+  "outputDirectory": "dist",
+  "cleanUrls": true,
+  "rewrites": [
+    { "source": "/controlled/script", "destination": "/controlled.js" }
+  ]
+}

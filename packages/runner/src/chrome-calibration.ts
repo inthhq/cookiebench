@@ -4,14 +4,17 @@
 // 933872b3f8520add8c43e30adf00c32622f6bdf4. See vendor/LICENSE.chromium.
 // https://github.com/ChromeDevTools/devtools-frontend/blob/933872b3f8520add8c43e30adf00c32622f6bdf4/front_end/panels/mobile_throttling/CalibrationController.ts
 
+import {
+  CALIBRATION_TARGETS,
+  CALIBRATION_VALIDATION_POLICY,
+  calibrationMedian,
+  stableCalibrationScores,
+} from "@cookiebench/schema";
 import type {
   CpuCalibrationArtifact,
   CpuCalibrationTier,
 } from "@cookiebench/schema";
 
-export const CHROME_CALIBRATION_REVISION =
-  "933872b3f8520add8c43e30adf00c32622f6bdf4";
-export const CALIBRATION_TARGETS = { low: 264, mid: 1000 } as const;
 export const CALIBRATION_DURATION_MS = 250;
 export type CalibrationSample = CpuCalibrationArtifact["samples"][number];
 export type CalibrationMeasure = (
@@ -100,28 +103,6 @@ export async function runChromeCalibration(
   return { low, mid };
 }
 
-export const VALIDATION_POLICY = {
-  maxRelativeError: 0.15,
-  maxRelativeSpread: 0.15,
-  policy: "cookiebench-cpu-validation-v1",
-} as const;
-
-function median(scores: readonly number[]): number {
-  const sorted = scores.toSorted((a, b) => a - b);
-  const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 0
-    ? (sorted[middle - 1] + sorted[middle]) / 2
-    : sorted[middle];
-}
-function stable(scores: readonly number[]): boolean {
-  const center = median(scores);
-  return (
-    center > 0 &&
-    (Math.max(...scores) - Math.min(...scores)) / center <=
-      VALIDATION_POLICY.maxRelativeSpread
-  );
-}
-
 /** CookieBench checks are separate from Chrome's returned rates. No refitting. */
 export async function validateChromeCalibration(
   results: CpuCalibrationArtifact["results"],
@@ -132,7 +113,7 @@ export async function validateChromeCalibration(
   for (let index = 0; index < 3; index += 1) {
     baselineScores.push(await measure(1, "baseline-validation"));
   }
-  const baselineStable = stable([
+  const baselineStable = stableCalibrationScores([
     ...calibrationBaselineScores,
     ...baselineScores,
   ]);
@@ -157,15 +138,15 @@ export async function validateChromeCalibration(
       for (let index = 0; index < 3; index += 1) {
         scores.push(await measure(rate, "tier-validation", tier));
       }
-      if (!stable(scores)) {
+      if (!stableCalibrationScores(scores)) {
         reasons.push(
           "Validation scores varied by more than 15% of their median."
         );
       }
       if (
-        Math.abs(median(scores) - CALIBRATION_TARGETS[tier]) /
+        Math.abs(calibrationMedian(scores) - CALIBRATION_TARGETS[tier]) /
           CALIBRATION_TARGETS[tier] >
-        VALIDATION_POLICY.maxRelativeError
+        CALIBRATION_VALIDATION_POLICY.maxRelativeError
       ) {
         reasons.push(
           "Validation median missed Chrome's target score by more than 15%."
@@ -176,5 +157,11 @@ export async function validateChromeCalibration(
   }
   const low = await validateTier("low");
   const mid = await validateTier("mid");
-  return { ...VALIDATION_POLICY, baselineScores, baselineStable, low, mid };
+  return {
+    ...CALIBRATION_VALIDATION_POLICY,
+    baselineScores,
+    baselineStable,
+    low,
+    mid,
+  };
 }

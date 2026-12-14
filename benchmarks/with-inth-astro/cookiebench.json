@@ -1,0 +1,13 @@
+{
+  "framework": "astro",
+  "product": "inth",
+  "sdk": "@inth/astro",
+  "mode": "manifest",
+  "port": 4325,
+  "revision": "astro-live-backend",
+  "baselinePath": "/baseline/",
+  "serve": {
+    "command": ["node", "dist/server/entry.mjs"],
+    "baselineEntry": "dist-baseline/server/entry.mjs"
+  }
+}

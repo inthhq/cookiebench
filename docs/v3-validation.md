@@ -4,7 +4,7 @@ This historical record covers alpha.2. The checked-in consumers now use alpha.3;
 
 These checks exercise the benchmark implementation and the pinned consumer fixtures. They do not publish a performance ranking. The c15t consumers use the published `3.0.0-alpha.2` artifacts. A one-sample flow check establishes only that recorded attempt.
 
-This is the earlier published-artifact development pass. The [measurement audit](measurement-audit.md) records later collector corrections. The [source-build workflow](source-build.md) and [serial measurement batches](measurement-batches.md) keep exact-source consumers and subsequent runs separate from these npm artifact checks.
+This is the earlier published-artifact development pass. The [measurement audit](measurement-audit.md) records later collector corrections. The [source-build workflow](https://github.com/inthhq/cookiebench/blob/d1dbe6f/docs/source-build.md) and [serial measurement batches](https://github.com/inthhq/cookiebench/blob/d1dbe6f/docs/measurement-batches.md) keep exact-source consumers and subsequent runs separate from these npm artifact checks.
 
 That pass's root `pnpm check` passed lint, 23 typecheck tasks, 57 unit tests, and 26 browser tests. The unit run enabled the real PostgreSQL integration tests and process-level CLI cancellation. Browser verification ran serially and included 18 reference tests plus eight production-consumer tests. A passing test suite includes assertions that the known Astro vendor flows fail as recorded below. The root `pnpm build` also passed all 23 tasks with no cached tasks.
 
@@ -44,7 +44,7 @@ For comparable page impact, select the load-only scenario and retain both fixtur
 
 ```sh
 pnpm cookiebench run --config benchmarks/with-c15t-react/run.json --scenario load --iterations 30 --warmups 3 --output artifacts/react-load.json
-pnpm cookiebench compare --baseline artifacts/react-load.json --candidate artifacts/react-load.json --metric page.lcp
+pnpm cookiebench compare --file artifacts/react-load.json --metric page.lcp
 ```
 
 Raw envelopes remain immutable, including failed attempts. Database retries deduplicate by run identity and content; a changed fixture creates a new run. Historical JSON imports retain unknown units and cannot enter these comparisons.

@@ -5,7 +5,6 @@ export default defineConfig({
   extends: [core],
   ignorePatterns: [
     ...core.ignorePatterns,
-    ".source-build/**",
     "artifacts/**",
     "**/.next/**",
     "**/.output/**",

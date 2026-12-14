@@ -3,18 +3,35 @@ import { Schema } from "effect";
 const Text = Schema.String.check(Schema.isNonEmpty());
 const Finite = Schema.Number.check(Schema.isFinite());
 const Scores = Schema.Array(Finite);
-function median(scores: readonly number[]) {
+
+/** The Chrome DevTools revision whose CPU calibration the runner ports. */
+export const CHROME_CALIBRATION_REVISION =
+  "933872b3f8520add8c43e30adf00c32622f6bdf4";
+/** SHA-256 of the upstream CalibrationController.ts at that revision. */
+export const CHROME_CALIBRATION_SOURCE_SHA256 =
+  "f3835db080555d9850e2d058f8792eb6b74586d91545fbc88eefad0439cb7836";
+/** Chrome's low-tier and mid-tier benchmark score targets. */
+export const CALIBRATION_TARGETS = { low: 264, mid: 1000 } as const;
+export const CALIBRATION_VALIDATION_POLICY = {
+  maxRelativeError: 0.15,
+  maxRelativeSpread: 0.15,
+  policy: "cookiebench-cpu-validation-v1",
+} as const;
+
+export function calibrationMedian(scores: readonly number[]): number {
   const ordered = scores.toSorted((a, b) => a - b);
   const middle = Math.floor(ordered.length / 2);
   return ordered.length % 2 === 0
     ? ((ordered[middle - 1] ?? 0) + (ordered[middle] ?? 0)) / 2
     : (ordered[middle] ?? 0);
 }
-function stableScores(scores: readonly number[]) {
+/** Positive scores whose spread stays within the policy's share of their median. */
+export function stableCalibrationScores(scores: readonly number[]): boolean {
   return (
     scores.length > 0 &&
     scores.every((score) => score > 0) &&
-    (Math.max(...scores) - Math.min(...scores)) / median(scores) <= 0.15
+    (Math.max(...scores) - Math.min(...scores)) / calibrationMedian(scores) <=
+      CALIBRATION_VALIDATION_POLICY.maxRelativeSpread
   );
 }
 const sameScores = (left: readonly number[], right: readonly number[]) =>
@@ -69,18 +86,20 @@ export const CpuCalibrationArtifact = Schema.Struct({
     })
   ),
   schemaVersion: Schema.Literal(1),
-  sourceRevision: Schema.Literal("933872b3f8520add8c43e30adf00c32622f6bdf4"),
-  sourceSha256: Schema.Literal(
-    "f3835db080555d9850e2d058f8792eb6b74586d91545fbc88eefad0439cb7836"
-  ),
+  sourceRevision: Schema.Literal(CHROME_CALIBRATION_REVISION),
+  sourceSha256: Schema.Literal(CHROME_CALIBRATION_SOURCE_SHA256),
   validation: Schema.Struct({
     baselineScores: Scores,
     baselineStable: Schema.Boolean,
     low: TierValidation,
-    maxRelativeError: Schema.Literal(0.15),
-    maxRelativeSpread: Schema.Literal(0.15),
+    maxRelativeError: Schema.Literal(
+      CALIBRATION_VALIDATION_POLICY.maxRelativeError
+    ),
+    maxRelativeSpread: Schema.Literal(
+      CALIBRATION_VALIDATION_POLICY.maxRelativeSpread
+    ),
     mid: TierValidation,
-    policy: Schema.Literal("cookiebench-cpu-validation-v1"),
+    policy: Schema.Literal(CALIBRATION_VALIDATION_POLICY.policy),
   }),
 }).check(
   Schema.makeFilter(
@@ -91,7 +110,7 @@ export const CpuCalibrationArtifact = Schema.Struct({
       const upstreamBaseline = artifact.samples.filter(
         (sample) => sample.phase === "calibration" && sample.rate === 1
       );
-      const stable = stableScores([
+      const stable = stableCalibrationScores([
         ...upstreamBaseline.map((sample) => sample.score),
         ...artifact.validation.baselineScores,
       ]);
@@ -131,11 +150,12 @@ export const CpuCalibrationArtifact = Schema.Struct({
         ) {
           return false;
         }
-        const target = tier === "low" ? 264 : 1000;
+        const target = CALIBRATION_TARGETS[tier];
         const eligible =
           stable &&
-          stableScores(validation.scores) &&
-          Math.abs(median(validation.scores) - target) / target <= 0.15;
+          stableCalibrationScores(validation.scores) &&
+          Math.abs(calibrationMedian(validation.scores) - target) / target <=
+            CALIBRATION_VALIDATION_POLICY.maxRelativeError;
         return (
           validation.eligible === eligible &&
           (eligible

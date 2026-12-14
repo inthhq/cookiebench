@@ -1,17 +1,12 @@
+import {
+  decodeNetworkCoverage,
+  decodeNetworkRequests,
+} from "@cookiebench/schema";
 import type { FixtureConfig, Sample } from "@cookiebench/schema";
-import { Option, Schema } from "effect";
-
-const decodeCoverage = Schema.decodeUnknownOption(
-  Schema.Struct({
-    complete: Schema.Boolean,
-    reasons: Schema.Array(Schema.String),
-    // page-tree adds auto-attached frame and worker targets to the page target.
-    scope: Schema.Literals(["page-target", "page-tree"]),
-  })
-);
+import { Option } from "effect";
 
 function completeCoverage(sample: Pick<Sample, "diagnostics">): boolean {
-  const decoded = decodeCoverage(sample.diagnostics?.networkCoverage);
+  const decoded = decodeNetworkCoverage(sample.diagnostics?.networkCoverage);
   return (
     Option.isSome(decoded) &&
     decoded.value.complete &&
@@ -19,28 +14,8 @@ function completeCoverage(sample: Pick<Sample, "diagnostics">): boolean {
   );
 }
 
-const decodeRequests = Schema.decodeUnknownOption(
-  Schema.Array(
-    Schema.Struct({
-      bodyDigestEncoding: Schema.optionalKey(
-        Schema.Literals(["base64-bytes", "utf8-text", "empty-body"])
-      ),
-      bodyDigestUnavailable: Schema.optionalKey(Schema.String),
-      decodedBodySha256: Schema.optionalKey(
-        Schema.String.check(Schema.isPattern(/^[a-f0-9]{64}$/u))
-      ),
-      failed: Schema.optionalKey(Schema.String),
-      finished: Schema.Boolean,
-      party: Schema.String,
-      resourceType: Schema.String,
-      responseContentType: Schema.optionalKey(Schema.String),
-      url: Schema.String,
-    })
-  )
-);
-
 function identity(sample: Pick<Sample, "diagnostics">): string | undefined {
-  const decoded = decodeRequests(sample.diagnostics?.requests);
+  const decoded = decodeNetworkRequests(sample.diagnostics?.requests);
   if (Option.isNone(decoded)) {
     return undefined;
   }

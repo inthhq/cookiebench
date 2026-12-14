@@ -1,0 +1,17 @@
+{
+  "framework": "astro",
+  "product": "c15t",
+  "sdk": "@c15t/astro",
+  "mode": "manifest",
+  "port": 4315,
+  "revision": "3.3.0-article-v1-inth-build-manifest-inline-styles",
+  "baselinePath": "/baseline/",
+  "serve": {
+    "command": ["node", "dist/server/entry.mjs"],
+    "baselineEntry": "dist-baseline/server/entry.mjs"
+  },
+  "adapter": {
+    "withdraw": "[data-testid=\"consent-widget-footer-reject-button\"], [data-testid=\"consent-widget-reject-button\"]"
+  },
+  "vendors": {}
+}

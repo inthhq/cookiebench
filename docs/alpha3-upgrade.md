@@ -8,7 +8,7 @@ The registry record (`artifacts/alpha3-upgrade-2026-09-29/registry-release-metad
 
 The fixture revision is `3.1.1-article-v1`. Page content, profiles, observation windows, and declared consent protocols retain their existing definitions. The updated run configurations identify the installed release and the relevant published tarball. Shared lockfile and fixture-support hashes also change current competitor configuration provenance; their releases and scenarios remain unchanged.
 
-Earlier envelopes, source-build archives, and reports remain historical evidence. The source workflow stays pinned to its September 27 commit and does not identify the new npm release. Its workspace-input verification intentionally rejects an old consumer against the updated inputs until a separate source consumer is built. See [source builds](source-build.md).
+Earlier envelopes, source-build archives, and reports remain historical evidence. The source workflow stays pinned to its September 27 commit and does not identify the new npm release. Its workspace-input verification intentionally rejects an old consumer against the updated inputs until a separate source consumer is built. See [source builds](https://github.com/inthhq/cookiebench/blob/d1dbe6f/docs/source-build.md).
 
 All seven framework typechecks and production builds passed without integration API changes. The typecheck log (`artifacts/alpha3-upgrade-2026-09-29/typecheck.log`) and build log (`artifacts/alpha3-upgrade-2026-09-29/build.log`) retain the output. Existing Astro/TypeScript and Vue-router/Vite peer warnings remain.
 

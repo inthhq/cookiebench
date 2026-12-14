@@ -1,0 +1,13 @@
+{
+  "framework": "svelte",
+  "product": "inth",
+  "sdk": "@inth/svelte",
+  "mode": "hosted",
+  "port": 4333,
+  "revision": "svelte-spa-live-backend",
+  "baselinePath": "/baseline",
+  "serve": {
+    "static": "dist"
+  },
+  "vendors": {}
+}

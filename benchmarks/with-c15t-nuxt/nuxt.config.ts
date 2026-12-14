@@ -1,5 +1,7 @@
 import { fileURLToPath } from "node:url";
 
+import { backendUrl } from "@cookiebench/fixture-support/backend";
+
 const baseline = process.env.COOKIEBENCH_BASELINE === "1";
 export default defineNuxtConfig({
   alias: {
@@ -15,7 +17,7 @@ export default defineNuxtConfig({
   c15t: {
     // The default manifest() mode bundles the backend's policy at build time
     // and resolves each visitor on the server.
-    backendURL: "https://benchmarks-inth.inth.app",
+    backendURL: backendUrl,
     consentCategories: ["necessary", "measurement", "marketing"],
   },
   compatibilityDate: "2026-09-27",

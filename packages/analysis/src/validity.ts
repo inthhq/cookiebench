@@ -1,12 +1,14 @@
+import { unprefixedFailureCode } from "@cookiebench/schema";
 import type {
   FixtureConfig,
+  MetricKey,
   RunManifest,
   Sample,
   ScenarioConfig,
 } from "@cookiebench/schema";
 
 // Retained envelopes remain immutable. This policy applies when they are analyzed again.
-export const INVALIDATED_COLLECTORS = {
+const INVALIDATED_COLLECTORS = {
   "2f50f05bdbdd9eeedd7b341f4e613d0409307e2f9823a80bcfc0a8a9ecb0011e": {
     encodedBody:
       "URL-based body matching and transfer-size fallback could assign another response or transfer overhead to encoded body bytes",
@@ -24,28 +26,28 @@ const LEGACY_TIMING_COLLECTORS = new Set([
   ...Object.keys(INVALIDATED_COLLECTORS),
   "23c20f43c1361da063d0bb1806c16022bebc4ef82f083e331eaa8954b79fb2d3",
 ]);
-const FRAME_TIMINGS = new Set([
+const FRAME_TIMINGS: ReadonlySet<string> = new Set([
   "banner.visible",
   "page.primary-visible",
   "action.acknowledgement",
   "action.dismissed",
   "action.consent-effective",
   "action.preferences-visible",
-]);
-const ACTION_WINDOW_METRICS = new Set([
+] satisfies MetricKey[]);
+const ACTION_WINDOW_METRICS: ReadonlySet<string> = new Set([
   "action.local-persisted",
   "action.remote-persisted",
   "action.scripts-complete",
   "scripts.executions",
   "scripts.duplicates",
   "consent.resolution",
-]);
+] satisfies MetricKey[]);
 
 export function measurementValidity(
   manifest: RunManifest,
   fixture: Pick<FixtureConfig, "artifactPolicy">,
   metricKey: string,
-  scenario?: Pick<ScenarioConfig, "action">
+  scenario: Pick<ScenarioConfig, "action">
 ): string[] {
   const hash = manifest.environment.collectorSourceHash;
   const invalidation =
@@ -97,7 +99,7 @@ export function measurementValidity(
       reason =
         "web-vitals callback delivery and unfinished aggregation did not enforce a native entry-time cutoff";
     } else if (
-      scenario?.action !== "load" &&
+      scenario.action !== "load" &&
       ACTION_WINDOW_METRICS.has(metricKey)
     ) {
       reason =
@@ -115,8 +117,7 @@ export function measurementValidity(
 export interface MetricContext {
   manifest: RunManifest;
   fixture: Pick<FixtureConfig, "artifactPolicy">;
-  scenario?: Pick<ScenarioConfig, "action"> &
-    Partial<Pick<ScenarioConfig, "observationMs">>;
+  scenario: Pick<ScenarioConfig, "action" | "observationMs">;
 }
 
 /**
@@ -134,25 +135,21 @@ function censoredEndpoints(action: ScenarioConfig["action"]): string[] {
     : ["action.dismissed", "action.consent-effective"];
 }
 
-function collectorValidity(key: string, context?: MetricContext): string[] {
-  return context
-    ? measurementValidity(
-        context.manifest,
-        context.fixture,
-        key,
-        context.scenario
-      )
-    : [];
+function collectorValidity(key: string, context: MetricContext): string[] {
+  return measurementValidity(
+    context.manifest,
+    context.fixture,
+    key,
+    context.scenario
+  );
 }
 
-/** The observation window for a metric that can be right-censored, if any. */
 export function censoringWindow(
   key: string,
-  context?: MetricContext
+  context: MetricContext
 ): number | undefined {
-  const scenario = context?.scenario;
-  return scenario?.observationMs !== undefined &&
-    censoredEndpoints(scenario.action).includes(key)
+  const { scenario } = context;
+  return censoredEndpoints(scenario.action).includes(key)
     ? scenario.observationMs
     : undefined;
 }
@@ -161,14 +158,14 @@ export function censoringWindow(
 function sampleExclusions(
   sample: Sample,
   key: string,
-  context?: MetricContext
+  context: MetricContext
 ): string[] {
   const reasons: string[] = [];
   const censorable = censoringWindow(key, context) !== undefined;
   const blockingFailures = sample.failures.filter(
     (failure) =>
-      failure.code !== "required-measurement-unavailable" &&
-      failure.code !== "followup:required-measurement-unavailable" &&
+      unprefixedFailureCode(failure.code) !==
+        "required-measurement-unavailable" &&
       // A late completion censors this endpoint; it does not invalidate it.
       !(censorable && failure.code === "observation-window-exceeded")
   );
@@ -191,7 +188,7 @@ function sampleExclusions(
 export function metricEligibility(
   sample: Sample,
   key: string,
-  context?: MetricContext
+  context: MetricContext
 ): string[] {
   const reasons = collectorValidity(key, context);
   const measurement = sample.measurements.find((item) => item.key === key);
@@ -213,7 +210,7 @@ export function metricEligibility(
 export function isRightCensored(
   sample: Sample,
   key: string,
-  context?: MetricContext
+  context: MetricContext
 ): boolean {
   const window = censoringWindow(key, context);
   if (
