@@ -253,7 +253,18 @@ async function handle(incoming: IncomingMessage, outgoing: ServerResponse) {
       });
     }
   );
+  // A navigation can close the browser connection before the framework
+  // responds. Cancel the request before it can pipe into a closed stream.
+  outgoing.once("close", () => {
+    if (!outgoing.writableFinished) {
+      proxy.destroy();
+    }
+  });
   proxy.on("error", () => {
+    if (outgoing.destroyed || outgoing.headersSent) {
+      outgoing.destroy();
+      return;
+    }
     outgoing.writeHead(503);
     outgoing.end("Production server starting");
   });

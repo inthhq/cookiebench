@@ -22,8 +22,15 @@ const words = [];
 for (let i = 0; i < 60000; i += 1) { state ^= state << 13; state ^= state >>> 17; state ^= state << 5; state >>>= 0; words.push("w" + (state % 1000000).toString(36)); }
 const large = Buffer.from("export const words = " + JSON.stringify(words) + ";");
 const seen = [];
+let slowState = "idle";
 createServer((request, response) => {
   seen.push({ encoding: request.headers["accept-encoding"], ifNoneMatch: request.headers["if-none-match"], url: request.url });
+  if (request.url === "/slow") {
+    slowState = "pending";
+    response.once("close", () => { slowState = "closed"; });
+    return;
+  }
+  if (request.url === "/slow-state") { response.end(slowState); return; }
   if (request.url === "/seen") { response.end(JSON.stringify(seen)); return; }
   if (request.url === "/large.js") { response.writeHead(200, { "Content-Length": large.length, "Content-Type": "text/javascript" }); response.end(large); return; }
   if (request.url === "/asset.png") { response.writeHead(200, { "Content-Length": png.length, "Content-Type": "image/png" }); response.end(png); return; }
@@ -94,6 +101,26 @@ describe("framework proxy compression", () => {
       child.kill("SIGTERM");
       await exited;
     }
+  });
+
+  it("cancels a pending upstream request when the browser disconnects", async () => {
+    const origin = `http://127.0.0.1:${port}`;
+    const readState = async () => {
+      const response = await fetch(`${origin}/slow-state`);
+      return response.text();
+    };
+    const controller = new AbortController();
+    const pending = fetch(`${origin}/slow`, {
+      method: "POST",
+      signal: controller.signal,
+    });
+    try {
+      await expect.poll(readState).toBe("pending");
+    } finally {
+      controller.abort();
+      await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+    }
+    await expect.poll(readState).toBe("closed");
   });
 
   it("compresses identity framework assets like static files and keeps revalidation", async () => {
