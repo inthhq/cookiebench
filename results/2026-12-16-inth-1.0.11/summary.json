@@ -1,0 +1,2966 @@
+{
+  "desktop": {
+    "conditions": {
+      "collectorSourceHash": "1655db49111ebd32df2e3182b7b4cd3d7769518281878f673a6ec353cfb77b6b",
+      "comparisonFamily": {
+        "comparisons": 50,
+        "id": "2026-12-16-inth-1.0.11-desktop"
+      },
+      "completedAt": "2026-12-16T12:53:06.549Z",
+      "cpuCalibration": null,
+      "cpuSlowdown": 1,
+      "host": {
+        "cpus": [
+          {
+            "cells": 10,
+            "cpu": "Intel(R) Xeon(R) Processor @ 2.90GHz"
+          }
+        ],
+        "platform": "linux",
+        "release": "6.18.67"
+      },
+      "versions": {
+        "browser": "153.0.8010.12",
+        "effect": "4.0.0-rc.117",
+        "node": "v24.24.0",
+        "playwright": "1.63.0",
+        "web-vitals": "6.2.2"
+      }
+    },
+    "rows": [
+      {
+        "cell": "astro-static.inth.desktop.inth",
+        "fixture": "astro-static-inth",
+        "flows": {
+          "load": {
+            "followupInputToNextPaint": null,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": null,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "accept": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": null,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "reject": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": null,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "save": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 24,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          }
+        },
+        "framework": "astro",
+        "host": {
+          "cpu": "Intel(R) Xeon(R) Processor @ 2.90GHz"
+        },
+        "load": {
+          "baseline": {
+            "banner.visible": null,
+            "consent.resolution": null,
+            "initial.decoded-body": 525093,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 4,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 497838,
+            "page.cls": 0,
+            "page.fcp": 36,
+            "page.lcp": 76,
+            "page.primary-content-paint": 76,
+            "page.ttfb": 1.400000000023283
+          },
+          "baselineFixture": "astro-static-inth-baseline",
+          "comparisons": {
+            "page.lcp": {
+              "conclusion": "inconclusive",
+              "delta": 4,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 12,
+              "low": -4
+            },
+            "initial.transfer": {
+              "conclusion": "candidate-higher",
+              "delta": 23226,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 23227,
+              "low": 23218
+            },
+            "page.primary-content-paint": {
+              "conclusion": "inconclusive",
+              "delta": 4,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 12,
+              "low": -4
+            },
+            "page.cls": {
+              "conclusion": "inconclusive",
+              "delta": 0,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 0,
+              "low": 0
+            },
+            "initial.decoded-body": {
+              "conclusion": "candidate-higher",
+              "delta": 80226,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 80226,
+              "low": 80226
+            }
+          },
+          "correctness": {
+            "attempts": 15,
+            "failed": 0,
+            "reasons": [],
+            "unknown": 0,
+            "verified": 15
+          },
+          "lcpRoles": {
+            "banner": 0,
+            "content": 15,
+            "missing": 0,
+            "other": 0
+          },
+          "medians": {
+            "banner.visible": 103.19999999995343,
+            "consent.resolution": 96,
+            "initial.decoded-body": 605319,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 10,
+            "initial.third-party-requests": 1,
+            "initial.transfer": 521064,
+            "page.cls": 0,
+            "page.fcp": 40,
+            "page.lcp": 80,
+            "page.primary-content-paint": 80,
+            "page.ttfb": 1.3000000000465661
+          },
+          "p75": {
+            "banner.visible": 109.19999999998254,
+            "consent.resolution": 102.05000000000291,
+            "initial.decoded-body": 605319,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 10,
+            "initial.third-party-requests": 1,
+            "initial.transfer": 521065,
+            "page.cls": 0,
+            "page.fcp": 42,
+            "page.lcp": 84,
+            "page.primary-content-paint": 84,
+            "page.ttfb": 1.4000000000087311
+          }
+        },
+        "product": "inth",
+        "profile": "desktop"
+      },
+      {
+        "cell": "astro.inth.desktop.inth",
+        "fixture": "astro-inth",
+        "flows": {
+          "load": {
+            "followupInputToNextPaint": null,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": null,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "accept": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 24,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "reject": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 24,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "save": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 24,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          }
+        },
+        "framework": "astro",
+        "host": {
+          "cpu": "Intel(R) Xeon(R) Processor @ 2.90GHz"
+        },
+        "load": {
+          "baseline": {
+            "banner.visible": null,
+            "consent.resolution": null,
+            "initial.decoded-body": 525093,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 4,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 497945,
+            "page.cls": 0,
+            "page.fcp": 40,
+            "page.lcp": 84,
+            "page.primary-content-paint": 84,
+            "page.ttfb": 3.2999999999883585
+          },
+          "baselineFixture": "astro-inth-baseline",
+          "comparisons": {
+            "page.lcp": {
+              "conclusion": "candidate-higher",
+              "delta": 12,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 28,
+              "low": 4
+            },
+            "initial.transfer": {
+              "conclusion": "candidate-higher",
+              "delta": 223565,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 223566,
+              "low": 223516
+            },
+            "page.primary-content-paint": {
+              "conclusion": "candidate-higher",
+              "delta": 12,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 31.001000000018394,
+              "low": 4
+            },
+            "page.cls": {
+              "conclusion": "inconclusive",
+              "delta": 0,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 0,
+              "low": 0
+            },
+            "initial.decoded-body": {
+              "conclusion": "candidate-higher",
+              "delta": 816494,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 816494,
+              "low": 816494
+            }
+          },
+          "correctness": {
+            "attempts": 15,
+            "failed": 0,
+            "reasons": [],
+            "unknown": 0,
+            "verified": 15
+          },
+          "lcpRoles": {
+            "banner": 0,
+            "content": 15,
+            "missing": 0,
+            "other": 0
+          },
+          "medians": {
+            "banner.visible": 23.5,
+            "consent.resolution": 141.80000000001746,
+            "initial.decoded-body": 1341587,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 24,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 721510,
+            "page.cls": 0,
+            "page.fcp": 48,
+            "page.lcp": 92,
+            "page.primary-content-paint": 92,
+            "page.ttfb": 6.099999999976717
+          },
+          "p75": {
+            "banner.visible": 24.14999999999418,
+            "consent.resolution": 148.80000000001746,
+            "initial.decoded-body": 1341587,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 24,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 721510,
+            "page.cls": 0,
+            "page.fcp": 52,
+            "page.lcp": 96,
+            "page.primary-content-paint": 96,
+            "page.ttfb": 6.499999999985448
+          }
+        },
+        "product": "inth",
+        "profile": "desktop"
+      },
+      {
+        "cell": "nextjs.inth.desktop.inth",
+        "fixture": "nextjs-inth",
+        "flows": {
+          "load": {
+            "followupInputToNextPaint": null,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": null,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "accept": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 16,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "reject": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 16,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "save": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 32,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          }
+        },
+        "framework": "nextjs",
+        "host": {
+          "cpu": "Intel(R) Xeon(R) Processor @ 2.90GHz"
+        },
+        "load": {
+          "baseline": {
+            "banner.visible": null,
+            "consent.resolution": null,
+            "initial.decoded-body": 977278,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 10,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 612971,
+            "page.cls": 0,
+            "page.fcp": 44,
+            "page.lcp": 92,
+            "page.primary-content-paint": 92,
+            "page.ttfb": 4.099999999976717
+          },
+          "baselineFixture": "nextjs-inth-baseline",
+          "comparisons": {
+            "page.lcp": {
+              "conclusion": "candidate-higher",
+              "delta": 12,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 16,
+              "low": 4
+            },
+            "initial.transfer": {
+              "conclusion": "candidate-higher",
+              "delta": 162263,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 162306,
+              "low": 162261
+            },
+            "page.primary-content-paint": {
+              "conclusion": "candidate-higher",
+              "delta": 12,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 19.001000000018394,
+              "low": 4
+            },
+            "page.cls": {
+              "conclusion": "inconclusive",
+              "delta": 0,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 0,
+              "low": 0
+            },
+            "initial.decoded-body": {
+              "conclusion": "candidate-higher",
+              "delta": 548278,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 548278,
+              "low": 548278
+            }
+          },
+          "correctness": {
+            "attempts": 15,
+            "failed": 0,
+            "reasons": [],
+            "unknown": 0,
+            "verified": 15
+          },
+          "lcpRoles": {
+            "banner": 0,
+            "content": 15,
+            "missing": 0,
+            "other": 0
+          },
+          "medians": {
+            "banner.visible": 39.79999999993015,
+            "consent.resolution": 119.09999999997672,
+            "initial.decoded-body": 1525556,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 19,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 775234,
+            "page.cls": 0,
+            "page.fcp": 64,
+            "page.lcp": 104,
+            "page.primary-content-paint": 104,
+            "page.ttfb": 12.5
+          },
+          "p75": {
+            "banner.visible": 41.70000000001164,
+            "consent.resolution": 121.40000000002328,
+            "initial.decoded-body": 1525556,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 19,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 775236.5,
+            "page.cls": 0,
+            "page.fcp": 64,
+            "page.lcp": 108,
+            "page.primary-content-paint": 108,
+            "page.ttfb": 12.799999999988358
+          }
+        },
+        "product": "inth",
+        "profile": "desktop"
+      },
+      {
+        "cell": "nuxt.inth.desktop.inth",
+        "fixture": "nuxt-inth",
+        "flows": {
+          "load": {
+            "followupInputToNextPaint": null,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": null,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "accept": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 24,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "reject": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 16,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "save": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 16,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          }
+        },
+        "framework": "nuxt",
+        "host": {
+          "cpu": "Intel(R) Xeon(R) Processor @ 2.90GHz"
+        },
+        "load": {
+          "baseline": {
+            "banner.visible": null,
+            "consent.resolution": null,
+            "initial.decoded-body": null,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 8,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 550628,
+            "page.cls": 0,
+            "page.fcp": 40,
+            "page.lcp": 88,
+            "page.primary-content-paint": 88,
+            "page.ttfb": 3.3000000000174623
+          },
+          "baselineFixture": "nuxt-inth-baseline",
+          "comparisons": {
+            "page.lcp": {
+              "conclusion": "candidate-higher",
+              "delta": 28,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 40,
+              "low": 20
+            },
+            "initial.transfer": {
+              "conclusion": "candidate-higher",
+              "delta": 245121,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 245123,
+              "low": 245120
+            },
+            "page.primary-content-paint": {
+              "conclusion": "candidate-higher",
+              "delta": 28,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 40,
+              "low": 12
+            },
+            "page.cls": {
+              "conclusion": "inconclusive",
+              "delta": 0,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 0,
+              "low": 0
+            },
+            "initial.decoded-body": {
+              "conclusion": "inconclusive",
+              "delta": null,
+              "eligibilityReasons": [
+                "Required metric measurements are missing.",
+                "Fewer than 15 eligible paired metric observations."
+              ],
+              "eligible": false,
+              "high": null,
+              "low": null
+            }
+          },
+          "correctness": {
+            "attempts": 15,
+            "failed": 0,
+            "reasons": [],
+            "unknown": 0,
+            "verified": 15
+          },
+          "lcpRoles": {
+            "banner": 0,
+            "content": 15,
+            "missing": 0,
+            "other": 0
+          },
+          "medians": {
+            "banner.visible": 27.20000000001164,
+            "consent.resolution": 177.10000000009313,
+            "initial.decoded-body": null,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 67,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 795750,
+            "page.cls": 0,
+            "page.fcp": 56,
+            "page.lcp": 120,
+            "page.primary-content-paint": 120,
+            "page.ttfb": 9.900000000023283
+          },
+          "p75": {
+            "banner.visible": 30.399999999965075,
+            "consent.resolution": 185.79999999998836,
+            "initial.decoded-body": null,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 67,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 795750,
+            "page.cls": 0,
+            "page.fcp": 60,
+            "page.lcp": 124,
+            "page.primary-content-paint": 124,
+            "page.ttfb": 10.700000000011642
+          }
+        },
+        "product": "inth",
+        "profile": "desktop"
+      },
+      {
+        "cell": "react.inth.desktop.inth",
+        "fixture": "react-inth",
+        "flows": {
+          "load": {
+            "followupInputToNextPaint": null,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": null,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "accept": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 16,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "reject": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 24,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "save": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 32,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          }
+        },
+        "framework": "react",
+        "host": {
+          "cpu": "Intel(R) Xeon(R) Processor @ 2.90GHz"
+        },
+        "load": {
+          "baseline": {
+            "banner.visible": null,
+            "consent.resolution": null,
+            "initial.decoded-body": 717305,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 6,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 550533,
+            "page.cls": 0,
+            "page.fcp": 56,
+            "page.lcp": 108,
+            "page.primary-content-paint": 108,
+            "page.ttfb": 1.3999999999941792
+          },
+          "baselineFixture": "react-inth-baseline",
+          "comparisons": {
+            "page.lcp": {
+              "conclusion": "inconclusive",
+              "delta": 12,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 20,
+              "low": 0
+            },
+            "initial.transfer": {
+              "conclusion": "candidate-higher",
+              "delta": 26822,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 26822,
+              "low": 26820
+            },
+            "page.primary-content-paint": {
+              "conclusion": "inconclusive",
+              "delta": 12,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 20,
+              "low": 0
+            },
+            "page.cls": {
+              "conclusion": "inconclusive",
+              "delta": 0,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 0,
+              "low": 0
+            },
+            "initial.decoded-body": {
+              "conclusion": "candidate-higher",
+              "delta": 96362,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 96362,
+              "low": 96362
+            }
+          },
+          "correctness": {
+            "attempts": 15,
+            "failed": 0,
+            "reasons": [],
+            "unknown": 0,
+            "verified": 15
+          },
+          "lcpRoles": {
+            "banner": 0,
+            "content": 15,
+            "missing": 0,
+            "other": 0
+          },
+          "medians": {
+            "banner.visible": 102.79999999998836,
+            "consent.resolution": 91,
+            "initial.decoded-body": 813667,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 9,
+            "initial.third-party-requests": 1,
+            "initial.transfer": 577355,
+            "page.cls": 0,
+            "page.fcp": 68,
+            "page.lcp": 120,
+            "page.primary-content-paint": 120,
+            "page.ttfb": 1.3000000000465661
+          },
+          "p75": {
+            "banner.visible": 107,
+            "consent.resolution": 99.20000000001164,
+            "initial.decoded-body": 813667,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 9,
+            "initial.third-party-requests": 1,
+            "initial.transfer": 577355,
+            "page.cls": 0,
+            "page.fcp": 72,
+            "page.lcp": 124,
+            "page.primary-content-paint": 124,
+            "page.ttfb": 1.599999999976717
+          }
+        },
+        "product": "inth",
+        "profile": "desktop"
+      },
+      {
+        "cell": "script.inth.desktop.inth",
+        "fixture": "script-inth",
+        "flows": {
+          "load": {
+            "followupInputToNextPaint": null,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": null,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "accept": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 16,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "reject": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": null,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "save": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 24,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          }
+        },
+        "framework": "script-tag",
+        "host": {
+          "cpu": "Intel(R) Xeon(R) Processor @ 2.90GHz"
+        },
+        "load": {
+          "baseline": {
+            "banner.visible": null,
+            "consent.resolution": null,
+            "initial.decoded-body": 526566,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 6,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 499317,
+            "page.cls": 0,
+            "page.fcp": 36,
+            "page.lcp": 80,
+            "page.primary-content-paint": 80,
+            "page.ttfb": 1.400000000023283
+          },
+          "baselineFixture": "script-inth-baseline",
+          "comparisons": {
+            "page.lcp": {
+              "conclusion": "inconclusive",
+              "delta": 4,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 19.001000000018394,
+              "low": -4
+            },
+            "initial.transfer": {
+              "conclusion": "candidate-higher",
+              "delta": 23850,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 23850,
+              "low": 23841
+            },
+            "page.primary-content-paint": {
+              "conclusion": "inconclusive",
+              "delta": 4,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 19.001000000018394,
+              "low": -12
+            },
+            "page.cls": {
+              "conclusion": "inconclusive",
+              "delta": 0,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 0,
+              "low": 0
+            },
+            "initial.decoded-body": {
+              "conclusion": "candidate-higher",
+              "delta": 85241,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 85241,
+              "low": 85241
+            }
+          },
+          "correctness": {
+            "attempts": 15,
+            "failed": 0,
+            "reasons": [],
+            "unknown": 0,
+            "verified": 15
+          },
+          "lcpRoles": {
+            "banner": 0,
+            "content": 15,
+            "missing": 0,
+            "other": 0
+          },
+          "medians": {
+            "banner.visible": 87.59999999997672,
+            "consent.resolution": 78.69999999995343,
+            "initial.decoded-body": 611807,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 9,
+            "initial.third-party-requests": 1,
+            "initial.transfer": 523167,
+            "page.cls": 0,
+            "page.fcp": 36,
+            "page.lcp": 84,
+            "page.primary-content-paint": 84,
+            "page.ttfb": 1.3000000000465661
+          },
+          "p75": {
+            "banner.visible": 104.09999999997672,
+            "consent.resolution": 92.80000000001746,
+            "initial.decoded-body": 611807,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 9,
+            "initial.third-party-requests": 1,
+            "initial.transfer": 523167,
+            "page.cls": 0,
+            "page.fcp": 40,
+            "page.lcp": 90,
+            "page.primary-content-paint": 90,
+            "page.ttfb": 1.400000000023283
+          }
+        },
+        "product": "inth",
+        "profile": "desktop"
+      },
+      {
+        "cell": "svelte-spa.inth.desktop.inth",
+        "fixture": "svelte-spa-inth",
+        "flows": {
+          "load": {
+            "followupInputToNextPaint": null,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": null,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "accept": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": null,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "reject": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 16,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "save": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 24,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          }
+        },
+        "framework": "svelte",
+        "host": {
+          "cpu": "Intel(R) Xeon(R) Processor @ 2.90GHz"
+        },
+        "load": {
+          "baseline": {
+            "banner.visible": null,
+            "consent.resolution": null,
+            "initial.decoded-body": 576817,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 6,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 516544,
+            "page.cls": 0,
+            "page.fcp": 48,
+            "page.lcp": 96,
+            "page.primary-content-paint": 96,
+            "page.ttfb": 1.400000000023283
+          },
+          "baselineFixture": "svelte-spa-inth-baseline",
+          "comparisons": {
+            "page.lcp": {
+              "conclusion": "inconclusive",
+              "delta": 4,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 20,
+              "low": 0
+            },
+            "initial.transfer": {
+              "conclusion": "candidate-higher",
+              "delta": 27649,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 27651,
+              "low": 27641
+            },
+            "page.primary-content-paint": {
+              "conclusion": "inconclusive",
+              "delta": 4,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 20,
+              "low": -4
+            },
+            "page.cls": {
+              "conclusion": "inconclusive",
+              "delta": 0,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 0,
+              "low": 0
+            },
+            "initial.decoded-body": {
+              "conclusion": "candidate-higher",
+              "delta": 101897,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 101897,
+              "low": 101897
+            }
+          },
+          "correctness": {
+            "attempts": 15,
+            "failed": 0,
+            "reasons": [],
+            "unknown": 0,
+            "verified": 15
+          },
+          "lcpRoles": {
+            "banner": 0,
+            "content": 15,
+            "missing": 0,
+            "other": 0
+          },
+          "medians": {
+            "banner.visible": 100.70000000001164,
+            "consent.resolution": 97.90000000002328,
+            "initial.decoded-body": 678714,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 9,
+            "initial.third-party-requests": 1,
+            "initial.transfer": 544193,
+            "page.cls": 0,
+            "page.fcp": 52,
+            "page.lcp": 104,
+            "page.primary-content-paint": 104,
+            "page.ttfb": 1.3999999999650754
+          },
+          "p75": {
+            "banner.visible": 115.5,
+            "consent.resolution": 103.55000000001746,
+            "initial.decoded-body": 678714,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 9,
+            "initial.third-party-requests": 1,
+            "initial.transfer": 544193,
+            "page.cls": 0,
+            "page.fcp": 62,
+            "page.lcp": 112,
+            "page.primary-content-paint": 112,
+            "page.ttfb": 1.6000000000203727
+          }
+        },
+        "product": "inth",
+        "profile": "desktop"
+      },
+      {
+        "cell": "sveltekit.inth.desktop.inth",
+        "fixture": "sveltekit-inth",
+        "flows": {
+          "load": {
+            "followupInputToNextPaint": null,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": null,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "accept": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 16,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "reject": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 16,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "save": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 24,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          }
+        },
+        "framework": "sveltekit",
+        "host": {
+          "cpu": "Intel(R) Xeon(R) Processor @ 2.90GHz"
+        },
+        "load": {
+          "baseline": {
+            "banner.visible": null,
+            "consent.resolution": null,
+            "initial.decoded-body": 610045,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 15,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 532356,
+            "page.cls": 0,
+            "page.fcp": 44,
+            "page.lcp": 92,
+            "page.primary-content-paint": 92,
+            "page.ttfb": 5.699999999953434
+          },
+          "baselineFixture": "sveltekit-inth-baseline",
+          "comparisons": {
+            "page.lcp": {
+              "conclusion": "candidate-higher",
+              "delta": 32,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 40,
+              "low": 20
+            },
+            "initial.transfer": {
+              "conclusion": "candidate-higher",
+              "delta": 238838,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 238838,
+              "low": 238837
+            },
+            "page.primary-content-paint": {
+              "conclusion": "candidate-higher",
+              "delta": 32,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 44,
+              "low": 24
+            },
+            "page.cls": {
+              "conclusion": "inconclusive",
+              "delta": 0,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 0,
+              "low": 0
+            },
+            "initial.decoded-body": {
+              "conclusion": "candidate-higher",
+              "delta": 840480,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 840480,
+              "low": 840480
+            }
+          },
+          "correctness": {
+            "attempts": 15,
+            "failed": 0,
+            "reasons": [],
+            "unknown": 0,
+            "verified": 15
+          },
+          "lcpRoles": {
+            "banner": 0,
+            "content": 15,
+            "missing": 0,
+            "other": 0
+          },
+          "medians": {
+            "banner.visible": 43.70000000001164,
+            "consent.resolution": 171.70000000001164,
+            "initial.decoded-body": 1450525,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 36,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 771194,
+            "page.cls": 0,
+            "page.fcp": 64,
+            "page.lcp": 128,
+            "page.primary-content-paint": 128,
+            "page.ttfb": 7.800000000046566
+          },
+          "p75": {
+            "banner.visible": 46.150000000037835,
+            "consent.resolution": 175.7499999999709,
+            "initial.decoded-body": 1450525,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 36,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 771194,
+            "page.cls": 0,
+            "page.fcp": 68,
+            "page.lcp": 132,
+            "page.primary-content-paint": 132,
+            "page.ttfb": 8.899999999965075
+          }
+        },
+        "product": "inth",
+        "profile": "desktop"
+      },
+      {
+        "cell": "tanstack-start.inth.desktop.inth",
+        "fixture": "tanstack-start-inth",
+        "flows": {
+          "load": {
+            "followupInputToNextPaint": null,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": null,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "accept": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 16,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "reject": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 16,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "save": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 32,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          }
+        },
+        "framework": "tanstack-start",
+        "host": {
+          "cpu": "Intel(R) Xeon(R) Processor @ 2.90GHz"
+        },
+        "load": {
+          "baseline": {
+            "banner.visible": null,
+            "consent.resolution": null,
+            "initial.decoded-body": 846421,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 8,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 589904,
+            "page.cls": 0,
+            "page.fcp": 44,
+            "page.lcp": 92,
+            "page.primary-content-paint": 92,
+            "page.ttfb": 4.5
+          },
+          "baselineFixture": "tanstack-start-inth-baseline",
+          "comparisons": {
+            "page.lcp": {
+              "conclusion": "candidate-higher",
+              "delta": 16,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 20,
+              "low": 4
+            },
+            "initial.transfer": {
+              "conclusion": "candidate-higher",
+              "delta": 166310,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 166312.75025,
+              "low": 166308
+            },
+            "page.primary-content-paint": {
+              "conclusion": "candidate-higher",
+              "delta": 16,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 20,
+              "low": 4
+            },
+            "page.cls": {
+              "conclusion": "inconclusive",
+              "delta": 0,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 0,
+              "low": 0
+            },
+            "initial.decoded-body": {
+              "conclusion": "candidate-higher",
+              "delta": 521511,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 521511,
+              "low": 521511
+            }
+          },
+          "correctness": {
+            "attempts": 15,
+            "failed": 0,
+            "reasons": [],
+            "unknown": 0,
+            "verified": 15
+          },
+          "lcpRoles": {
+            "banner": 0,
+            "content": 15,
+            "missing": 0,
+            "other": 0
+          },
+          "medians": {
+            "banner.visible": 43.20000000006985,
+            "consent.resolution": 117.29999999998836,
+            "initial.decoded-body": 1367932,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 38,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 756214,
+            "page.cls": 0,
+            "page.fcp": 64,
+            "page.lcp": 108,
+            "page.primary-content-paint": 108,
+            "page.ttfb": 12.200000000011642
+          },
+          "p75": {
+            "banner.visible": 47.30000000000291,
+            "consent.resolution": 119.79999999995925,
+            "initial.decoded-body": 1367932,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 38,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 756215,
+            "page.cls": 0,
+            "page.fcp": 68,
+            "page.lcp": 108,
+            "page.primary-content-paint": 108,
+            "page.ttfb": 13.549999999988358
+          }
+        },
+        "product": "inth",
+        "profile": "desktop"
+      },
+      {
+        "cell": "vue-spa.inth.desktop.inth",
+        "fixture": "vue-spa-inth",
+        "flows": {
+          "load": {
+            "followupInputToNextPaint": null,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": null,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "accept": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 16,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "reject": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": null,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "save": {
+            "followupInputToNextPaint": null,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": null,
+            "inputToNextPaintExcluded": false,
+            "reasons": [
+              "sample-browser: locator.check: Timeout 5000ms exceeded.\nCall log:\n  - waiting for locator('[data-testid=\"consent-banner-category-switch-analytics\"]')\n",
+              "The collector did not establish completion of all required correctness checks."
+            ],
+            "status": "unknown"
+          }
+        },
+        "framework": "vue",
+        "host": {
+          "cpu": "Intel(R) Xeon(R) Processor @ 2.90GHz"
+        },
+        "load": {
+          "baseline": {
+            "banner.visible": null,
+            "consent.resolution": null,
+            "initial.decoded-body": 597375,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 6,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 524395,
+            "page.cls": 0,
+            "page.fcp": 48,
+            "page.lcp": 88,
+            "page.primary-content-paint": 88,
+            "page.ttfb": 1.400000000023283
+          },
+          "baselineFixture": "vue-spa-inth-baseline",
+          "comparisons": {
+            "page.lcp": {
+              "conclusion": "candidate-higher",
+              "delta": 20,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 24,
+              "low": 12
+            },
+            "initial.transfer": {
+              "conclusion": "candidate-higher",
+              "delta": 25124,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 25124,
+              "low": 25123
+            },
+            "page.primary-content-paint": {
+              "conclusion": "candidate-higher",
+              "delta": 20,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 24,
+              "low": 8
+            },
+            "page.cls": {
+              "conclusion": "inconclusive",
+              "delta": 0,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 0,
+              "low": 0
+            },
+            "initial.decoded-body": {
+              "conclusion": "candidate-higher",
+              "delta": 93357,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 93357,
+              "low": 93357
+            }
+          },
+          "correctness": {
+            "attempts": 15,
+            "failed": 0,
+            "reasons": [],
+            "unknown": 0,
+            "verified": 15
+          },
+          "lcpRoles": {
+            "banner": 0,
+            "content": 15,
+            "missing": 0,
+            "other": 0
+          },
+          "medians": {
+            "banner.visible": 89.60000000009313,
+            "consent.resolution": 81.70000000006985,
+            "initial.decoded-body": 690732,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 9,
+            "initial.third-party-requests": 1,
+            "initial.transfer": 549519,
+            "page.cls": 0,
+            "page.fcp": 56,
+            "page.lcp": 108,
+            "page.primary-content-paint": 108,
+            "page.ttfb": 1.400000000023283
+          },
+          "p75": {
+            "banner.visible": 100.55000000004657,
+            "consent.resolution": 93.55000000004657,
+            "initial.decoded-body": 690732,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 9,
+            "initial.third-party-requests": 1,
+            "initial.transfer": 549519,
+            "page.cls": 0,
+            "page.fcp": 58,
+            "page.lcp": 108,
+            "page.primary-content-paint": 108,
+            "page.ttfb": 1.5499999999883585
+          }
+        },
+        "product": "inth",
+        "profile": "desktop"
+      }
+    ]
+  },
+  "mobile": {
+    "conditions": {
+      "collectorSourceHash": "1655db49111ebd32df2e3182b7b4cd3d7769518281878f673a6ec353cfb77b6b",
+      "comparisonFamily": {
+        "comparisons": 50,
+        "id": "2026-12-16-inth-1.0.11-mobile"
+      },
+      "completedAt": "2026-12-16T13:07:47.821Z",
+      "cpuCalibration": null,
+      "cpuSlowdown": 4,
+      "host": {
+        "cpus": [
+          {
+            "cells": 10,
+            "cpu": "Intel(R) Xeon(R) Processor @ 2.90GHz"
+          }
+        ],
+        "platform": "linux",
+        "release": "6.18.67"
+      },
+      "versions": {
+        "browser": "153.0.8010.12",
+        "effect": "4.0.0-rc.117",
+        "node": "v24.24.0",
+        "playwright": "1.63.0",
+        "web-vitals": "6.2.2"
+      }
+    },
+    "rows": [
+      {
+        "cell": "astro-static.inth.mobile.inth",
+        "fixture": "astro-static-inth",
+        "flows": {
+          "load": {
+            "followupInputToNextPaint": null,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": null,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "accept": {
+            "followupInputToNextPaint": null,
+            "followupInputToNextPaintExcluded": true,
+            "inputToNextPaint": null,
+            "inputToNextPaintExcluded": true,
+            "reasons": [
+              "missing-script-execution: Expected 2 controlled executions, observed 0",
+              "incorrect-permissions: Expected allowed categories by the measurement cutoff measurement,marketing, observed ",
+              "followup:missing-script-execution: Expected 2 controlled executions, observed 0",
+              "followup:incorrect-permissions: Expected allowed categories by the measurement cutoff measurement,marketing, observed "
+            ],
+            "status": "failed"
+          },
+          "reject": {
+            "followupInputToNextPaint": null,
+            "followupInputToNextPaintExcluded": true,
+            "inputToNextPaint": null,
+            "inputToNextPaintExcluded": true,
+            "reasons": [
+              "observation-window-exceeded: Action completion was verified only after the measurement cutoff; the late correctness snapshot does not establish a completion duration",
+              "followup:observation-window-exceeded: Action completion was verified only after the measurement cutoff; the late correctness snapshot does not establish a completion duration"
+            ],
+            "status": "unknown"
+          },
+          "save": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 72,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          }
+        },
+        "framework": "astro",
+        "host": {
+          "cpu": "Intel(R) Xeon(R) Processor @ 2.90GHz"
+        },
+        "load": {
+          "baseline": {
+            "banner.visible": null,
+            "consent.resolution": null,
+            "initial.decoded-body": 525093,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 4,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 497838,
+            "page.cls": 0,
+            "page.fcp": 232,
+            "page.lcp": 2848,
+            "page.primary-content-paint": 2848,
+            "page.ttfb": 1.3000000000465661
+          },
+          "baselineFixture": "astro-static-inth-baseline",
+          "comparisons": {
+            "page.lcp": {
+              "conclusion": "candidate-higher",
+              "delta": 108,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 116,
+              "low": 100
+            },
+            "initial.transfer": {
+              "conclusion": "candidate-higher",
+              "delta": 23226,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 23227,
+              "low": 23226
+            },
+            "page.primary-content-paint": {
+              "conclusion": "candidate-higher",
+              "delta": 108,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 116,
+              "low": 96
+            },
+            "page.cls": {
+              "conclusion": "inconclusive",
+              "delta": 0,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 0,
+              "low": 0
+            },
+            "initial.decoded-body": {
+              "conclusion": "candidate-higher",
+              "delta": 80226,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 80226,
+              "low": 80226
+            }
+          },
+          "correctness": {
+            "attempts": 15,
+            "failed": 0,
+            "reasons": [],
+            "unknown": 0,
+            "verified": 15
+          },
+          "lcpRoles": {
+            "banner": 0,
+            "content": 15,
+            "missing": 0,
+            "other": 0
+          },
+          "medians": {
+            "banner.visible": 438.5,
+            "consent.resolution": 641.2000000001863,
+            "initial.decoded-body": 605319,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 10,
+            "initial.third-party-requests": 1,
+            "initial.transfer": 521064,
+            "page.cls": 0,
+            "page.fcp": 260,
+            "page.lcp": 2956,
+            "page.primary-content-paint": 2956,
+            "page.ttfb": 1.3999999999650754
+          },
+          "p75": {
+            "banner.visible": 444.1500000000233,
+            "consent.resolution": 641.9499999999534,
+            "initial.decoded-body": 605319,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 10,
+            "initial.third-party-requests": 1,
+            "initial.transfer": 521065,
+            "page.cls": 0,
+            "page.fcp": 264,
+            "page.lcp": 2960,
+            "page.primary-content-paint": 2960,
+            "page.ttfb": 1.4500000000698492
+          }
+        },
+        "product": "inth",
+        "profile": "mobile"
+      },
+      {
+        "cell": "astro.inth.mobile.inth",
+        "fixture": "astro-inth",
+        "flows": {
+          "load": {
+            "followupInputToNextPaint": null,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": null,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "accept": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 72,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "reject": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 56,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "save": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 72,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          }
+        },
+        "framework": "astro",
+        "host": {
+          "cpu": "Intel(R) Xeon(R) Processor @ 2.90GHz"
+        },
+        "load": {
+          "baseline": {
+            "banner.visible": null,
+            "consent.resolution": null,
+            "initial.decoded-body": 525093,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 4,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 497945,
+            "page.cls": 0,
+            "page.fcp": 224,
+            "page.lcp": 2848,
+            "page.primary-content-paint": 2848,
+            "page.ttfb": 3.4000000001396984
+          },
+          "baselineFixture": "astro-inth-baseline",
+          "comparisons": {
+            "page.lcp": {
+              "conclusion": "candidate-higher",
+              "delta": 104,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 108,
+              "low": 96
+            },
+            "initial.transfer": {
+              "conclusion": "candidate-higher",
+              "delta": 223565,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 223566,
+              "low": 223564
+            },
+            "page.primary-content-paint": {
+              "conclusion": "candidate-higher",
+              "delta": 104,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 108,
+              "low": 92
+            },
+            "page.cls": {
+              "conclusion": "inconclusive",
+              "delta": 0,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 0,
+              "low": 0
+            },
+            "initial.decoded-body": {
+              "conclusion": "candidate-higher",
+              "delta": 816494,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 816494,
+              "low": 816494
+            }
+          },
+          "correctness": {
+            "attempts": 15,
+            "failed": 0,
+            "reasons": [],
+            "unknown": 0,
+            "verified": 15
+          },
+          "lcpRoles": {
+            "banner": 0,
+            "content": 15,
+            "missing": 0,
+            "other": 0
+          },
+          "medians": {
+            "banner.visible": 256.60000000009313,
+            "consent.resolution": 4666.20000000007,
+            "initial.decoded-body": 1341587,
+            "initial.long-task-blocking": 1,
+            "initial.requests": 24,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 721510,
+            "page.cls": 0,
+            "page.fcp": 260,
+            "page.lcp": 2952,
+            "page.primary-content-paint": 2952,
+            "page.ttfb": 6.5
+          },
+          "p75": {
+            "banner.visible": 259.30000000007567,
+            "consent.resolution": 4671.349999999977,
+            "initial.decoded-body": 1341587,
+            "initial.long-task-blocking": 4.5,
+            "initial.requests": 24,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 721510,
+            "page.cls": 0,
+            "page.fcp": 264,
+            "page.lcp": 2952,
+            "page.primary-content-paint": 2952,
+            "page.ttfb": 7.2999999999883585
+          }
+        },
+        "product": "inth",
+        "profile": "mobile"
+      },
+      {
+        "cell": "nextjs.inth.mobile.inth",
+        "fixture": "nextjs-inth",
+        "flows": {
+          "load": {
+            "followupInputToNextPaint": null,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": null,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "accept": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 40,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "reject": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 40,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "save": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 32,
+            "inputToNextPaintExcluded": true,
+            "reasons": [
+              "followup:page-unresponsive: Page control did not respond after the consent action"
+            ],
+            "status": "failed"
+          }
+        },
+        "framework": "nextjs",
+        "host": {
+          "cpu": "Intel(R) Xeon(R) Processor @ 2.90GHz"
+        },
+        "load": {
+          "baseline": {
+            "banner.visible": null,
+            "consent.resolution": null,
+            "initial.decoded-body": 977278,
+            "initial.long-task-blocking": 73,
+            "initial.requests": 10,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 612971,
+            "page.cls": 0,
+            "page.fcp": 232,
+            "page.lcp": 3436,
+            "page.primary-content-paint": 3436,
+            "page.ttfb": 3.800000000046566
+          },
+          "baselineFixture": "nextjs-inth-baseline",
+          "comparisons": {
+            "page.lcp": {
+              "conclusion": "candidate-higher",
+              "delta": 136,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 144,
+              "low": 120
+            },
+            "initial.transfer": {
+              "conclusion": "candidate-higher",
+              "delta": 162262,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 162307,
+              "low": 162260
+            },
+            "page.primary-content-paint": {
+              "conclusion": "candidate-higher",
+              "delta": 136,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 152,
+              "low": 120
+            },
+            "page.cls": {
+              "conclusion": "inconclusive",
+              "delta": 0,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 0,
+              "low": 0
+            },
+            "initial.decoded-body": {
+              "conclusion": "candidate-higher",
+              "delta": 548278,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 548278,
+              "low": 548278
+            }
+          },
+          "correctness": {
+            "attempts": 15,
+            "failed": 0,
+            "reasons": [],
+            "unknown": 0,
+            "verified": 15
+          },
+          "lcpRoles": {
+            "banner": 0,
+            "content": 15,
+            "missing": 0,
+            "other": 0
+          },
+          "medians": {
+            "banner.visible": 234.5,
+            "consent.resolution": 1695.7999999998137,
+            "initial.decoded-body": 1525556,
+            "initial.long-task-blocking": 91,
+            "initial.requests": 19,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 775233,
+            "page.cls": 0,
+            "page.fcp": 252,
+            "page.lcp": 3568,
+            "page.primary-content-paint": 3568,
+            "page.ttfb": 12.599999999976717
+          },
+          "p75": {
+            "banner.visible": 241.45000000001164,
+            "consent.resolution": 1702.1999999999534,
+            "initial.decoded-body": 1525556,
+            "initial.long-task-blocking": 96,
+            "initial.requests": 19,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 775234.5,
+            "page.cls": 0,
+            "page.fcp": 256,
+            "page.lcp": 3576,
+            "page.primary-content-paint": 3576,
+            "page.ttfb": 13.699999999953434
+          }
+        },
+        "product": "inth",
+        "profile": "mobile"
+      },
+      {
+        "cell": "nuxt.inth.mobile.inth",
+        "fixture": "nuxt-inth",
+        "flows": {
+          "load": {
+            "followupInputToNextPaint": null,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": null,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "accept": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 16,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "reject": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 16,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "save": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 72,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          }
+        },
+        "framework": "nuxt",
+        "host": {
+          "cpu": "Intel(R) Xeon(R) Processor @ 2.90GHz"
+        },
+        "load": {
+          "baseline": {
+            "banner.visible": null,
+            "consent.resolution": null,
+            "initial.decoded-body": null,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 8,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 550629,
+            "page.cls": 0,
+            "page.fcp": 228,
+            "page.lcp": 3132,
+            "page.primary-content-paint": 3132,
+            "page.ttfb": 3.300000000046566
+          },
+          "baselineFixture": "nuxt-inth-baseline",
+          "comparisons": {
+            "page.lcp": {
+              "conclusion": "candidate-higher",
+              "delta": 320,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 328,
+              "low": 304
+            },
+            "initial.transfer": {
+              "conclusion": "candidate-higher",
+              "delta": 245120,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 245121,
+              "low": 245120
+            },
+            "page.primary-content-paint": {
+              "conclusion": "candidate-higher",
+              "delta": 320,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 328,
+              "low": 304
+            },
+            "page.cls": {
+              "conclusion": "inconclusive",
+              "delta": 0,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 0,
+              "low": 0
+            },
+            "initial.decoded-body": {
+              "conclusion": "inconclusive",
+              "delta": null,
+              "eligibilityReasons": [
+                "Required metric measurements are missing.",
+                "Fewer than 15 eligible paired metric observations."
+              ],
+              "eligible": false,
+              "high": null,
+              "low": null
+            }
+          },
+          "correctness": {
+            "attempts": 15,
+            "failed": 0,
+            "reasons": [],
+            "unknown": 0,
+            "verified": 15
+          },
+          "lcpRoles": {
+            "banner": 0,
+            "content": 15,
+            "missing": 0,
+            "other": 0
+          },
+          "medians": {
+            "banner.visible": 237,
+            "consent.resolution": 5020.5,
+            "initial.decoded-body": null,
+            "initial.long-task-blocking": 79,
+            "initial.requests": 67,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 795749,
+            "page.cls": 0,
+            "page.fcp": 252,
+            "page.lcp": 3448,
+            "page.primary-content-paint": 3448,
+            "page.ttfb": 9.899999999906868
+          },
+          "p75": {
+            "banner.visible": 242.60000000003492,
+            "consent.resolution": 5024.000000000029,
+            "initial.decoded-body": null,
+            "initial.long-task-blocking": 84,
+            "initial.requests": 67,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 795749,
+            "page.cls": 0,
+            "page.fcp": 260,
+            "page.lcp": 3452,
+            "page.primary-content-paint": 3452,
+            "page.ttfb": 10.449999999953434
+          }
+        },
+        "product": "inth",
+        "profile": "mobile"
+      },
+      {
+        "cell": "react.inth.mobile.inth",
+        "fixture": "react-inth",
+        "flows": {
+          "load": {
+            "followupInputToNextPaint": null,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": null,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "accept": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 40,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "reject": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 32,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "save": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 88,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          }
+        },
+        "framework": "react",
+        "host": {
+          "cpu": "Intel(R) Xeon(R) Processor @ 2.90GHz"
+        },
+        "load": {
+          "baseline": {
+            "banner.visible": null,
+            "consent.resolution": null,
+            "initial.decoded-body": 717305,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 6,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 550533,
+            "page.cls": 0,
+            "page.fcp": 720,
+            "page.lcp": 3348,
+            "page.primary-content-paint": 3348,
+            "page.ttfb": 1.400000000023283
+          },
+          "baselineFixture": "react-inth-baseline",
+          "comparisons": {
+            "page.lcp": {
+              "conclusion": "candidate-higher",
+              "delta": 120,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 128,
+              "low": 104
+            },
+            "initial.transfer": {
+              "conclusion": "candidate-higher",
+              "delta": 26821,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 26822,
+              "low": 26814.748249999993
+            },
+            "page.primary-content-paint": {
+              "conclusion": "candidate-higher",
+              "delta": 120,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 132,
+              "low": 104
+            },
+            "page.cls": {
+              "conclusion": "candidate-higher",
+              "delta": 0.010082320702589789,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 0.010082320702589789,
+              "low": 0.010082320702589789
+            },
+            "initial.decoded-body": {
+              "conclusion": "candidate-higher",
+              "delta": 96362,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 96362,
+              "low": 96362
+            }
+          },
+          "correctness": {
+            "attempts": 15,
+            "failed": 0,
+            "reasons": [],
+            "unknown": 0,
+            "verified": 15
+          },
+          "lcpRoles": {
+            "banner": 0,
+            "content": 15,
+            "missing": 0,
+            "other": 0
+          },
+          "medians": {
+            "banner.visible": 424.29999999981374,
+            "consent.resolution": 843.1999999999534,
+            "initial.decoded-body": 813667,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 9,
+            "initial.third-party-requests": 1,
+            "initial.transfer": 577354,
+            "page.cls": 0.010082320702589789,
+            "page.fcp": 444,
+            "page.lcp": 3464,
+            "page.primary-content-paint": 3464,
+            "page.ttfb": 1.5
+          },
+          "p75": {
+            "banner.visible": 426.69999999998254,
+            "consent.resolution": 845.4000000000233,
+            "initial.decoded-body": 813667,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 9,
+            "initial.third-party-requests": 1,
+            "initial.transfer": 577355,
+            "page.cls": 0.010082320702589789,
+            "page.fcp": 448,
+            "page.lcp": 3468,
+            "page.primary-content-paint": 3468,
+            "page.ttfb": 1.5499999999301508
+          }
+        },
+        "product": "inth",
+        "profile": "mobile"
+      },
+      {
+        "cell": "script.inth.mobile.inth",
+        "fixture": "script-inth",
+        "flows": {
+          "load": {
+            "followupInputToNextPaint": null,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": null,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "accept": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 24,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "reject": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 24,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "save": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 80,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          }
+        },
+        "framework": "script-tag",
+        "host": {
+          "cpu": "Intel(R) Xeon(R) Processor @ 2.90GHz"
+        },
+        "load": {
+          "baseline": {
+            "banner.visible": null,
+            "consent.resolution": null,
+            "initial.decoded-body": 526566,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 6,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 499317,
+            "page.cls": 0,
+            "page.fcp": 228,
+            "page.lcp": 2872,
+            "page.primary-content-paint": 2872,
+            "page.ttfb": 1.3000000000465661
+          },
+          "baselineFixture": "script-inth-baseline",
+          "comparisons": {
+            "page.lcp": {
+              "conclusion": "candidate-higher",
+              "delta": 120,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 128,
+              "low": 112
+            },
+            "initial.transfer": {
+              "conclusion": "candidate-higher",
+              "delta": 23850,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 23931,
+              "low": 23841
+            },
+            "page.primary-content-paint": {
+              "conclusion": "candidate-higher",
+              "delta": 120,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 128,
+              "low": 112
+            },
+            "page.cls": {
+              "conclusion": "inconclusive",
+              "delta": 0,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 0,
+              "low": 0
+            },
+            "initial.decoded-body": {
+              "conclusion": "candidate-higher",
+              "delta": 85241,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 85241,
+              "low": 85241
+            }
+          },
+          "correctness": {
+            "attempts": 15,
+            "failed": 0,
+            "reasons": [],
+            "unknown": 0,
+            "verified": 15
+          },
+          "lcpRoles": {
+            "banner": 0,
+            "content": 15,
+            "missing": 0,
+            "other": 0
+          },
+          "medians": {
+            "banner.visible": 958.6000000000931,
+            "consent.resolution": 771.1999999999534,
+            "initial.decoded-body": 611807,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 9,
+            "initial.third-party-requests": 1,
+            "initial.transfer": 523167,
+            "page.cls": 0,
+            "page.fcp": 224,
+            "page.lcp": 2988,
+            "page.primary-content-paint": 2988,
+            "page.ttfb": 1.2999999998137355
+          },
+          "p75": {
+            "banner.visible": 962.5500000000466,
+            "consent.resolution": 777.25,
+            "initial.decoded-body": 611807,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 9,
+            "initial.third-party-requests": 1,
+            "initial.transfer": 523239,
+            "page.cls": 0,
+            "page.fcp": 234,
+            "page.lcp": 2992,
+            "page.primary-content-paint": 2992,
+            "page.ttfb": 1.400000000023283
+          }
+        },
+        "product": "inth",
+        "profile": "mobile"
+      },
+      {
+        "cell": "svelte-spa.inth.mobile.inth",
+        "fixture": "svelte-spa-inth",
+        "flows": {
+          "load": {
+            "followupInputToNextPaint": null,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": null,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "accept": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 40,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "reject": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 32,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "save": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 72,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          }
+        },
+        "framework": "svelte",
+        "host": {
+          "cpu": "Intel(R) Xeon(R) Processor @ 2.90GHz"
+        },
+        "load": {
+          "baseline": {
+            "banner.visible": null,
+            "consent.resolution": null,
+            "initial.decoded-body": 576817,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 6,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 516544,
+            "page.cls": 0,
+            "page.fcp": 504,
+            "page.lcp": 3132,
+            "page.primary-content-paint": 3132,
+            "page.ttfb": 1.3999999999068677
+          },
+          "baselineFixture": "svelte-spa-inth-baseline",
+          "comparisons": {
+            "page.lcp": {
+              "conclusion": "candidate-higher",
+              "delta": 120,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 132,
+              "low": 100
+            },
+            "initial.transfer": {
+              "conclusion": "candidate-higher",
+              "delta": 27650,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 27650,
+              "low": 27641
+            },
+            "page.primary-content-paint": {
+              "conclusion": "candidate-higher",
+              "delta": 120,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 140,
+              "low": 100
+            },
+            "page.cls": {
+              "conclusion": "inconclusive",
+              "delta": 0,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 0,
+              "low": 0
+            },
+            "initial.decoded-body": {
+              "conclusion": "candidate-higher",
+              "delta": 101897,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 101897,
+              "low": 101897
+            }
+          },
+          "correctness": {
+            "attempts": 15,
+            "failed": 0,
+            "reasons": [],
+            "unknown": 0,
+            "verified": 15
+          },
+          "lcpRoles": {
+            "banner": 0,
+            "content": 15,
+            "missing": 0,
+            "other": 0
+          },
+          "medians": {
+            "banner.visible": 433.60000000009313,
+            "consent.resolution": 595.2999999999884,
+            "initial.decoded-body": 678714,
+            "initial.long-task-blocking": 3,
+            "initial.requests": 9,
+            "initial.third-party-requests": 1,
+            "initial.transfer": 544194,
+            "page.cls": 0,
+            "page.fcp": 456,
+            "page.lcp": 3244,
+            "page.primary-content-paint": 3244,
+            "page.ttfb": 1.2999999999301508
+          },
+          "p75": {
+            "banner.visible": 436.5,
+            "consent.resolution": 603.6000000000349,
+            "initial.decoded-body": 678714,
+            "initial.long-task-blocking": 7,
+            "initial.requests": 9,
+            "initial.third-party-requests": 1,
+            "initial.transfer": 544194,
+            "page.cls": 0,
+            "page.fcp": 456,
+            "page.lcp": 3254,
+            "page.primary-content-paint": 3254,
+            "page.ttfb": 1.400000000023283
+          }
+        },
+        "product": "inth",
+        "profile": "mobile"
+      },
+      {
+        "cell": "sveltekit.inth.mobile.inth",
+        "fixture": "sveltekit-inth",
+        "flows": {
+          "load": {
+            "followupInputToNextPaint": null,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": null,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "accept": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 72,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "reject": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 56,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "save": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 72,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          }
+        },
+        "framework": "sveltekit",
+        "host": {
+          "cpu": "Intel(R) Xeon(R) Processor @ 2.90GHz"
+        },
+        "load": {
+          "baseline": {
+            "banner.visible": null,
+            "consent.resolution": null,
+            "initial.decoded-body": 610045,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 15,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 532356,
+            "page.cls": 0,
+            "page.fcp": 392,
+            "page.lcp": 3232,
+            "page.primary-content-paint": 3232,
+            "page.ttfb": 161.30000000004657
+          },
+          "baselineFixture": "sveltekit-inth-baseline",
+          "comparisons": {
+            "page.lcp": {
+              "conclusion": "candidate-higher",
+              "delta": 492,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 504,
+              "low": 480
+            },
+            "initial.transfer": {
+              "conclusion": "candidate-higher",
+              "delta": 238838,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 238838,
+              "low": 238837
+            },
+            "page.primary-content-paint": {
+              "conclusion": "candidate-higher",
+              "delta": 492,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 504,
+              "low": 480
+            },
+            "page.cls": {
+              "conclusion": "inconclusive",
+              "delta": 0,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 0,
+              "low": 0
+            },
+            "initial.decoded-body": {
+              "conclusion": "candidate-higher",
+              "delta": 840480,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 840480,
+              "low": 840480
+            }
+          },
+          "correctness": {
+            "attempts": 15,
+            "failed": 0,
+            "reasons": [],
+            "unknown": 0,
+            "verified": 15
+          },
+          "lcpRoles": {
+            "banner": 0,
+            "content": 15,
+            "missing": 0,
+            "other": 0
+          },
+          "medians": {
+            "banner.visible": 242,
+            "consent.resolution": 4680.400000000023,
+            "initial.decoded-body": 1450525,
+            "initial.long-task-blocking": 75,
+            "initial.requests": 36,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 771194,
+            "page.cls": 0,
+            "page.fcp": 256,
+            "page.lcp": 3724,
+            "page.primary-content-paint": 3724,
+            "page.ttfb": 7.700000000069849
+          },
+          "p75": {
+            "banner.visible": 250.40000000002328,
+            "consent.resolution": 4696.349999999977,
+            "initial.decoded-body": 1450525,
+            "initial.long-task-blocking": 80,
+            "initial.requests": 36,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 771194,
+            "page.cls": 0,
+            "page.fcp": 264,
+            "page.lcp": 3728,
+            "page.primary-content-paint": 3728,
+            "page.ttfb": 8
+          }
+        },
+        "product": "inth",
+        "profile": "mobile"
+      },
+      {
+        "cell": "tanstack-start.inth.mobile.inth",
+        "fixture": "tanstack-start-inth",
+        "flows": {
+          "load": {
+            "followupInputToNextPaint": null,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": null,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "accept": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 40,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "reject": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 40,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "save": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 40,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          }
+        },
+        "framework": "tanstack-start",
+        "host": {
+          "cpu": "Intel(R) Xeon(R) Processor @ 2.90GHz"
+        },
+        "load": {
+          "baseline": {
+            "banner.visible": null,
+            "consent.resolution": null,
+            "initial.decoded-body": 846421,
+            "initial.long-task-blocking": 28,
+            "initial.requests": 8,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 589904,
+            "page.cls": 0,
+            "page.fcp": 236,
+            "page.lcp": 3324,
+            "page.primary-content-paint": 3324,
+            "page.ttfb": 4.5
+          },
+          "baselineFixture": "tanstack-start-inth-baseline",
+          "comparisons": {
+            "page.lcp": {
+              "conclusion": "candidate-higher",
+              "delta": 172,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 184,
+              "low": 168
+            },
+            "initial.transfer": {
+              "conclusion": "candidate-higher",
+              "delta": 166310,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 166312,
+              "low": 166307
+            },
+            "page.primary-content-paint": {
+              "conclusion": "candidate-higher",
+              "delta": 172,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 184,
+              "low": 168
+            },
+            "page.cls": {
+              "conclusion": "inconclusive",
+              "delta": 0,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 0,
+              "low": 0
+            },
+            "initial.decoded-body": {
+              "conclusion": "candidate-higher",
+              "delta": 521511,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 521511,
+              "low": 521511
+            }
+          },
+          "correctness": {
+            "attempts": 15,
+            "failed": 0,
+            "reasons": [],
+            "unknown": 0,
+            "verified": 15
+          },
+          "lcpRoles": {
+            "banner": 0,
+            "content": 15,
+            "missing": 0,
+            "other": 0
+          },
+          "medians": {
+            "banner.visible": 232.5,
+            "consent.resolution": 1710.5,
+            "initial.decoded-body": 1367932,
+            "initial.long-task-blocking": 28,
+            "initial.requests": 38,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 756214,
+            "page.cls": 0,
+            "page.fcp": 248,
+            "page.lcp": 3496,
+            "page.primary-content-paint": 3496,
+            "page.ttfb": 11.699999999953434
+          },
+          "p75": {
+            "banner.visible": 237.9000000000815,
+            "consent.resolution": 1724.75,
+            "initial.decoded-body": 1367932,
+            "initial.long-task-blocking": 29.5,
+            "initial.requests": 38,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 756215,
+            "page.cls": 0,
+            "page.fcp": 256,
+            "page.lcp": 3502,
+            "page.primary-content-paint": 3502,
+            "page.ttfb": 12.099999999976717
+          }
+        },
+        "product": "inth",
+        "profile": "mobile"
+      },
+      {
+        "cell": "vue-spa.inth.mobile.inth",
+        "fixture": "vue-spa-inth",
+        "flows": {
+          "load": {
+            "followupInputToNextPaint": null,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": null,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "accept": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 32,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "reject": {
+            "followupInputToNextPaint": 24,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 32,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "save": {
+            "followupInputToNextPaint": null,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": null,
+            "inputToNextPaintExcluded": false,
+            "reasons": [
+              "sample-browser: locator.check: Timeout 10000ms exceeded.\nCall log:\n  - waiting for locator('[data-testid=\"consent-banner-category-switch-analytics\"]')\n",
+              "The collector did not establish completion of all required correctness checks."
+            ],
+            "status": "unknown"
+          }
+        },
+        "framework": "vue",
+        "host": {
+          "cpu": "Intel(R) Xeon(R) Processor @ 2.90GHz"
+        },
+        "load": {
+          "baseline": {
+            "banner.visible": null,
+            "consent.resolution": null,
+            "initial.decoded-body": 597375,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 6,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 524395,
+            "page.cls": 0,
+            "page.fcp": 540,
+            "page.lcp": 3172,
+            "page.primary-content-paint": 3172,
+            "page.ttfb": 1.400000000023283
+          },
+          "baselineFixture": "vue-spa-inth-baseline",
+          "comparisons": {
+            "page.lcp": {
+              "conclusion": "candidate-higher",
+              "delta": 92,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 100,
+              "low": 88
+            },
+            "initial.transfer": {
+              "conclusion": "candidate-higher",
+              "delta": 25123,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 25124,
+              "low": 25122.24975
+            },
+            "page.primary-content-paint": {
+              "conclusion": "candidate-higher",
+              "delta": 92,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 100,
+              "low": 88
+            },
+            "page.cls": {
+              "conclusion": "inconclusive",
+              "delta": 0,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 0,
+              "low": 0
+            },
+            "initial.decoded-body": {
+              "conclusion": "candidate-higher",
+              "delta": 93357,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 93357,
+              "low": 93357
+            }
+          },
+          "correctness": {
+            "attempts": 15,
+            "failed": 0,
+            "reasons": [],
+            "unknown": 0,
+            "verified": 15
+          },
+          "lcpRoles": {
+            "banner": 0,
+            "content": 15,
+            "missing": 0,
+            "other": 0
+          },
+          "medians": {
+            "banner.visible": 422.19999999995343,
+            "consent.resolution": 618.7999999999884,
+            "initial.decoded-body": 690732,
+            "initial.long-task-blocking": 3,
+            "initial.requests": 9,
+            "initial.third-party-requests": 1,
+            "initial.transfer": 549518,
+            "page.cls": 0,
+            "page.fcp": 440,
+            "page.lcp": 3264,
+            "page.primary-content-paint": 3264,
+            "page.ttfb": 1.3000000000465661
+          },
+          "p75": {
+            "banner.visible": 429.4000000000815,
+            "consent.resolution": 620.0500000000175,
+            "initial.decoded-body": 690732,
+            "initial.long-task-blocking": 5,
+            "initial.requests": 9,
+            "initial.third-party-requests": 1,
+            "initial.transfer": 549519,
+            "page.cls": 0,
+            "page.fcp": 450,
+            "page.lcp": 3268,
+            "page.primary-content-paint": 3268,
+            "page.ttfb": 1.349999999976717
+          }
+        },
+        "product": "inth",
+        "profile": "mobile"
+      }
+    ]
+  }
+}

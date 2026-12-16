@@ -41,6 +41,48 @@ export interface SandboxOptions {
   readonly log: (line: string) => void;
 }
 
+// sandbox exec passes everything after the remote command to that command.
+export function sandboxArgs(
+  [subcommand, ...args]: [string, ...string[]],
+  { scope, project }: Pick<SandboxOptions, "scope" | "project">
+) {
+  return [
+    "sandbox",
+    subcommand,
+    ...(scope ? ["--scope", scope] : []),
+    ...(project ? ["--project", project] : []),
+    ...args,
+  ];
+}
+
+// Backgrounding Bash still leaves the CLI attached until the run ends.
+export function measurementCommand(name: string): [string, ...string[]] {
+  return [
+    "exec",
+    "--detach",
+    name,
+    "--",
+    "bash",
+    "-lc",
+    `cd ${ROOT} && pnpm -s cookiebench run --config cell.json --output envelope.json > run.log 2>&1; echo $? > exit-code`,
+  ];
+}
+
+// Some CLI versions only print the ID in the success message on stderr.
+export function snapshotId({
+  stdout,
+  stderr,
+}: {
+  stdout: string;
+  stderr: string;
+}) {
+  const id = /\bsnap_[\w-]+\b/u.exec(`${stdout}\n${stderr}`)?.[0];
+  if (!id) {
+    throw new Error("Vercel did not return a sandbox snapshot ID.");
+  }
+  return id;
+}
+
 class Vercel {
   private readonly options: SandboxOptions;
 
@@ -48,18 +90,13 @@ class Vercel {
     this.options = options;
   }
 
-  async call(args: string[], timeoutMs = 10 * 60_000) {
+  call(args: [string, ...string[]], timeoutMs = 10 * 60_000) {
     const [command, ...prefix] = this.options.vercel;
-    const scope = [
-      ...(this.options.scope ? ["--scope", this.options.scope] : []),
-      ...(this.options.project ? ["--project", this.options.project] : []),
-    ];
-    const { stdout } = await run(
+    return run(
       command as string,
-      [...prefix, "sandbox", ...args, ...scope],
+      [...prefix, ...sandboxArgs(args, this.options)],
       { maxBuffer: 64 * 1024 * 1024, timeout: timeoutMs }
     );
-    return stdout.trim();
   }
 
   async checkVersion() {
@@ -97,8 +134,12 @@ class Vercel {
     ]);
   }
 
-  exec(name: string, script: string, timeoutMs?: number) {
-    return this.call(["exec", name, "bash", "-lc", script], timeoutMs);
+  async exec(name: string, script: string, timeoutMs?: number) {
+    const { stdout } = await this.call(
+      ["exec", name, "--", "bash", "-lc", script],
+      timeoutMs
+    );
+    return stdout.trim();
   }
 
   copy(from: string, to: string) {
@@ -170,8 +211,7 @@ export async function prepareSnapshot(
       ].join("\n"),
       60 * 60_000
     );
-    const output = await vercel.call(["snapshot", name, "--stop"]);
-    const id = output.split(/\s+/u).at(-1) ?? "";
+    const id = snapshotId(await vercel.call(["snapshot", name, "--stop"]));
     options.log(`[prepare] snapshot ${id}`);
     return id;
   } finally {
@@ -221,10 +261,7 @@ export function sandboxExecutor(
         path.join(cell.directory, "config.json"),
         `${name}:${ROOT}/cell.json`
       );
-      await vercel.exec(
-        name,
-        `cd ${ROOT} && nohup bash -c 'pnpm -s cookiebench run --config cell.json --output envelope.json > run.log 2>&1; echo $? > exit-code' > /dev/null 2>&1 &`
-      );
+      await vercel.call(measurementCommand(name));
       let failedPolls = 0;
       let exitCode: number | null = null;
       for (;;) {

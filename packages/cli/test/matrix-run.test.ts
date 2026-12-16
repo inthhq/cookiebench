@@ -10,8 +10,42 @@ import { afterEach, expect, it } from "vitest";
 import { runCells } from "../src/cells.ts";
 import type { CellRun, Executor } from "../src/cells.ts";
 import { mergeCells } from "../src/merge.ts";
+import { measurementCommand, sandboxArgs, snapshotId } from "../src/sandbox.ts";
 
 type Config = ReturnType<typeof cellConfig>;
+
+it("asks Vercel to detach the measurement in the selected project", () => {
+  const args = sandboxArgs(measurementCommand("worker"), {
+    project: "cookiebench",
+    scope: "inth",
+  });
+  expect(args).toEqual([
+    "sandbox",
+    "exec",
+    "--scope",
+    "inth",
+    "--project",
+    "cookiebench",
+    "--detach",
+    "worker",
+    "--",
+    "bash",
+    "-lc",
+    expect.stringContaining("cookiebench run"),
+  ]);
+});
+
+it("reads the snapshot ID from stdout or Vercel's success message", () => {
+  expect(snapshotId({ stderr: "", stdout: "snap_abc123\n" })).toBe(
+    "snap_abc123"
+  );
+  expect(
+    snapshotId({ stderr: "✔ Snapshot snap_abc123 created.\n", stdout: "" })
+  ).toBe("snap_abc123");
+  expect(() => snapshotId({ stderr: "Snapshot created.", stdout: "" })).toThrow(
+    /snapshot ID/u
+  );
+});
 
 const outs: string[] = [];
 afterEach(() => {
