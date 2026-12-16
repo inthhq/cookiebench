@@ -13,7 +13,10 @@ import type { ConsentClient, ScriptTagClientOptions } from "@inth/sdk";
 
 declare global {
   interface Window {
-    inth: { init: (options: ScriptTagClientOptions) => ConsentClient };
+    inth: Pick<
+      ConsentClient,
+      "getSnapshot" | "subscribe" | "openDialog" | "rejectAll"
+    > & { init: (options: ScriptTagClientOptions) => void };
   }
 }
 
@@ -23,7 +26,9 @@ function bridgeSnapshot(snapshot: ReturnType<ConsentClient["getSnapshot"]>) {
 
 installPageInteraction();
 initializeBridge();
-const client = window.inth.init({
+// The script global can publish snapshots before the full client loads.
+const client = window.inth;
+client.init({
   consentCategories: [...inthCategories],
   mode: "hosted",
   projectUrl: backendUrl,
