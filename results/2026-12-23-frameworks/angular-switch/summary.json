@@ -1,0 +1,358 @@
+{
+  "desktop": {
+    "conditions": {
+      "collectorSourceHash": "1655db49111ebd32df2e3182b7b4cd3d7769518281878f673a6ec353cfb77b6b",
+      "comparisonFamily": {
+        "comparisons": 5,
+        "id": "angular-switch-desktop"
+      },
+      "completedAt": "2026-12-23T16:18:24.876Z",
+      "cpuCalibration": null,
+      "cpuSlowdown": 1,
+      "host": {
+        "cpus": [
+          {
+            "cells": 1,
+            "cpu": "Intel(R) Xeon(R) Processor @ 2.90GHz"
+          }
+        ],
+        "platform": "linux",
+        "release": "6.18.67"
+      },
+      "versions": {
+        "browser": "153.0.8010.12",
+        "effect": "4.0.0-rc.117",
+        "node": "v24.24.0",
+        "playwright": "1.63.0",
+        "web-vitals": "6.2.2"
+      }
+    },
+    "rows": [
+      {
+        "app": "angular",
+        "cell": "angular.inth.desktop.inth",
+        "configurationHash": "2e77efd50516202965500375896dc4315d898ef54de2db0a0b7edfd819000032",
+        "fixture": "angular-inth",
+        "flows": {
+          "load": {
+            "followupInputToNextPaint": null,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": null,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "accept": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 24,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "reject": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 16,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "save": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 16,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          }
+        },
+        "framework": "angular",
+        "host": {
+          "cpu": "Intel(R) Xeon(R) Processor @ 2.90GHz"
+        },
+        "load": {
+          "baseline": {
+            "banner.visible": null,
+            "consent.resolution": null,
+            "initial.decoded-body": 623190,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 5,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 527741,
+            "page.cls": 0,
+            "page.fcp": 52,
+            "page.lcp": 96,
+            "page.primary-content-paint": 96,
+            "page.ttfb": 1.400000000023283
+          },
+          "baselineFixture": "angular-inth-baseline",
+          "comparisons": {
+            "page.lcp": {
+              "conclusion": "candidate-higher",
+              "delta": 60,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 72,
+              "low": 52
+            },
+            "initial.transfer": {
+              "conclusion": "candidate-higher",
+              "delta": 264667,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 264668,
+              "low": 264659
+            },
+            "page.primary-content-paint": {
+              "conclusion": "candidate-higher",
+              "delta": 60,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 72,
+              "low": 52
+            },
+            "page.cls": {
+              "conclusion": "candidate-higher",
+              "delta": 0.0029377712739126717,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 0.002942639345401622,
+              "low": 0.0029330891357097575
+            },
+            "initial.decoded-body": {
+              "conclusion": "candidate-higher",
+              "delta": 835681,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 835681,
+              "low": 835681
+            }
+          },
+          "correctness": {
+            "attempts": 15,
+            "failed": 0,
+            "reasons": [],
+            "unknown": 0,
+            "verified": 15
+          },
+          "lcpRoles": {
+            "banner": 0,
+            "content": 15,
+            "missing": 0,
+            "other": 0
+          },
+          "medians": {
+            "banner.visible": 250.90000000002328,
+            "consent.resolution": 199.59999999997672,
+            "initial.decoded-body": 1458871,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 46,
+            "initial.third-party-requests": 1,
+            "initial.transfer": 792408,
+            "page.cls": 0.0029377712739126717,
+            "page.fcp": 100,
+            "page.lcp": 152,
+            "page.primary-content-paint": 152,
+            "page.ttfb": 1.3999999999650754
+          },
+          "p75": {
+            "banner.visible": 256.30000000001746,
+            "consent.resolution": 209.70000000001164,
+            "initial.decoded-body": 1458871,
+            "initial.long-task-blocking": 0,
+            "initial.requests": 46,
+            "initial.third-party-requests": 1,
+            "initial.transfer": 792408.5,
+            "page.cls": 0.0029402053096571467,
+            "page.fcp": 108,
+            "page.lcp": 162,
+            "page.primary-content-paint": 162,
+            "page.ttfb": 1.6500000000814907
+          }
+        },
+        "product": "inth",
+        "profile": "desktop",
+        "revision": "angular-spa-live-backend"
+      }
+    ]
+  },
+  "mobile": {
+    "conditions": {
+      "collectorSourceHash": "1655db49111ebd32df2e3182b7b4cd3d7769518281878f673a6ec353cfb77b6b",
+      "comparisonFamily": {
+        "comparisons": 5,
+        "id": "angular-switch-mobile"
+      },
+      "completedAt": "2026-12-23T16:36:48.448Z",
+      "cpuCalibration": null,
+      "cpuSlowdown": 4,
+      "host": {
+        "cpus": [
+          {
+            "cells": 1,
+            "cpu": "Intel(R) Xeon(R) Processor @ 2.90GHz"
+          }
+        ],
+        "platform": "linux",
+        "release": "6.18.67"
+      },
+      "versions": {
+        "browser": "153.0.8010.12",
+        "effect": "4.0.0-rc.117",
+        "node": "v24.24.0",
+        "playwright": "1.63.0",
+        "web-vitals": "6.2.2"
+      }
+    },
+    "rows": [
+      {
+        "app": "angular",
+        "cell": "angular.inth.mobile.inth",
+        "configurationHash": "dda67f5bfaef242b3391ca05b095f4aed620007e0fc551dcb0ed0d58e3a65305",
+        "fixture": "angular-inth",
+        "flows": {
+          "load": {
+            "followupInputToNextPaint": null,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": null,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "accept": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 80,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "reject": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 56,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          },
+          "save": {
+            "followupInputToNextPaint": 16,
+            "followupInputToNextPaintExcluded": false,
+            "inputToNextPaint": 64,
+            "inputToNextPaintExcluded": false,
+            "reasons": [],
+            "status": "verified"
+          }
+        },
+        "framework": "angular",
+        "host": {
+          "cpu": "Intel(R) Xeon(R) Processor @ 2.90GHz"
+        },
+        "load": {
+          "baseline": {
+            "banner.visible": null,
+            "consent.resolution": null,
+            "initial.decoded-body": 623190,
+            "initial.long-task-blocking": 4,
+            "initial.requests": 5,
+            "initial.third-party-requests": 0,
+            "initial.transfer": 527741,
+            "page.cls": 0,
+            "page.fcp": 576,
+            "page.lcp": 3208,
+            "page.primary-content-paint": 3208,
+            "page.ttfb": 1.400000000023283
+          },
+          "baselineFixture": "angular-inth-baseline",
+          "comparisons": {
+            "page.lcp": {
+              "conclusion": "candidate-higher",
+              "delta": 1708,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 1716,
+              "low": 1700
+            },
+            "initial.transfer": {
+              "conclusion": "candidate-higher",
+              "delta": 264668,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 264669,
+              "low": 264659
+            },
+            "page.primary-content-paint": {
+              "conclusion": "candidate-higher",
+              "delta": 1708,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 1716,
+              "low": 1700
+            },
+            "page.cls": {
+              "conclusion": "candidate-higher",
+              "delta": 0.006214061903371442,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 0.006221432020844096,
+              "low": 0.006206691785898789
+            },
+            "initial.decoded-body": {
+              "conclusion": "candidate-higher",
+              "delta": 835681,
+              "eligibilityReasons": [],
+              "eligible": true,
+              "high": 835681,
+              "low": 835681
+            }
+          },
+          "correctness": {
+            "attempts": 15,
+            "failed": 0,
+            "reasons": [],
+            "unknown": 0,
+            "verified": 15
+          },
+          "lcpRoles": {
+            "banner": 0,
+            "content": 15,
+            "missing": 0,
+            "other": 0
+          },
+          "medians": {
+            "banner.visible": 3890.6999999999534,
+            "consent.resolution": 3079.1999999999534,
+            "initial.decoded-body": 1458871,
+            "initial.long-task-blocking": 119,
+            "initial.requests": 46,
+            "initial.third-party-requests": 1,
+            "initial.transfer": 792409,
+            "page.cls": 0.006214061903371442,
+            "page.fcp": 1752,
+            "page.lcp": 4916,
+            "page.primary-content-paint": 4916,
+            "page.ttfb": 1.3000000000465661
+          },
+          "p75": {
+            "banner.visible": 3895.899999999994,
+            "consent.resolution": 3087.1999999999825,
+            "initial.decoded-body": 1458871,
+            "initial.long-task-blocking": 124,
+            "initial.requests": 46,
+            "initial.third-party-requests": 1,
+            "initial.transfer": 792409.5,
+            "page.cls": 0.006217746962107769,
+            "page.fcp": 1756,
+            "page.lcp": 4916,
+            "page.primary-content-paint": 4916,
+            "page.ttfb": 1.4499999999825377
+          }
+        },
+        "product": "inth",
+        "profile": "mobile",
+        "revision": "angular-spa-live-backend"
+      }
+    ]
+  }
+}
