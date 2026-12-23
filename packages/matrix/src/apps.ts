@@ -43,7 +43,7 @@ const AppManifest = Schema.Struct({
       command: Schema.Array(Text).check(Schema.isMinLength(1)),
     }),
   ]),
-  /** Present on the one app per framework whose baseline hosts the vendors. */
+  /** Present on the app that hosts vendors for this rendering variant. */
   vendors: Schema.optionalKey(
     Schema.Struct({
       afterHydration: Schema.optionalKey(

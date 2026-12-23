@@ -115,7 +115,11 @@ function rows(cell: Cell, family: { comparisons: number; id: string }) {
       const own = summaries.filter((entry) => entry.fixtureId === fixture.id);
       const load = own.find((entry) => entry.scenarioId === loadId);
       return {
+        // The first cell ID segment is the app name, shared across
+        // products but distinct for astro and astro-static.
+        app: cell.outcome.id.split(".")[0],
         cell: cell.outcome.id,
+        configurationHash: fixture.configurationHash,
         fixture: fixture.id,
         flows: Object.fromEntries(
           own.map((entry) => [
@@ -180,6 +184,7 @@ function rows(cell: Cell, family: { comparisons: number; id: string }) {
         },
         product: fixture.product,
         profile: cell.outcome.profile,
+        revision: fixture.revision,
       };
     });
 }

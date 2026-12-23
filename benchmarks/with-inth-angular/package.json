@@ -1,0 +1,29 @@
+{
+  "name": "with-inth-angular",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "ng build && ng build --configuration baseline && node assemble.ts",
+    "typecheck": "ngc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@angular/cdk": "catalog:",
+    "@angular/common": "catalog:",
+    "@angular/core": "catalog:",
+    "@angular/forms": "catalog:",
+    "@angular/platform-browser": "catalog:",
+    "@cookiebench/fixture-support": "workspace:*",
+    "@inth/angular": "catalog:",
+    "@inth/sdk": "catalog:",
+    "rxjs": "catalog:",
+    "tslib": "catalog:"
+  },
+  "devDependencies": {
+    "@angular/build": "catalog:",
+    "@angular/cli": "catalog:",
+    "@angular/compiler": "catalog:",
+    "@angular/compiler-cli": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

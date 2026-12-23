@@ -73,11 +73,13 @@ export function scenariosFor(
 
 /** The package whose version a framework's rows report; none for a plain page. */
 export const frameworkPackages: Record<Framework, string | undefined> = {
+  angular: "@angular/core",
   astro: "astro",
   nextjs: "next",
   nuxt: "nuxt",
   react: "react",
   "script-tag": undefined,
+  solid: "solid-js",
   svelte: "svelte",
   sveltekit: "@sveltejs/kit",
   "tanstack-start": "@tanstack/react-start",
