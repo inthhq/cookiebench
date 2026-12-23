@@ -58,14 +58,14 @@ Large traces and screenshots belong in artifact storage, with a SHA-256, byte si
 
 ## Fixture apps and the matrix
 
-Each `benchmarks/with-<product>-<app>` directory is one framework app: its no-CMP baseline page and one consent SDK, built for production. Its `cookiebench.json` holds what only that app knows: framework, product, the SDK package, port, how it serves, its revision label, and, on the one app per framework that hosts them, `vendors`, which injects the nine competitor CMPs into its baseline page. `packages/matrix` builds every run configuration from these files, [the profiles](benchmarks/profiles), the [scenario catalog](benchmarks/scenarios.json) and the vendor registry in `packages/fixture-support/src/products.ts`. It reads versions from the installed packages and integrity from the lockfile. No configuration is committed.
+Each `benchmarks/with-<product>-<app>` directory is one framework app: its no-CMP baseline page and one consent SDK, built for production. Its `cookiebench.json` holds what only that app knows: framework, product, the SDK package, port, how it serves, its revision label, and, on the one app per framework and rendering variant that hosts them, `vendors`, which injects the nine competitor CMPs into its baseline page. `packages/matrix` builds every run configuration from these files, [the profiles](benchmarks/profiles), the [scenario catalog](benchmarks/scenarios.json) and the vendor registry in `packages/fixture-support/src/products.ts`. It reads versions from the installed packages and integrity from the lockfile. No configuration is committed.
 
 | App | Product | Baseline hosts the vendors |
 | --- | --- | --- |
 | `with-c15t-script`, `-react`, `-nextjs`, `-nuxt`, `-astro`, `-tanstack-start` | c15t | yes |
 | `with-inth-script`, `-react`, `-nextjs`, `-nuxt`, `-astro`, `-tanstack-start` | Inth | no |
-| `with-inth-vue-spa`, `-svelte-spa`, `-sveltekit` | Inth | yes |
-| `with-inth-astro-static` | Inth | no |
+| `with-inth-vue-spa`, `-svelte-spa`, `-sveltekit`, `-angular`, `-solid` | Inth | yes |
+| `with-inth-astro-static` | Inth | yes |
 
 A cell is one app's baseline and the arms measured with it on one machine. The matrix pairs every arm with its own app's baseline, so cells can run anywhere and still compare like with like. [Matrix runs](docs/matrix-runs.md) covers planning, running in Vercel Sandboxes or locally, merging a run into `results/`, and testing an unpublished SDK build.
 

@@ -1,0 +1,13 @@
+{
+  "framework": "solid",
+  "product": "inth",
+  "sdk": "@inth/solid",
+  "mode": "hosted",
+  "port": 4335,
+  "revision": "solid-spa-live-backend",
+  "baselinePath": "/baseline",
+  "serve": {
+    "static": "dist"
+  },
+  "vendors": {}
+}

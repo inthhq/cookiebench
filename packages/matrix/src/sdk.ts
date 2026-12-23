@@ -56,7 +56,11 @@ function checkoutPackages(checkout: string) {
   const found = new Map<string, string>();
   const visit = (directory: string, depth: number) => {
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
-      if (!entry.isDirectory() || entry.name === "node_modules") {
+      // Angular emits a second package.json in dist with the same name.
+      if (
+        !entry.isDirectory() ||
+        ["node_modules", "dist"].includes(entry.name)
+      ) {
         continue;
       }
       const child = path.join(directory, entry.name);

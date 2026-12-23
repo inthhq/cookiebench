@@ -1,0 +1,18 @@
+{
+  "framework": "angular",
+  "product": "inth",
+  "sdk": "@inth/angular",
+  "mode": "hosted",
+  "port": 4334,
+  "revision": "angular-spa-live-backend-save-switch",
+  "baselinePath": "/baseline",
+  "serve": {
+    "static": "dist"
+  },
+  "vendors": {},
+  "adapter": {
+    "savePreparation": [
+      "[data-testid=\"consent-banner-category-switch-analytics\"][aria-checked=\"false\"]"
+    ]
+  }
+}

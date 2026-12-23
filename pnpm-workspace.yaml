@@ -8,6 +8,15 @@ enableGlobalVirtualStore: false
 
 # One version per package for every workspace package and fixture app.
 catalog:
+  "@angular/build": "22.2.0"
+  "@angular/cdk": "22.2.0"
+  "@angular/cli": "22.2.0"
+  "@angular/common": "22.2.0"
+  "@angular/compiler": "22.2.0"
+  "@angular/compiler-cli": "22.2.0"
+  "@angular/core": "22.2.0"
+  "@angular/forms": "22.2.0"
+  "@angular/platform-browser": "22.2.0"
   "@astrojs/check": "0.9.9"
   "@astrojs/node": "9.5.5"
   "@astrojs/svelte": "7.2.5"
@@ -20,16 +29,20 @@ catalog:
   "@c15t/vue": "3.0.0"
   "@effect/platform-node": "4.0.0-rc.117"
   "@effect/sql-pg": "4.0.0-rc.117"
+  "@inth/angular": "1.0.11"
   "@inth/astro": "1.0.11"
   "@inth/nextjs": "1.0.11"
   "@inth/nuxt": "1.0.11"
   "@inth/react": "1.0.11"
   "@inth/sdk": "1.0.11"
+  "@inth/solid": "1.0.11"
   "@inth/svelte": "1.0.11"
   "@inth/tanstack-start": "1.0.11"
   "@inth/vue": "1.0.11"
   "@oxlint/plugins": "1.81.0"
   "@playwright/test": "1.63.0"
+  "@solidjs/vite-plugin": "3.0.1"
+  "@solidjs/web": "2.0.4"
   "@sveltejs/adapter-node": "6.0.7"
   "@sveltejs/kit": "3.5.1"
   "@sveltejs/vite-plugin-svelte": "7.3.1"
@@ -51,9 +64,12 @@ catalog:
   "playwright": "1.63.0"
   "react": "19.2.1"
   "react-dom": "19.2.1"
+  "rxjs": "7.8.2"
+  "solid-js": "2.0.4"
   "srvx": "0.12.4"
   "svelte": "5.57.1"
   "svelte-check": "4.7.9"
+  "tslib": "2.8.1"
   "turbo": "2.10.12"
   "typescript": "6.0.3"
   "ultracite": "7.10.8"
@@ -64,6 +80,9 @@ catalog:
   "web-vitals": "6.2.2"
 
 allowBuilds:
+  "@parcel/watcher": false
+  lmdb: false
+  msgpackr-extract: false
   esbuild: true
   sharp: true
   better-sqlite3: false

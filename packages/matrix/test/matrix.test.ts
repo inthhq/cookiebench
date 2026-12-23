@@ -23,13 +23,13 @@ describe("fixture apps", () => {
     expect(new Set(ports).size).toBe(ports.length);
   });
 
-  it("give every framework exactly one app that hosts the vendors", () => {
+  it("give each framework and rendering variant its own vendor host", () => {
     const hosts = Map.groupBy(
       apps.filter((app) => app.vendors),
-      (app) => app.framework
+      (app) => app.name
     );
-    for (const framework of new Set(apps.map((app) => app.framework))) {
-      expect(hosts.get(framework), framework).toHaveLength(1);
+    for (const variant of new Set(apps.map((app) => app.name))) {
+      expect(hosts.get(variant), variant).toHaveLength(1);
     }
   });
 
@@ -60,19 +60,19 @@ describe("the matrix plan", () => {
     expect(new Set(cells.map((cell) => cell.id)).size).toBe(cells.length);
   });
 
-  it("measures every vendor on every framework and profile", () => {
+  it("measures every vendor on every rendering variant and profile", () => {
     const measured = new Set(
       cells.flatMap((cell) =>
         cell.arms.map(
           (arm) =>
-            `${cell.app.framework}/${cell.profile}/${"vendor" in arm ? arm.vendor : arm.product}`
+            `${cell.app.name}/${cell.profile}/${"vendor" in arm ? arm.vendor : arm.product}`
         )
       )
     );
-    for (const framework of new Set(apps.map((app) => app.framework))) {
+    for (const variant of new Set(apps.map((app) => app.name))) {
       for (const profile of profileNames) {
         for (const vendor of Object.keys(vendors)) {
-          expect(measured).toContain(`${framework}/${profile}/${vendor}`);
+          expect(measured).toContain(`${variant}/${profile}/${vendor}`);
         }
       }
     }

@@ -33,6 +33,9 @@ for (const app of loadApps()) {
             "load",
             "accept",
             "reject",
+            // Angular updates its switch state after the click returns.
+            // Exercise the real Save flow, including the persisted choice.
+            ...(app.framework === "angular" ? ["save"] : []),
             ...(returning ? ["returning-accepted"] : []),
           ],
           // SDKs that load their engine on the first interaction fetch those
@@ -59,6 +62,13 @@ for (const app of loadApps()) {
         const fixture = config.fixtures.find(
           (entry) => entry.id === sample.fixtureId
         );
+        // A redirect on just the SDK-free page gives the product a head
+        // start of one round trip. SvelteKit canonicalizes its base path.
+        if (app.framework === "sveltekit" && sample.scenarioId === "load") {
+          expect(sample.diagnostics?.requests, label).not.toContainEqual(
+            expect.objectContaining({ resourceType: "Document", status: 308 })
+          );
+        }
         if (
           returning &&
           !fixture?.baseline &&

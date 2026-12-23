@@ -48,6 +48,8 @@ export const Framework = Schema.Literals([
   "vue",
   "nuxt",
   "astro",
+  "angular",
+  "solid",
   "svelte",
   "sveltekit",
   "tanstack-start",

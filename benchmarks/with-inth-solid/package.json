@@ -1,0 +1,22 @@
+{
+  "name": "with-inth-solid",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build && vite build --mode baseline",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@cookiebench/fixture-support": "workspace:*",
+    "@inth/sdk": "catalog:",
+    "@inth/solid": "catalog:",
+    "@solidjs/web": "catalog:",
+    "solid-js": "catalog:"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  }
+}

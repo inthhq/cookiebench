@@ -31,7 +31,7 @@ it("asks Vercel to detach the measurement in the selected project", () => {
     "--",
     "bash",
     "-lc",
-    expect.stringContaining("cookiebench run"),
+    expect.stringContaining("pnpm run --silent cookiebench run"),
   ]);
 });
 
@@ -228,6 +228,31 @@ it("sizes each profile's family from every planned comparison, including a cell 
     ["a", "a-baseline"],
     ["b", "b-baseline"],
   ]);
+});
+
+it("keeps the app variant and fixture identity in merged rows", async () => {
+  const out = tempOut();
+  const cells = [
+    cell("astro.inth.desktop.a"),
+    cell("astro-static.inth.desktop.a"),
+  ];
+  const { executor } = fakeExecutor();
+  await runCells(cells, () => config("a"), { executor, out });
+  const summary = mergeCells(out, "variants");
+  expect(summary.desktop?.rows).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        app: "astro-static",
+        configurationHash: "a",
+        revision: "1",
+      }),
+      expect.objectContaining({
+        app: "astro",
+        configurationHash: "a",
+        revision: "1",
+      }),
+    ])
+  );
 });
 
 it("refuses to merge cells measured with different collectors", async () => {

@@ -1,10 +1,10 @@
 # Framework matrix
 
-The matrix answers "which CMP should I use on my framework?" It runs every CMP on each framework that has a fixture app: the script tag, React (Vite), Next.js, Nuxt, Astro, TanStack Start, Vue, Svelte and SvelteKit. [Matrix runs](matrix-runs.md) covers how to run it.
+The matrix answers "which CMP should I use on my framework?" It runs every CMP on each framework that has a fixture app: the script tag, React (Vite), Next.js, Nuxt, Astro (SSR and static), TanStack Start, Vue, Svelte, SvelteKit, Angular and Solid 2. [Matrix runs](matrix-runs.md) covers how to run it.
 
 ## Layout
 
-Each fixture app serves its own baseline and one SDK. On each framework, one app's baseline also hosts the competitors (`vendors` in its `cookiebench.json`):
+Each fixture app serves its own baseline and one SDK. For each framework and rendering variant, one app's baseline also hosts the competitors (`vendors` in its `cookiebench.json`):
 
 | Arm | URL | Page |
 | --- | --- | --- |
@@ -15,6 +15,8 @@ Each fixture app serves its own baseline and one SDK. On each framework, one app
 The fixture server (`packages/fixture-support/src/serve.ts`) answers `?cmp=<vendor>` on the baseline document by inserting the vendor's bootstrap. It refuses an unknown vendor, or `?cmp` on any other page, so a typo can't measure the baseline as a CMP. Static frameworks get every vendor's document encoded before the server listens, so no visit pays for compression.
 
 Every arm is measured against its own app's baseline page, served by the same fixture server in the same cell. Apps whose framework needs it, such as Nuxt, Astro's server output and SvelteKit, build the baseline separately so it loads no SDK code. CookieYes gets its own cell with its baseline on the registered host; see [Host and profile](#host-and-profile).
+
+Both Astro builds report the Astro framework version. Group summary rows by `app` and profile so `astro-static` and `astro` stay separate. For older summaries, the first component of the dot-separated cell ID is the app name. Use `--only with-inth-astro-static` to run just that build.
 
 ## Vendor placement
 
@@ -50,3 +52,10 @@ Every cell runs load, accept, reject and save, 15 measured visits each after 3 w
 ## What the matrix doesn't say
 
 The fixtures are local. Competitor scripts and backends are remote, while each Inth and c15t fixture talks to the live Inth backend. Results compare products as deployed from this machine and network, under emulated profiles. They're not production field data.
+
+## Framework-specific controls
+
+- The SvelteKit baseline uses `/baseline/` to avoid an extra redirect on the SDK-free page and competitor pages.
+- The Angular SPA starts consent with `provideInth()`. It omits the optional `addFirstPaint()` post-build step. That step can show the stock banner before Angular starts, then replay a choice when the application loads. Measure it as a separate configuration and check both the time to see the banner and the time for a choice to take effect.
+- Angular renders the analytics switch as a button with `role="switch"`. Its `aria-checked` value can update on the next render. The fixture's `savePreparation` clicks the unchecked switch once before the runner tries the Save button. The runner still verifies the resulting permissions and script execution.
+- Solid 2 uses Vite's default code splitting for both builds. With Inth 1.0.11 and Vite 8.3.1, forcing the SDK into its own chunk can call Solid's event delegation before the entry has initialized it. The consent build retains the SDK plugin's early request and static banner.

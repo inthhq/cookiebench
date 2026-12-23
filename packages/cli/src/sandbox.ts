@@ -64,7 +64,7 @@ export function measurementCommand(name: string): [string, ...string[]] {
     "--",
     "bash",
     "-lc",
-    `cd ${ROOT} && pnpm -s cookiebench run --config cell.json --output envelope.json > run.log 2>&1; echo $? > exit-code`,
+    `cd ${ROOT} && pnpm run --silent cookiebench run --config cell.json --output envelope.json > run.log 2>&1; echo $? > exit-code`,
   ];
 }
 
